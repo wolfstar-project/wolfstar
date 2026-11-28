@@ -3283,6 +3283,9 @@ declare module "i18next" {
         ViewCreatorMonetizationAnalytics: "View Creator Monetization Analytics";
         ViewGuildInsights: "View Server Insights";
         UseExternalApps: "Use External Apps";
+        SetVoiceChannelStatus: "Set Voice Channel Status";
+        PinMessages: "Pin Messages";
+        BypassSlowmode: "Bypass Slowmode";
       };
       preconditions: {
         clientPermissions: "I don't have sufficient permissions! I'm missing: {{missing, permissions, list(conjunction)}}";
