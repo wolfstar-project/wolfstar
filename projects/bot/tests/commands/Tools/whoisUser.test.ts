@@ -72,6 +72,13 @@ describe('the global profile banner', () => {
 		expect(await run(vi.fn(async () => user))).toContain('banner.png');
 	});
 
+	test('GIVEN a user with no badges THEN the avatar link follows the tag with no blank line', async () => {
+		const sent = await run(vi.fn(async () => user));
+		expect(sent).toContain('[Avatar');
+		// A JSON string writes a line break as a backslash and an n:
+		expect(sent).not.toContain('\\n\\n[Avatar');
+	});
+
 	test('GIVEN the banner cannot be fetched THEN the profile is still sent, without it', async () => {
 		const fetchUser = vi.fn().mockResolvedValueOnce(user).mockRejectedValueOnce(new Error('network'));
 		const sent = await run(fetchUser);

@@ -156,9 +156,8 @@
 	"whoisMemberPermissionsAll": "All Permissions",
 	"whoisMemberRoles_one": "Role [1]",
 	"whoisMemberRoles_other": "Roles [{{count}}]",
-	"whoisMemberRoleListAndMore": "{{count}} more.",
 	"whoisListMore": "{{count}} more.",
-	"whoisServerFooter": "ID {{id}}",
+	"whoisIdFooter": "ID {{id}}",
 	"whoisServerMembersUnknown": "• Member count unavailable\n• Owner: **{{ownerTag}}**\n  (ID: **{{ownerId}}**)",
 	"whoisServerOther": "• Created: **{{createdAt}}**\n• Verification Level: **{{verificationLevel, humanLevels}}**",
 	"whoisMemberTitles": {
@@ -226,7 +225,6 @@
 	"whoisEmojiMention": "**Mention:** {{value}}",
 	"whoisEmojiServer": "**Belongs to this server**",
 	"whoisEmojiAddedBy": "**Added by:** {{user}}",
-	"whoisEmojiRoles": "**Only for:** {{roles}}",
 	"whoisEmojiManaged": "**Managed by an integration**",
 	"whoisEmojiUnavailable": "**Unavailable**, the server lost the boost level it needs"
 }

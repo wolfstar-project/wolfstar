@@ -62,7 +62,7 @@ export class UserCommand extends Command {
 					more: (count) => translateKey(t, 'commands/tools:whoisListMore', { count })
 				},
 				footer: [
-					translateKey(t, 'commands/tools:whoisServerFooter', { id: guild.id }),
+					translateKey(t, 'commands/tools:whoisIdFooter', { id: guild.id }),
 					...(icon === null ? [] : [`[${translateKey(t, 'commands/management:guildInfoIcon')}](${icon})`])
 				].join(' · ')
 			})

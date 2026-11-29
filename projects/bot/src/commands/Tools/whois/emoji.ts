@@ -58,6 +58,9 @@ export class UserCommand extends Command {
 		const animated = own?.animated ?? parsed.animated;
 		// Discord gives no name nor kind for an emoji of another server, and nothing at all for an ID that is not one:
 		if (name === null || animated === null) return null;
+		// A name of another server is what the invoker wrote, and it goes into an inline code span of a public message. A
+		// custom emoji name has word characters only, so anything else is not one, and a backtick cannot close the span:
+		if (own === null && !/^w{2,32}$/.test(name)) return null;
 
 		const created = seconds.fromMilliseconds(Number(DiscordSnowflake.timestampFrom(parsed.id)));
 		const url = getCustomEmojiUrl(parsed.id, animated);
@@ -80,7 +83,7 @@ export class UserCommand extends Command {
 			title: escapeMarkdown(`:${name}:`),
 			hero: { url, description: name },
 			facts: lines,
-			footer: `ID ${parsed.id}`,
+			footer: translateKey(t, `${Root}:whoisIdFooter`, { id: parsed.id }),
 			roles: own?.roleIds.length
 				? {
 						title: translateKey(t, 'commands/tools:whoisMemberRoles', { count: own.roleIds.length }),

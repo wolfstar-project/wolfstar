@@ -1,9 +1,8 @@
 import { renderStatus } from '#utils/status';
 import { translateKey, type GuildChatInputInteraction, type TranslationKey } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
-import { seconds } from 'wolfstar-shared';
+import { escapeMarkdown, seconds } from 'wolfstar-shared';
 import { renderWhoisChannel } from '#lib/structures/whois/render';
-import { escapeMarkdown } from 'wolfstar-shared';
 import { channelMention, time, TimestampStyles } from '@discordjs/builders';
 import { DiscordSnowflake } from '@sapphire/snowflake';
 import { cutText } from '@sapphire/utilities';

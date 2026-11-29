@@ -101,7 +101,7 @@ export class UserCommand extends Command {
 			roles: {
 				title: translateKey(t, `${Root}:whoisMemberRoles`, { count: roles.length }),
 				entries: roles.map((role) => roleMention(role.id)),
-				more: (count) => translateKey(t, `${Root}:whoisMemberRoleListAndMore`, { count })
+				more: (count) => translateKey(t, `${Root}:whoisListMore`, { count })
 			},
 			permissions: await this.memberKeyPermissions(t, member),
 			footer: translateKey(t, key('Fields.footer'), { member: { id: user.id } })
@@ -114,7 +114,7 @@ export class UserCommand extends Command {
 		const badges = getUserBadgesString(Number(user.flags.bitField));
 		return {
 			title: escapeMarkdown(user.displayName ?? user.username),
-			subtitle: `${escapeMarkdown(getTag(user))}${bot} · ${userMention(user.id)}${extras}\n${badges}\n${avatar}`,
+			subtitle: [`${escapeMarkdown(getTag(user))}${bot} · ${userMention(user.id)}${extras}`, badges, avatar].filter(Boolean).join('\n'),
 			thumbnail: { url: user.displayAvatarURL({ size: 256 }), description: user.username },
 			hero: banner ? { url: banner, description: user.username } : undefined,
 			footer: `ID ${user.id}`

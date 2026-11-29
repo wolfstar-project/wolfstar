@@ -61,7 +61,7 @@ export class UserCommand extends Command {
 			renderWhoisRole({
 				title: escapeMarkdown(role.name),
 				subtitle: roleMention(role.id),
-				footer: `ID ${role.id}`,
+				footer: translateKey(t, 'commands/tools:whoisIdFooter', { id: role.id }),
 				accentColor: role.color || BrandingColors.Secondary,
 				facts: description,
 				permissions: {

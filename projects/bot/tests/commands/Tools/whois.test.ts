@@ -120,3 +120,11 @@ test('server includes media with no paginator or other interactive control', asy
 	expect(JSON.stringify(result)).toContain('banner.png');
 	expect(JSON.stringify(result)).not.toContain('custom_id');
 });
+
+test('an emoji of another server with a backtick in its name is refused, not shown in a public message', async () => {
+	Object.assign(container, { gatewayClient: { guilds: { fetch: async () => ({ emojis: { fetch: async () => null } }) } } });
+	await command(EmojiCommand).chatInputRun(interaction as never, { emoji: `<:x\`**bold**\`:${id}>` });
+	const sent = JSON.stringify(reply.mock.calls[0]);
+	expect(sent).toContain('whoisEmojiUnknown');
+	expect(sent).not.toContain('**bold**');
+});
