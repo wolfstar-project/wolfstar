@@ -45,3 +45,38 @@ test('a failed first follow-up never sends private detail as a replacement first
 	expect(interaction.followup).toHaveBeenCalledOnce();
 	expect(JSON.stringify(interaction.followup.mock.calls[0])).not.toContain('diagnostic-marker');
 });
+
+describe('a user who is not a bot owner', () => {
+	beforeEach(() => {
+		interaction.user.id = 'user';
+	});
+
+	afterEach(() => {
+		interaction.user.id = 'owner';
+	});
+
+	test('GIVEN a fresh interaction THEN the answer has no technical details', async () => {
+		await handleCommandError(new Error('diagnostic-marker'), context as never, null);
+		expect(interaction.reply).toHaveBeenCalledOnce();
+		expect(JSON.stringify(interaction.reply.mock.calls[0])).not.toContain('diagnostic-marker');
+	});
+
+	test('GIVEN an acknowledged interaction THEN one follow-up is sent and it has no technical details', async () => {
+		interaction.replied = true;
+		await handleCommandError(new Error('diagnostic-marker'), context as never, null);
+		expect(interaction.followup).toHaveBeenCalledOnce();
+		expect(JSON.stringify(interaction.followup.mock.calls[0])).not.toContain('diagnostic-marker');
+	});
+});
+
+test('GIVEN a command that does not only read THEN its recovery text tells to check whether it took effect', async () => {
+	const other = { command: { name: 'ban' }, interaction: { data: { name: 'ban', type: 1, options: [{ type: 1, name: 'add' }] } } };
+	await handleCommandError(new Error('diagnostic-marker'), other as never, null);
+	expect(JSON.stringify(interaction.reply.mock.calls[0])).toContain('events/errors:unexpectedRetry ');
+	expect(JSON.stringify(interaction.reply.mock.calls[0])).not.toContain('unexpectedRetryReadOnly');
+});
+
+test('GIVEN a command that only reads THEN its recovery text tells to try again', async () => {
+	await handleCommandError(new Error('diagnostic-marker'), context as never, null);
+	expect(JSON.stringify(interaction.reply.mock.calls[0])).toContain('unexpectedRetryReadOnly');
+});

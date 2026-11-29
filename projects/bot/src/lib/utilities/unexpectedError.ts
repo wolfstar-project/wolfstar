@@ -3,6 +3,12 @@ import { redactRequestUrl } from '#utils/errorWebhook';
 import { cutText } from '@sapphire/utilities';
 import { ComponentType } from 'discord-api-types/v10';
 
+/**
+ * The commands that only read. Running one again after an unexpected error cannot repeat a side effect, so its recovery
+ * text tells to try again. Any other command may have taken effect before it failed, so its text says to check first.
+ */
+export const ReadOnlyCommands: ReadonlySet<string> = new Set(['whois']);
+
 export interface UnexpectedErrorText {
 	title: string;
 	body: string;

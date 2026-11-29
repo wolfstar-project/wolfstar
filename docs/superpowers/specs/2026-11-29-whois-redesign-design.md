@@ -188,4 +188,4 @@ The builder may settle exact file split, helper names, component grouping, text-
 - Baseline files: `commands/Tools/whois/*.ts`, `listeners/commands/_chat-input-shared.ts`, `listeners/commands/_shared.ts`, `lib/moderation/common/members.ts`, `lib/structures/roles-menu/render.ts`, `lib/utilities/status.ts` under `projects/bot/src/`.
 - [Discord component reference](https://docs.discord.com/developers/components/reference), consulted through Context7 on 2026-11-29.
 - [Discord interaction responses](https://docs.discord.com/developers/interactions/receiving-and-responding), consulted through Context7 on 2026-11-29.
-- Historical visual explorations: `2026-11-29-whois-mockups/whois-user-style.html`, `2026-11-29-whois-mockups/whois-server.html`, `2026-11-29-whois-mockups/error-message.html`. These are original explorations, not updated final screenshots; this spec governs discrepancies.
+- The HTML mockups of the three directions (user style, server, error message) were explored in the conversation that led to this spec and are not kept in the repository. This document governs where they differ from it.

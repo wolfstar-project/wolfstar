@@ -4,7 +4,7 @@ import { getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
 import { renderStatus } from '#utils/status';
 import { OWNERS } from '#root/config';
 import { translateKey } from '#lib/structures/commands/utils';
-import { formatUnexpectedErrorDetails, renderUnexpectedError } from '#utils/unexpectedError';
+import { formatUnexpectedErrorDetails, ReadOnlyCommands, renderUnexpectedError } from '#utils/unexpectedError';
 import { ApplicationCommandOptionType, ApplicationCommandType } from 'discord-api-types/v10';
 import { flattenError, getUnexpectedErrorReport, resolveError } from './_shared.js';
 
@@ -43,7 +43,7 @@ export async function handleCommandError(
 	const text = {
 		title: translateKey(t, 'events/errors:unexpectedTitle'),
 		body: translateKey(t, 'events/errors:unexpectedBody', { command: `/${path.join(' ')}` }),
-		recovery: translateKey(t, path[0] === 'whois' ? 'events/errors:unexpectedRetryWhois' : 'events/errors:unexpectedRetry'),
+		recovery: translateKey(t, ReadOnlyCommands.has(path[0]) ? 'events/errors:unexpectedRetryReadOnly' : 'events/errors:unexpectedRetry'),
 		reportLabel: translateKey(t, 'events/errors:unexpectedReport'),
 		detailsLabel: translateKey(t, 'events/errors:unexpectedDetails'),
 		report: unexpected ? getUnexpectedErrorReport(context.command, error) : undefined
