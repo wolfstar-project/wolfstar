@@ -1,8 +1,12 @@
-import { makeInteraction, type ClientEventCommandContext } from '@wolfstar/http-framework';
+import { container, makeInteraction, type ClientEventCommandContext } from '@wolfstar/http-framework';
 import type { UserError } from '@wolfstar/http-framework';
 import { getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
 import { renderStatus } from '#utils/status';
-import { flattenError, generateUnexpectedErrorMessage, resolveError } from './_shared.js';
+import { OWNERS } from '#root/config';
+import { translateKey } from '#lib/structures/commands/utils';
+import { formatUnexpectedErrorDetails, renderUnexpectedError } from '#utils/unexpectedError';
+import { ApplicationCommandOptionType, ApplicationCommandType } from 'discord-api-types/v10';
+import { flattenError, getUnexpectedErrorReport, resolveError } from './_shared.js';
 
 /**
  * Replies to the user with the reason their command failed, in an ephemeral status message.
@@ -24,10 +28,39 @@ export async function handleCommandError(
 ) {
 	const interaction = makeInteraction(context.response, context.interaction);
 	const t = getSupportedUserLanguageT(interaction);
-	const content = resolved ? resolveError(t, resolved) : generateUnexpectedErrorMessage(interaction.user.id, context.command, t, error);
+	const unexpected = resolved === null;
+	const owner = unexpected && OWNERS.includes(interaction.user.id);
+	const { data } = context.interaction;
+	const path = [data.name];
+	if (data.type === ApplicationCommandType.ChatInput) {
+		for (const option of data.options ?? []) {
+			if (option.type === ApplicationCommandOptionType.Subcommand) path.push(option.name);
+			else if (option.type === ApplicationCommandOptionType.SubcommandGroup) {
+				path.push(option.name, ...option.options.map((subcommand) => subcommand.name));
+			}
+		}
+	}
+	const text = {
+		title: translateKey(t, 'events/errors:unexpectedTitle'),
+		body: translateKey(t, 'events/errors:unexpectedBody', { command: `/${path.join(' ')}` }),
+		recovery: translateKey(t, path[0] === 'whois' ? 'events/errors:unexpectedRetryWhois' : 'events/errors:unexpectedRetry'),
+		reportLabel: translateKey(t, 'events/errors:unexpectedReport'),
+		detailsLabel: translateKey(t, 'events/errors:unexpectedDetails'),
+		report: unexpected ? getUnexpectedErrorReport(context.command, error) : undefined
+	};
+	const details = owner ? formatUnexpectedErrorDetails(error) : undefined;
+	const payload = unexpected
+		? renderUnexpectedError({ ...text, details: interaction.replied ? undefined : details })
+		: renderStatus('error', resolveError(t, resolved));
 
 	try {
-		if (interaction.replied) await interaction.followup(renderStatus('error', content));
-		else await interaction.reply(renderStatus('error', content));
-	} catch {}
+		if (interaction.replied) {
+			// The first follow-up may inherit a public defer. Never include owner diagnostics there.
+			await interaction.followup(payload);
+			if (owner) await interaction.followup(renderUnexpectedError({ ...text, details }));
+		} else await interaction.reply(payload);
+	} catch {
+		// No error object here: transport errors can contain a still-valid interaction token.
+		container.logger.warn('[Commands] Could not deliver the command error response');
+	}
 }

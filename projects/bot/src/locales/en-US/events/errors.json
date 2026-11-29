@@ -1,5 +1,11 @@
 {
 	"string": "{{REDCROSS}} Dear {{mention}}, {{message}}",
 	"unexpectedError": "I found an unexpected error, please report the steps you have taken to my developers!",
-	"unexpectedErrorWithContext": "$t(events/errors:unexpectedError)\nYou may add `{{report}}` to the report so they can look what error was triggered."
+	"unexpectedErrorWithContext": "$t(events/errors:unexpectedError)\nYou may add `{{report}}` to the report so they can look what error was triggered.",
+	"unexpectedTitle": "Something went wrong",
+	"unexpectedBody": "I couldn't complete `{{command}}`.",
+	"unexpectedRetryWhois": "Try again in a moment. If this keeps happening, contact the bot developers.",
+	"unexpectedRetry": "Check whether the command took effect before trying again. If this keeps happening, contact the bot developers.",
+	"unexpectedReport": "Report ID",
+	"unexpectedDetails": "Technical details · bot owners only"
 }

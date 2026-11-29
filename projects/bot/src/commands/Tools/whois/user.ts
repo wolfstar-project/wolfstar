@@ -1,6 +1,7 @@
 import type { GuildChatInputInteraction, TranslationKey } from '#lib/structures/commands/utils';
 import { translateKey } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
+import { fetchModerationMember } from '#lib/moderation/common/members';
 import { months, seconds } from 'wolfstar-shared';
 import { Colors } from '#utils/constants';
 import { Emojis } from '#utils/emojis';
@@ -43,7 +44,8 @@ export class UserCommand extends Command {
 		const { gatewayClient } = this.container;
 		const userId = options.user?.user.id ?? interaction.user.id;
 		const user = await gatewayClient.users.fetch(userId);
-		const member = await resolveOnErrorCodes(gatewayClient.members.fetch(interaction.guildId, userId), RESTJSONErrorCodes.UnknownMember);
+		// Resolved interaction options can cache a member without its user. Recover it before reading member getters.
+		const member = await resolveOnErrorCodes(fetchModerationMember(interaction.guildId, userId), RESTJSONErrorCodes.UnknownMember);
 
 		const embed = member ? await this.member(t, interaction.guildId, user, member) : this.user(t, user);
 		return deferred.update({ embeds: [embed.toJSON()] });
