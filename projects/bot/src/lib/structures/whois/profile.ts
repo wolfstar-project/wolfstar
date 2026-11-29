@@ -12,7 +12,10 @@ const Backslash = String.fromCharCode(92);
  * itself posts. Their opening characters are escaped, which is enough to make each one plain text.
  */
 export function escapeWhoisText(text: string): string {
-	return [...escapeMarkdown(text)].map((char) => ('<[]'.includes(char) ? Backslash + char : char)).join('');
+	// A backslash the name already has is escaped first, or it would turn the one added in front of a character into a
+	// literal backslash and leave the character free: `<@id>` after a backslash of its own would be a mention again.
+	const own = text.replaceAll(Backslash, Backslash + Backslash);
+	return [...escapeMarkdown(own)].map((char) => ('<[]'.includes(char) ? Backslash + char : char)).join('');
 }
 
 export interface WhoisMedia {

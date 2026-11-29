@@ -85,6 +85,8 @@ describe('escapeWhoisText', () => {
 		['a user mention', '<@123456789012345678>', `${bs}<@123456789012345678>`],
 		['a timestamp', '<t:1700000000:R>', `${bs}<t:1700000000:R>`],
 		['bold and code', '**x** `y`', `${bs}*${bs}*x${bs}*${bs}* ${bs}\`y${bs}\``],
+		['a backslash before a mention', `${bs}<@123456789012345678>`, `${bs}${bs}${bs}<@123456789012345678>`],
+		['a backslash before a link', `${bs}[x](https://phish.example)`, `${bs}${bs}${bs}[x${bs}](https://phish.example)`],
 		['a plain name', 'Wolfstar', 'Wolfstar']
 	])('GIVEN %s THEN it is plain text', (_, input, expected) => {
 		expect(escapeWhoisText(input)).toBe(expected);
