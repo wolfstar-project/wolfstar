@@ -2324,6 +2324,10 @@ declare module "i18next" {
         whoisMemberRoles_one: "Role [1]";
         whoisMemberRoles_other: "Roles [{{count}}]";
         whoisMemberRoleListAndMore: "{{count}} more.";
+        whoisListMore: "{{count}} more.";
+        whoisServerFooter: "ID {{id}}";
+        whoisServerMembersUnknown: "• Member count unavailable\n• Owner: **{{ownerTag}}**\n  (ID: **{{ownerId}}**)";
+        whoisServerOther: "• Created: **{{createdAt}}**\n• Verification Level: **{{verificationLevel, humanLevels}}**";
         whoisMemberTitles: {
           createdAt: "Created At";
           joined: "Joined";

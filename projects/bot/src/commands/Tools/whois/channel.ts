@@ -2,15 +2,16 @@ import { renderStatus } from '#utils/status';
 import { translateKey, type GuildChatInputInteraction, type TranslationKey } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
 import { seconds } from 'wolfstar-shared';
-import { Colors } from '#utils/constants';
-import { channelMention, EmbedBuilder, time, TimestampStyles } from '@discordjs/builders';
+import { renderWhoisChannel } from '#lib/structures/whois/render';
+import { escapeMarkdown } from 'wolfstar-shared';
+import { channelMention, time, TimestampStyles } from '@discordjs/builders';
 import { DiscordSnowflake } from '@sapphire/snowflake';
 import { cutText } from '@sapphire/utilities';
 import { container } from '@wolfstar/http-framework';
 import type { AnyChannel } from '@wolfstar/plugin-gateway';
 import { applyLocalizedBuilder, getSupportedUserLanguageT, type TFunction } from '@wolfstar/plugin-i18next';
 import { Command, RegisterAsSubcommand } from '@wolfstar/plugin-subcommands-advanced';
-import { ChannelType, MessageFlags, PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
+import { ChannelType, PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
 
 const Root = 'commands/tools';
 
@@ -58,10 +59,10 @@ export class UserCommand extends Command {
 		);
 		if (fetched === null || !('guildId' in fetched) || fetched.guildId !== interaction.guildId) return fail(`${Root}:whoisChannelUnknown`);
 
-		return interaction.reply({ embeds: [this.getEmbed(t, fetched).toJSON()], flags: MessageFlags.Ephemeral, allowed_mentions: { parse: [] } });
+		return interaction.reply(this.getProfile(t, fetched));
 	}
 
-	private getEmbed(t: TFunction, channel: AnyChannel) {
+	private getProfile(t: TFunction, channel: AnyChannel) {
 		const created = seconds.fromMilliseconds(Number(DiscordSnowflake.timestampFrom(channel.id)));
 		const lines = [
 			translateKey(t, `${Root}:whoisChannelType`, {
@@ -97,14 +98,15 @@ export class UserCommand extends Command {
 		}
 
 		const name = 'name' in channel && channel.name ? channel.name : channel.id;
-		const embed = new EmbedBuilder()
-			.setColor(Colors.White)
-			.setTitle(cutText(name, 256))
-			.setDescription(`${channelMention(channel.id)}\n${lines.join('\n')}`)
-			.setFooter({ text: translateKey(t, `${Root}:whoisChannelFooter`, { id: channel.id }) });
-
-		if ('topic' in channel && channel.topic)
-			embed.addFields({ name: translateKey(t, `${Root}:whoisChannelTopic`), value: cutText(channel.topic, 1024) });
-		return embed;
+		return renderWhoisChannel({
+			title: escapeMarkdown(cutText(name, 120)),
+			subtitle: channelMention(channel.id),
+			facts: lines,
+			footer: translateKey(t, `${Root}:whoisChannelFooter`, { id: channel.id }),
+			topic:
+				'topic' in channel && channel.topic
+					? { title: translateKey(t, `${Root}:whoisChannelTopic`), text: escapeMarkdown(cutText(channel.topic, 1024)) }
+					: undefined
+		});
 	}
 }
