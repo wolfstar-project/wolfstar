@@ -83,7 +83,7 @@ describe('the global profile banner', () => {
 		const sent = await run(vi.fn(async () => ({ ...user, username: '[Free Nitro](https://phish.example)' })));
 		// A JSON string writes a backslash as two:
 		const bs = String.fromCharCode(92).repeat(2);
-		expect(sent).toContain(`${bs}[Free Nitro${bs}](https://phish.example)`);
+		expect(sent).toContain(`${bs}[Free Nitro${bs}](https${bs}://phish.example)`);
 	});
 
 	test('GIVEN the banner cannot be fetched THEN the profile is still sent, without it', async () => {

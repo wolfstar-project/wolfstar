@@ -144,7 +144,7 @@ test('an emoji of another server with a backtick in its name is refused, not sho
 describe('a name with link syntax is shown as text in a public profile', () => {
 	const link = '[Claim your nitro](https://phish.example)';
 	// A JSON string writes a backslash as two:
-	const escaped = `${String.fromCharCode(92).repeat(2)}[Claim your nitro${String.fromCharCode(92).repeat(2)}](https://phish.example)`;
+	const escaped = `${String.fromCharCode(92).repeat(2)}[Claim your nitro${String.fromCharCode(92).repeat(2)}](https${String.fromCharCode(92).repeat(2)}://phish.example)`;
 
 	test('GIVEN a role', async () => {
 		const role = { id, name: link, color: 1, permissions: '0', hoist: false, mentionable: false, position: 1 };
@@ -177,7 +177,7 @@ describe('a name with link syntax is shown as text in a public profile', () => {
 		expect(sent).toContain(escaped);
 		// The tag of the owner goes through the mocked translation, which writes it as JSON inside JSON: each backslash is four.
 		const backslashes = String.fromCharCode(92).repeat(4);
-		expect(sent).toContain(`${backslashes}[Claim your nitro${backslashes}](https://phish.example)`);
+		expect(sent).toContain(`${backslashes}[Claim your nitro${backslashes}](https${backslashes}://phish.example)`);
 	});
 
 	test('GIVEN a channel and its topic', async () => {

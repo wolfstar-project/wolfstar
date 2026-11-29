@@ -9,13 +9,17 @@ const Backslash = String.fromCharCode(92);
  *
  * @remarks `escapeMarkdown` leaves the syntax of masked links (`[text](url)`) and of mentions and timestamps (`<@id>`,
  * `<t:…>`) alone, and a heading renders them all: a nickname such as `[Free Nitro](https://…)` would be a link the bot
- * itself posts. Their opening characters are escaped, which is enough to make each one plain text.
+ * itself posts. Their opening characters are escaped, which is enough to make each one plain text. The `://` of a link
+ * typed in a name is escaped too, so `https://…` is not made clickable. A bare domain (`example.com`) is still linked by
+ * Discord, which no escape prevents without changing the name.
  */
 export function escapeWhoisText(text: string): string {
 	// A backslash the name already has is escaped first, or it would turn the one added in front of a character into a
 	// literal backslash and leave the character free: `<@id>` after a backslash of its own would be a mention again.
 	const own = text.replaceAll(Backslash, Backslash + Backslash);
-	return [...escapeMarkdown(own)].map((char) => ('<[]'.includes(char) ? Backslash + char : char)).join('');
+	const escaped = [...escapeMarkdown(own)].map((char) => ('<[]'.includes(char) ? Backslash + char : char)).join('');
+	// Discord links `https://…` in plain text, and a name can hold one. An escaped colon is no longer the start of a link.
+	return escaped.replaceAll('://', `${Backslash}://`);
 }
 
 export interface WhoisMedia {

@@ -81,12 +81,14 @@ describe('escapeWhoisText', () => {
 	const bs = String.fromCharCode(92);
 
 	test.each([
-		['a masked link', '[Free Nitro](https://phish.example)', `${bs}[Free Nitro${bs}](https://phish.example)`],
+		['a masked link', '[Free Nitro](https://phish.example)', `${bs}[Free Nitro${bs}](https${bs}://phish.example)`],
 		['a user mention', '<@123456789012345678>', `${bs}<@123456789012345678>`],
 		['a timestamp', '<t:1700000000:R>', `${bs}<t:1700000000:R>`],
 		['bold and code', '**x** `y`', `${bs}*${bs}*x${bs}*${bs}* ${bs}\`y${bs}\``],
 		['a backslash before a mention', `${bs}<@123456789012345678>`, `${bs}${bs}${bs}<@123456789012345678>`],
-		['a backslash before a link', `${bs}[x](https://phish.example)`, `${bs}${bs}${bs}[x${bs}](https://phish.example)`],
+		['a backslash before a link', `${bs}[x](https://phish.example)`, `${bs}${bs}${bs}[x${bs}](https${bs}://phish.example)`],
+		['a bare link', 'https://free-nitro.example', `https${bs}://free-nitro.example`],
+		['a bare link after a backslash', `a${bs}http://x.example`, `a${bs}${bs}http${bs}://x.example`],
 		['a plain name', 'Wolfstar', 'Wolfstar']
 	])('GIVEN %s THEN it is plain text', (_, input, expected) => {
 		expect(escapeWhoisText(input)).toBe(expected);
