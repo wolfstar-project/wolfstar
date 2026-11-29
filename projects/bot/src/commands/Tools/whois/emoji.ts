@@ -2,15 +2,16 @@ import { renderStatus } from '#utils/status';
 import { translateKey, type GuildChatInputInteraction, type TranslationKey } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
 import { seconds } from 'wolfstar-shared';
-import { Colors } from '#utils/constants';
+import { escapeWhoisText } from '#lib/structures/whois/profile';
+import { renderWhoisEmoji } from '#lib/structures/whois/render';
 import { getCustomEmojiUrl, getEncodedTwemoji, getTwemojiUrl, parseEmoji } from '#utils/functions/emojis';
-import { EmbedBuilder, formatEmoji, inlineCode, roleMention, time, TimestampStyles, userMention } from '@discordjs/builders';
+import { formatEmoji, inlineCode, roleMention, time, TimestampStyles, userMention } from '@discordjs/builders';
 import { DiscordSnowflake } from '@sapphire/snowflake';
 import { container } from '@wolfstar/http-framework';
 import type { GuildEmoji } from '@wolfstar/plugin-gateway';
 import { applyLocalizedBuilder, getSupportedUserLanguageT, type TFunction } from '@wolfstar/plugin-i18next';
 import { Command, RegisterAsSubcommand } from '@wolfstar/plugin-subcommands-advanced';
-import { MessageFlags, RESTJSONErrorCodes } from 'discord-api-types/v10';
+import { RESTJSONErrorCodes } from 'discord-api-types/v10';
 
 const Root = 'commands/tools';
 
@@ -31,26 +32,23 @@ export class UserCommand extends Command {
 		const parsed = parseEmoji(options.emoji);
 		if (parsed === null) return fail(`${Root}:whoisEmojiInvalid`);
 
-		const embed = parsed.kind === 'unicode' ? this.getUnicode(t, parsed.emoji) : await this.getCustom(t, interaction.guildId, parsed);
-		if (embed === null) return fail(`${Root}:whoisEmojiUnknown`);
+		const profile = parsed.kind === 'unicode' ? this.getUnicode(t, parsed.emoji) : await this.getCustom(t, interaction.guildId, parsed);
+		if (profile === null) return fail(`${Root}:whoisEmojiUnknown`);
 
-		return interaction.reply({ embeds: [embed.toJSON()], flags: MessageFlags.Ephemeral, allowed_mentions: { parse: [] } });
+		return interaction.reply(profile);
 	}
 
 	private getUnicode(t: TFunction, emoji: string) {
 		const url = getTwemojiUrl(getEncodedTwemoji(emoji));
 		const codePoints = [...emoji].map((point) => `U+${point.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`);
-		return new EmbedBuilder()
-			.setColor(Colors.White)
-			.setTitle(emoji)
-			.setThumbnail(url)
-			.setDescription(
-				[
-					translateKey(t, `${Root}:whoisEmojiUnicode`),
-					translateKey(t, `${Root}:whoisEmojiCodePoints`, { value: inlineCode(codePoints.join(' ')) }),
-					translateKey(t, `${Root}:whoisEmojiImage`, { url })
-				].join('\n')
-			);
+		return renderWhoisEmoji({
+			kind: 'unicode',
+			title: emoji,
+			subtitle: translateKey(t, `${Root}:whoisEmojiUnicode`),
+			hero: { url, description: emoji },
+			codePoints: translateKey(t, `${Root}:whoisEmojiCodePoints`, { value: inlineCode(codePoints.join(' ')) }),
+			footer: translateKey(t, `${Root}:whoisEmojiImage`, { url })
+		});
 	}
 
 	private async getCustom(t: TFunction, guildId: string, parsed: { id: string; name: string | null; animated: boolean | null }) {
@@ -61,6 +59,9 @@ export class UserCommand extends Command {
 		const animated = own?.animated ?? parsed.animated;
 		// Discord gives no name nor kind for an emoji of another server, and nothing at all for an ID that is not one:
 		if (name === null || animated === null) return null;
+		// A name of another server is what the invoker wrote, and it goes into an inline code span of a public message. A
+		// custom emoji name has word characters only, so anything else is not one, and a backtick cannot close the span:
+		if (own === null && !/^\w{2,32}$/.test(name)) return null;
 
 		const created = seconds.fromMilliseconds(Number(DiscordSnowflake.timestampFrom(parsed.id)));
 		const url = getCustomEmojiUrl(parsed.id, animated);
@@ -78,7 +79,20 @@ export class UserCommand extends Command {
 		];
 
 		if (own !== null) lines.push(...this.getOwnLines(t, own));
-		return new EmbedBuilder().setColor(Colors.White).setTitle(`:${name}:`).setThumbnail(url).setDescription(lines.join('\n'));
+		return renderWhoisEmoji({
+			kind: 'custom',
+			title: escapeWhoisText(`:${name}:`),
+			hero: { url, description: name },
+			facts: lines,
+			footer: translateKey(t, `${Root}:whoisIdFooter`, { id: parsed.id }),
+			roles: own?.roleIds.length
+				? {
+						title: translateKey(t, 'commands/tools:whoisMemberRoles', { count: own.roleIds.length }),
+						entries: own.roleIds.map((id) => roleMention(id)),
+						more: (count) => translateKey(t, 'commands/tools:whoisListMore', { count })
+					}
+				: undefined
+		});
 	}
 
 	/**
@@ -87,9 +101,6 @@ export class UserCommand extends Command {
 	private getOwnLines(t: TFunction, emoji: GuildEmoji) {
 		const lines = [translateKey(t, `${Root}:whoisEmojiServer`)];
 		if (emoji.author) lines.push(translateKey(t, `${Root}:whoisEmojiAddedBy`, { user: userMention(emoji.author.id) }));
-		if (emoji.roleIds.length > 0) {
-			lines.push(translateKey(t, `${Root}:whoisEmojiRoles`, { roles: emoji.roleIds.map((id) => roleMention(id)).join(' ') }));
-		}
 		if (emoji.managed) lines.push(translateKey(t, `${Root}:whoisEmojiManaged`));
 		if (!emoji.available) lines.push(translateKey(t, `${Root}:whoisEmojiUnavailable`));
 		return lines;

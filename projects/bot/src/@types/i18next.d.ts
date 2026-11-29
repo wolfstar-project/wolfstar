@@ -1346,15 +1346,9 @@ declare module "i18next" {
         commandHandlerAborted: "Aborted";
         permissionNodesNodeNotExists: "The selected permission node does not exist.";
         permissionNodesCommandNotExists: "The selected command does not exist in the permision node.";
-        guildInfoTitles: {
-          CHANNELS: "Channels";
-          MEMBERS: "Members";
-          OTHER: "Other";
-        };
         guildInfoChannels: "• **{{text}}** Text, **{{voice}}** Voice, **{{categories}}** categories.\n• AFK: {{afkChannelText}}";
         guildInfoChannelsAfkChannelText: "**<#{{afkChannel}}>** after **{{afkTime}}**min";
         guildInfoMembers: "• **{{memberCount, number}}** member(s)\n• Owner: **{{ownerTag}}**\n  (ID: **{{ownerId}}**)";
-        guildInfoOther: "• Roles: **{{size}}**\n• Created: **{{createdAt}}**\n• Verification Level: **{{verificationLevel, humanLevels}}**";
         guildInfoBanner: "Banner Image";
         guildInfoIcon: "Icon Image";
         guildInfoSplash: "Splash Image";
@@ -2323,7 +2317,10 @@ declare module "i18next" {
         whoisMemberPermissionsAll: "All Permissions";
         whoisMemberRoles_one: "Role [1]";
         whoisMemberRoles_other: "Roles [{{count}}]";
-        whoisMemberRoleListAndMore: "{{count}} more.";
+        whoisListMore: "{{count}} more.";
+        whoisIdFooter: "ID {{id}}";
+        whoisServerMembersUnknown: "• Member count unavailable\n• Owner: **{{ownerTag}}**\n  (ID: **{{ownerId}}**)";
+        whoisServerOther: "• Created: **{{createdAt}}**\n• Verification Level: **{{verificationLevel, humanLevels}}**";
         whoisMemberTitles: {
           createdAt: "Created At";
           joined: "Joined";
@@ -2389,7 +2386,6 @@ declare module "i18next" {
         whoisEmojiMention: "**Mention:** {{value}}";
         whoisEmojiServer: "**Belongs to this server**";
         whoisEmojiAddedBy: "**Added by:** {{user}}";
-        whoisEmojiRoles: "**Only for:** {{roles}}";
         whoisEmojiManaged: "**Managed by an integration**";
         whoisEmojiUnavailable: "**Unavailable**, the server lost the boost level it needs";
       };
