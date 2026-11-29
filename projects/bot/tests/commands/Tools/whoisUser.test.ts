@@ -79,6 +79,13 @@ describe('the global profile banner', () => {
 		expect(sent).not.toContain('\\n\\n[Avatar');
 	});
 
+	test('GIVEN a name with link syntax THEN the heading shows it as text, not as a link the bot posts', async () => {
+		const sent = await run(vi.fn(async () => ({ ...user, username: '[Free Nitro](https://phish.example)' })));
+		// A JSON string writes a backslash as two:
+		const bs = String.fromCharCode(92).repeat(2);
+		expect(sent).toContain(`${bs}[Free Nitro${bs}](https://phish.example)`);
+	});
+
 	test('GIVEN the banner cannot be fetched THEN the profile is still sent, without it', async () => {
 		const fetchUser = vi.fn().mockResolvedValueOnce(user).mockRejectedValueOnce(new Error('network'));
 		const sent = await run(fetchUser);

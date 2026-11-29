@@ -1,7 +1,8 @@
 import { renderStatus } from '#utils/status';
 import { translateKey, type GuildChatInputInteraction, type TranslationKey } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
-import { seconds, escapeMarkdown } from 'wolfstar-shared';
+import { seconds } from 'wolfstar-shared';
+import { escapeWhoisText } from '#lib/structures/whois/profile';
 import { renderWhoisEmoji } from '#lib/structures/whois/render';
 import { getCustomEmojiUrl, getEncodedTwemoji, getTwemojiUrl, parseEmoji } from '#utils/functions/emojis';
 import { formatEmoji, inlineCode, roleMention, time, TimestampStyles, userMention } from '@discordjs/builders';
@@ -80,7 +81,7 @@ export class UserCommand extends Command {
 		if (own !== null) lines.push(...this.getOwnLines(t, own));
 		return renderWhoisEmoji({
 			kind: 'custom',
-			title: escapeMarkdown(`:${name}:`),
+			title: escapeWhoisText(`:${name}:`),
 			hero: { url, description: name },
 			facts: lines,
 			footer: translateKey(t, `${Root}:whoisIdFooter`, { id: parsed.id }),

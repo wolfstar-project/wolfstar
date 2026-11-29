@@ -1,5 +1,6 @@
 import { translateKey, type GuildChatInputInteraction } from '#lib/structures/commands/utils';
-import { seconds, escapeMarkdown } from 'wolfstar-shared';
+import { seconds } from 'wolfstar-shared';
+import { escapeWhoisText } from '#lib/structures/whois/profile';
 import { getColor, getTag } from '#utils/util';
 import { renderWhoisServer } from '#lib/structures/whois/render';
 import type { WhoisMedia } from '#lib/structures/whois/profile';
@@ -42,7 +43,7 @@ export class UserCommand extends Command {
 
 		return deferred.update(
 			renderWhoisServer({
-				title: escapeMarkdown(guild.name),
+				title: escapeWhoisText(guild.name),
 				accentColor,
 				hero: banner === null ? undefined : { url: banner, description: translateKey(t, 'commands/management:guildInfoBanner') },
 				thumbnail: icon === null ? undefined : { url: icon, description: translateKey(t, 'commands/management:guildInfoIcon') },
@@ -80,7 +81,7 @@ export class UserCommand extends Command {
 	private async getMembers(t: TFunction, guild: Guild): Promise<string> {
 		const owner = await container.gatewayClient.users.fetch(guild.ownerId);
 		const count = guild.memberCount ?? guild.approximateMemberCount ?? null;
-		const owned = { ownerId: owner.id, ownerTag: escapeMarkdown(getTag(owner)) };
+		const owned = { ownerId: owner.id, ownerTag: escapeWhoisText(getTag(owner)) };
 
 		// An unavailable count is not zero members:
 		if (count === null) return translateKey(t, 'commands/tools:whoisServerMembersUnknown', owned);

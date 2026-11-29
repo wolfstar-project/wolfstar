@@ -2,7 +2,8 @@ import type { GuildChatInputInteraction, TranslationKey } from '#lib/structures/
 import { translateKey } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
 import { fetchModerationMember } from '#lib/moderation/common/members';
-import { months, seconds, escapeMarkdown } from 'wolfstar-shared';
+import { months, seconds } from 'wolfstar-shared';
+import { escapeWhoisText } from '#lib/structures/whois/profile';
 import { Colors } from '#utils/constants';
 import { Emojis } from '#utils/emojis';
 import { getUserBadgesString } from '#utils/functions';
@@ -93,7 +94,7 @@ export class UserCommand extends Command {
 		return renderWhoisUser({
 			...identity,
 			kind: 'member',
-			title: escapeMarkdown(member.nickname ?? user.displayName ?? user.username),
+			title: escapeWhoisText(member.nickname ?? user.displayName ?? user.username),
 			accentColor: (await member.displayColor) || Colors.White,
 			thumbnail: { url: member.displayAvatarURL({ size: 256 }) ?? identity.thumbnail!.url, description: user.username },
 			account: `**${translateKey(t, key('Titles.createdAt'))}**\n${translateKey(t, key('Fields.createdAt'), fields)}`,
@@ -113,8 +114,8 @@ export class UserCommand extends Command {
 		const avatar = `[Avatar ${Emojis.Frame}](${user.displayAvatarURL({ size: 4096, extension: 'png' })})`;
 		const badges = getUserBadgesString(Number(user.flags.bitField));
 		return {
-			title: escapeMarkdown(user.displayName ?? user.username),
-			subtitle: [`${escapeMarkdown(getTag(user))}${bot} · ${userMention(user.id)}${extras}`, badges, avatar].filter(Boolean).join('\n'),
+			title: escapeWhoisText(user.displayName ?? user.username),
+			subtitle: [`${escapeWhoisText(getTag(user))}${bot} · ${userMention(user.id)}${extras}`, badges, avatar].filter(Boolean).join('\n'),
 			thumbnail: { url: user.displayAvatarURL({ size: 256 }), description: user.username },
 			hero: banner ? { url: banner, description: user.username } : undefined,
 			footer: `ID ${user.id}`

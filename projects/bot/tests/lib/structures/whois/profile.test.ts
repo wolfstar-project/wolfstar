@@ -1,4 +1,4 @@
-import { renderWhoisProfile, type WhoisProfile } from '#lib/structures/whois/profile';
+import { escapeWhoisText, renderWhoisProfile, type WhoisProfile } from '#lib/structures/whois/profile';
 import { renderWhoisServer } from '#lib/structures/whois/render';
 import { ComponentType, MessageFlags } from 'discord-api-types/v10';
 
@@ -75,4 +75,18 @@ test('long translated profiles fit the full budget without splitting mentions or
 	expect(content.replace(/<@&\d+>/g, '')).not.toContain('<@&');
 	const shown = (content.match(/<@&\d+>/g) ?? []).length;
 	expect(content).toContain(`and ${250 - shown} more`);
+});
+
+describe('escapeWhoisText', () => {
+	const bs = String.fromCharCode(92);
+
+	test.each([
+		['a masked link', '[Free Nitro](https://phish.example)', `${bs}[Free Nitro${bs}](https://phish.example)`],
+		['a user mention', '<@123456789012345678>', `${bs}<@123456789012345678>`],
+		['a timestamp', '<t:1700000000:R>', `${bs}<t:1700000000:R>`],
+		['bold and code', '**x** `y`', `${bs}*${bs}*x${bs}*${bs}* ${bs}\`y${bs}\``],
+		['a plain name', 'Wolfstar', 'Wolfstar']
+	])('GIVEN %s THEN it is plain text', (_, input, expected) => {
+		expect(escapeWhoisText(input)).toBe(expected);
+	});
 });

@@ -1,5 +1,19 @@
 import { ComponentType, MessageFlags, type APIContainerComponent } from 'discord-api-types/v10';
 import type { StatusMessage } from '#utils/status';
+import { escapeMarkdown } from 'wolfstar-shared';
+
+const Backslash = String.fromCharCode(92);
+
+/**
+ * Escapes a name a member or an administrator chose, so it shows as typed in a message of the bot.
+ *
+ * @remarks `escapeMarkdown` leaves the syntax of masked links (`[text](url)`) and of mentions and timestamps (`<@id>`,
+ * `<t:…>`) alone, and a heading renders them all: a nickname such as `[Free Nitro](https://…)` would be a link the bot
+ * itself posts. Their opening characters are escaped, which is enough to make each one plain text.
+ */
+export function escapeWhoisText(text: string): string {
+	return [...escapeMarkdown(text)].map((char) => ('<[]'.includes(char) ? Backslash + char : char)).join('');
+}
 
 export interface WhoisMedia {
 	url: string;

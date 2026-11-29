@@ -1,7 +1,8 @@
 import { renderStatus } from '#utils/status';
 import { translateKey, type GuildChatInputInteraction, type TranslationKey } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
-import { escapeMarkdown, seconds } from 'wolfstar-shared';
+import { seconds } from 'wolfstar-shared';
+import { escapeWhoisText } from '#lib/structures/whois/profile';
 import { renderWhoisChannel } from '#lib/structures/whois/render';
 import { channelMention, time, TimestampStyles } from '@discordjs/builders';
 import { DiscordSnowflake } from '@sapphire/snowflake';
@@ -98,13 +99,13 @@ export class UserCommand extends Command {
 
 		const name = 'name' in channel && channel.name ? channel.name : channel.id;
 		return renderWhoisChannel({
-			title: escapeMarkdown(cutText(name, 120)),
+			title: escapeWhoisText(cutText(name, 120)),
 			subtitle: channelMention(channel.id),
 			facts: lines,
 			footer: translateKey(t, `${Root}:whoisChannelFooter`, { id: channel.id }),
 			topic:
 				'topic' in channel && channel.topic
-					? { title: translateKey(t, `${Root}:whoisChannelTopic`), text: escapeMarkdown(cutText(channel.topic, 1024)) }
+					? { title: translateKey(t, `${Root}:whoisChannelTopic`), text: escapeWhoisText(cutText(channel.topic, 1024)) }
 					: undefined
 		});
 	}
