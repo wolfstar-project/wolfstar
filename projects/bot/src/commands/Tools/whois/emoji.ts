@@ -60,7 +60,7 @@ export class UserCommand extends Command {
 		if (name === null || animated === null) return null;
 		// A name of another server is what the invoker wrote, and it goes into an inline code span of a public message. A
 		// custom emoji name has word characters only, so anything else is not one, and a backtick cannot close the span:
-		if (own === null && !/^w{2,32}$/.test(name)) return null;
+		if (own === null && !/^\w{2,32}$/.test(name)) return null;
 
 		const created = seconds.fromMilliseconds(Number(DiscordSnowflake.timestampFrom(parsed.id)));
 		const url = getCustomEmojiUrl(parsed.id, animated);

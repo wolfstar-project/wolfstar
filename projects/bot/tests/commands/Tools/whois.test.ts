@@ -121,6 +121,18 @@ test('server includes media with no paginator or other interactive control', asy
 	expect(JSON.stringify(result)).not.toContain('custom_id');
 });
 
+test('an emoji of another server with a normal name is shown from what was written', async () => {
+	Object.assign(container, {
+		rest: { cdn: { emoji: (emojiId: string, cdn: { extension: string }) => `https://cdn.discordapp.com/emojis/${emojiId}.${cdn.extension}` } },
+		gatewayClient: { guilds: { fetch: async () => ({ emojis: { fetch: async () => null } }) } }
+	});
+	await command(EmojiCommand).chatInputRun(interaction as never, { emoji: `<:party_2:${id}>` });
+	const result = reply.mock.calls[0][0];
+	expect(result.flags).toBe(MessageFlags.IsComponentsV2);
+	expect(JSON.stringify(result)).toContain(':party_2:');
+	expect(JSON.stringify(result)).not.toContain('whoisEmojiUnknown');
+});
+
 test('an emoji of another server with a backtick in its name is refused, not shown in a public message', async () => {
 	Object.assign(container, { gatewayClient: { guilds: { fetch: async () => ({ emojis: { fetch: async () => null } }) } } });
 	await command(EmojiCommand).chatInputRun(interaction as never, { emoji: `<:x\`**bold**\`:${id}>` });
