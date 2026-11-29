@@ -140,3 +140,49 @@ test('an emoji of another server with a backtick in its name is refused, not sho
 	expect(sent).toContain('whoisEmojiUnknown');
 	expect(sent).not.toContain('**bold**');
 });
+
+describe('a name with link syntax is shown as text in a public profile', () => {
+	const link = '[Claim your nitro](https://phish.example)';
+	// A JSON string writes a backslash as two:
+	const escaped = `${String.fromCharCode(92).repeat(2)}[Claim your nitro${String.fromCharCode(92).repeat(2)}](https://phish.example)`;
+
+	test('GIVEN a role', async () => {
+		const role = { id, name: link, color: 1, permissions: '0', hoist: false, mentionable: false, position: 1 };
+		await command(RoleCommand).chatInputRun(interaction as never, { role } as never);
+		expect(JSON.stringify(reply.mock.calls[0])).toContain(escaped);
+	});
+
+	test('GIVEN a server', async () => {
+		const guild = {
+			id,
+			name: link,
+			ownerId: id,
+			memberCount: 2,
+			createdTimestamp: 1500000000000,
+			verificationLevel: 0,
+			iconURL: () => null,
+			bannerURL: () => null,
+			channels: { fetch: async () => [] }
+		};
+		Object.assign(container, {
+			gatewayClient: {
+				guilds: { fetch: async () => guild },
+				members: { fetch: async () => ({ roles: { color: null } }) },
+				users: { fetch: async () => ({ id, username: link, discriminator: '0' }) },
+				roles: { fetchAll: async () => [] }
+			}
+		});
+		await command(ServerCommand).chatInputRun(interaction as never);
+		const sent = JSON.stringify(update.mock.calls[0][0]);
+		expect(sent).toContain(escaped);
+		// The tag of the owner goes through the mocked translation, which writes it as JSON inside JSON: each backslash is four.
+		const backslashes = String.fromCharCode(92).repeat(4);
+		expect(sent).toContain(`${backslashes}[Claim your nitro${backslashes}](https://phish.example)`);
+	});
+
+	test('GIVEN a channel and its topic', async () => {
+		Object.assign(container, { gatewayClient: { channels: { fetch: async () => ({ id, guildId: id, name: link, type: 0, topic: link }) } } });
+		await command(ChannelCommand).chatInputRun(interaction as never, {});
+		expect(JSON.stringify(reply.mock.calls[0]).split(escaped)).toHaveLength(3);
+	});
+});
