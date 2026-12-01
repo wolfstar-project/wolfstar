@@ -115,7 +115,8 @@ describe('guildSetup interaction handler', () => {
 	test('GIVEN a setup that expired THEN the click says so', async () => {
 		const { interaction, content, answers } = click('next');
 		await create().run(interaction, content);
-		expect(messageText(answers[0]![1])).toContain('commands/setup:expired');
+		expect(answers.map(([kind]) => kind)).toEqual(['defer', 'edit']);
+		expect(messageText(answers[1]![1])).toContain('commands/setup:expired');
 	});
 
 	test('GIVEN a switch and Continue THEN the choices are kept for the next click', async () => {
@@ -145,11 +146,11 @@ describe('guildSetup interaction handler', () => {
 		await start();
 		const everyone = click('roles', 'muted', { values: [guildId] });
 		await create().run(everyone.interaction, everyone.content);
-		expect(messageText(everyone.answers[0]![1])).toContain('commands/setup:roleInvalid');
+		expect(messageText(everyone.answers[1]![1])).toContain('commands/setup:roleInvalid');
 
 		const managed = click('roles', 'muted', { values: [channelId], resolved: { roles: { [channelId]: { managed: true } } } });
 		await create().run(managed.interaction, managed.content);
-		expect(messageText(managed.answers[0]![1])).toContain('commands/setup:roleInvalid');
+		expect(messageText(managed.answers[1]![1])).toContain('commands/setup:roleInvalid');
 		expect((await loadSetupDraft(guildId, ownerId))!.muted).toBeNull();
 	});
 

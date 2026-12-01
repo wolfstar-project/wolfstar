@@ -68,6 +68,9 @@ export class UserInteractionHandler extends InteractionHandler {
 		const { data } = interaction;
 		const values = 'values' in data ? (data.values as string[]) : [];
 
+		// A click can wait for the lock behind a Finish, longer than the three seconds Discord gives to answer:
+		const deferred = await interaction.deferUpdate();
+
 		// Two clicks in a row each read the draft and write it back, so they take turns:
 		const result = await withSharedLock(this.getLockKey(guildId, ownerId), async () => {
 			const draft = await loadSetupDraft(guildId, ownerId);
@@ -78,8 +81,8 @@ export class UserInteractionHandler extends InteractionHandler {
 			return changed;
 		});
 
-		if (result === null) return interaction.update(renderStatusUpdate('error', t(`${Root}:expired`)));
-		return interaction.update(await renderSetup(t, guildId, ownerId, result.draft, result.notice));
+		if (result === null) return deferred.update(renderStatusUpdate('error', t(`${Root}:expired`)));
+		return deferred.update(await renderSetup(t, guildId, ownerId, result.draft, result.notice));
 	}
 
 	private getLockKey(guildId: Snowflake, ownerId: Snowflake): string {
