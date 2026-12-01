@@ -9,7 +9,7 @@ import { archiveMemberMessages, linkMessageHistory } from '#lib/moderation/histo
 import { renderStatus, type StatusMessage } from '#utils/status';
 import { addCaseDetails, MaximumCaseStaffNoteLength } from '#lib/moderation/caseEdits';
 import type { DirectMessageFailure } from '#lib/moderation/common/directMessage';
-import { getCaseTypeEmojiKey, getModerationDoneSentence, quoteLines } from '#lib/moderation/common/wording';
+import { describeDirectMessageFailure, getCaseTypeEmojiKey, getModerationDoneSentence, quoteLines } from '#lib/moderation/common/wording';
 import { Emojis } from '#utils/emojis';
 import { deleteForwardedCaseMessage, forwardCaseMessage } from '#lib/moderation/common/util';
 import type { ModerationAction } from '#lib/moderation/actions/base/ModerationAction';
@@ -772,20 +772,6 @@ export function isModerationReplyPublic(
 	action: { readonly isDirectMessageAvailable: boolean }
 ) {
 	return settings.messageDisplay && action.isDirectMessageAvailable;
-}
-
-/**
- * Says why the user could not be sent the direct message of a case.
- */
-function describeDirectMessageFailure(t: Translator, failure: DirectMessageFailure): string {
-	switch (failure) {
-		case 'closed':
-			return t('commands/moderation:moderationOutputUndeliveredClosed');
-		case 'noMutualGuilds':
-			return t('commands/moderation:moderationOutputUndeliveredNoMutualGuilds');
-		case 'failed':
-			return t('commands/moderation:moderationOutputUndeliveredFailed');
-	}
 }
 
 /**

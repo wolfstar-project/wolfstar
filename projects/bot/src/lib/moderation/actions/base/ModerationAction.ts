@@ -355,7 +355,7 @@ export abstract class ModerationAction<ContextType = never, Type extends TypeVar
 			await target.send(await this.#buildDirectMessage(guild, entry, data));
 			container.logger.debug(`${this.logPrefix} Direct message sent to ${entry.userId}`);
 		} catch (error) {
-			// Whatever stops the message, the action was taken and the case has to be made: it is only told in the answer.
+			// Whatever stops the message, the case has to be made: the user not being told is only said in the answer.
 			const failure = classifyDirectMessageError(error);
 			container.logger.debug(`${this.logPrefix} Direct message to ${entry.userId} not delivered (${failure}): ${(error as Error).message}`);
 			if (failure === 'failed') container.logger.error(this.logPrefix, 'Could not send the direct message:', error);
