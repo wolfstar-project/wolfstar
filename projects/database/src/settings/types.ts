@@ -52,6 +52,33 @@ export type MessageUpdateStyle = Models.public_GuildLogsOptions['messageUpdateSt
 export const MessageUpdateStyles = ['Difference', 'Separate'] as const satisfies readonly MessageUpdateStyle[];
 
 /**
+ * How a guild wants the dates and times the bot writes to look, by the name of the style of the Discord timestamp
+ * (`<t:…:f>`) it is shown with: the member sees it in their own language and time zone. A relative time (`in 3 days`) is
+ * not one of them, since it is what the bot shows when a time is about to come, not how a date is written.
+ */
+export type TimeFormat = 'ShortTime' | 'LongTime' | 'ShortDate' | 'LongDate' | 'ShortDateTime' | 'LongDateTime';
+
+/**
+ * The values of {@linkcode TimeFormat}, in the order the settings offer them. `ShortDateTime` is the one a guild has
+ * until it chooses another.
+ */
+export const TimeFormats = [
+	'ShortDateTime',
+	'LongDateTime',
+	'ShortDate',
+	'LongDate',
+	'ShortTime',
+	'LongTime'
+] as const satisfies readonly TimeFormat[];
+
+/**
+ * Whether a value is one of the {@linkcode TimeFormats}.
+ */
+export function isTimeFormat(value: unknown): value is TimeFormat {
+	return typeof value === 'string' && (TimeFormats as readonly string[]).includes(value);
+}
+
+/**
  * The settings of a guild, flattened from the normalized Prisma 8 tables (`Guild`, `Modules`, `GuildRoles`, …).
  *
  * Every key is prefixed by the table it is stored in. The keys stored in a column, and their types, are derived from

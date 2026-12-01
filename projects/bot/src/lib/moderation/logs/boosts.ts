@@ -1,7 +1,8 @@
 import { sendSimpleLog } from '#lib/moderation/logs/simple';
 import { Colors } from '#utils/constants';
+import { formatGuildTimestamp, readTimeFormat } from '#utils/functions';
 import { getTag } from '#utils/util';
-import { time, TimestampStyles, userMention } from '@discordjs/formatters';
+import { userMention } from '@discordjs/formatters';
 import type { User } from '@wolfstar/plugin-gateway';
 import type { APIUser, Snowflake } from 'discord-api-types/v10';
 
@@ -40,8 +41,9 @@ export function getBoostChange(previous: number | null, next: number | null): Bo
  * @param left - Whether the boost stopped because the member left the server.
  */
 export async function sendBoostLog(guildId: Snowflake, user: User | APIUser, change: BoostChange, left = false) {
+	const timeFormat = await readTimeFormat(guildId);
 	await sendSimpleLog(guildId, 'logsBoosts', (t) => {
-		const since = time(Math.floor(change.since / 1000), TimestampStyles.LongDateTime);
+		const since = formatGuildTimestamp(Math.floor(change.since / 1000), timeFormat);
 		const member = t('events/guilds-logs:fieldMember', { value: userMention(user.id) });
 		if (change.type === 'start') {
 			return {

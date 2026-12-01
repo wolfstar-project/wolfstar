@@ -11,7 +11,7 @@ import {
 	type APITextDisplayComponent
 } from 'discord-api-types/v10';
 import { getDisplayAvatar, getFullEmbedAuthor } from '#utils/util';
-import { time, TimestampStyles } from '@discordjs/formatters';
+import { formatGuildTimestamp } from './timestamps';
 
 /**
  * The blocks of a log that are never cut: each is a component of its own, kept whole, for a text that cannot be cut
@@ -53,6 +53,11 @@ export interface LogMessageOptions {
 	 * When the logged event happened, now by default.
 	 */
 	timestamp?: Date;
+
+	/**
+	 * How the time of the log is written, the `time-format` of the guild: `ShortDateTime` by default.
+	 */
+	timeFormat?: string;
 }
 
 /**
@@ -80,7 +85,7 @@ const MaximumBlockLength = 1024;
  */
 export function createLogMessage(options: LogMessageOptions) {
 	const header = `**${getFullEmbedAuthor(options.author as APIUser).name}**`;
-	const footer = `-# ${options.footer} • ${time(options.timestamp ?? new Date(), TimestampStyles.ShortDateTime)}`;
+	const footer = `-# ${options.footer} • ${formatGuildTimestamp(options.timestamp ?? new Date(), options.timeFormat)}`;
 
 	// The header and the footer count against the limit too:
 	const available = Math.max(0, MaximumLogMessageLength - header.length - footer.length);
@@ -147,6 +152,11 @@ export interface EventLogMessageOptions {
 	timestamp?: Date;
 
 	/**
+	 * How the time of the log is written, the `time-format` of the guild: `ShortDateTime` by default.
+	 */
+	timeFormat?: string;
+
+	/**
 	 * The buttons under the message, 5 at most.
 	 */
 	buttons?: readonly APIButtonComponent[];
@@ -169,7 +179,7 @@ const MaximumLogImages = 10;
  */
 export function createEventLogMessage(options: EventLogMessageOptions) {
 	const title = `### ${options.title}`;
-	const footer = `-# ${options.footer} • ${time(options.timestamp ?? new Date(), TimestampStyles.ShortDateTime)}`;
+	const footer = `-# ${options.footer} • ${formatGuildTimestamp(options.timestamp ?? new Date(), options.timeFormat)}`;
 
 	// The title, the details and the footer count against the limit too:
 	const available = Math.max(0, MaximumLogMessageLength - title.length - options.details.length - footer.length);

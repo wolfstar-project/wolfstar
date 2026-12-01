@@ -9,4 +9,6 @@ export * from './messageUpdate';
 export * from './numbers';
 export * from './permissions';
 export * from './pieces';
+export * from './timeFormat';
+export * from './timestamps';
 export * from './users';

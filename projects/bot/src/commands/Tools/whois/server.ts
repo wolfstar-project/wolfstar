@@ -1,15 +1,16 @@
 import { translateKey, type GuildChatInputInteraction } from '#lib/structures/commands/utils';
 import { seconds } from 'wolfstar-shared';
-import { escapeWhoisText } from '#lib/structures/whois/profile';
+import { escapeWhoisText, readWhoisPreferences } from '#lib/structures/whois/profile';
+import { formatGuildTimestamp } from '#utils/functions';
 import { getColor, getTag } from '#utils/util';
 import { renderWhoisServer } from '#lib/structures/whois/render';
 import type { WhoisMedia } from '#lib/structures/whois/profile';
-import { roleMention, time, TimestampStyles } from '@discordjs/builders';
+import { roleMention } from '@discordjs/builders';
 import { container } from '@wolfstar/http-framework';
 import type { Guild, Role } from '@wolfstar/plugin-gateway';
 import { applyLocalizedBuilder, getSupportedUserLanguageT, type TFunction } from '@wolfstar/plugin-i18next';
 import { Command, RegisterAsSubcommand } from '@wolfstar/plugin-subcommands-advanced';
-import { ChannelType } from 'discord-api-types/v10';
+import { ChannelType, MessageFlags } from 'discord-api-types/v10';
 
 const ImageOptions = { size: 4096, extension: 'png' } as const;
 
@@ -21,7 +22,8 @@ const ImageOptions = { size: 4096, extension: 'png' } as const;
 @RegisterAsSubcommand('whois', (builder) => applyLocalizedBuilder(builder, 'commands/tools:whoisSubcommandServer'))
 export class UserCommand extends Command {
 	public override async chatInputRun(interaction: GuildChatInputInteraction) {
-		const deferred = await interaction.defer();
+		const { timeFormat, ephemeral } = await readWhoisPreferences(interaction.guildId);
+		const deferred = await interaction.defer(ephemeral ? { flags: MessageFlags.Ephemeral } : undefined);
 
 		const t = getSupportedUserLanguageT(interaction);
 		const { gatewayClient } = container;
@@ -44,6 +46,7 @@ export class UserCommand extends Command {
 		return deferred.update(
 			renderWhoisServer({
 				title: escapeWhoisText(guild.name),
+				ephemeral,
 				accentColor,
 				hero: banner === null ? undefined : { url: banner, description: translateKey(t, 'commands/management:guildInfoBanner') },
 				thumbnail: icon === null ? undefined : { url: icon, description: translateKey(t, 'commands/management:guildInfoIcon') },
@@ -52,7 +55,7 @@ export class UserCommand extends Command {
 					await this.getMembers(t, guild),
 					await this.getChannels(t, guild),
 					translateKey(t, 'commands/tools:whoisServerOther', {
-						createdAt: time(seconds.fromMilliseconds(guild.createdTimestamp), TimestampStyles.ShortDateTime),
+						createdAt: formatGuildTimestamp(seconds.fromMilliseconds(guild.createdTimestamp), timeFormat),
 						verificationLevel: guild.verificationLevel
 					})
 				],

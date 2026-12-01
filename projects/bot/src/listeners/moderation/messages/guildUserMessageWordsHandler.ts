@@ -5,7 +5,7 @@ import { IncomingType, OutgoingType } from '#lib/moderation/workers';
 import type { GuildMessage } from '#lib/types';
 import { floatPromise } from '#common';
 import { Colors } from '#utils/constants';
-import { createLogMessage, deleteMessage } from '#utils/functions';
+import { createLogMessage, deleteMessage, readTimeFormat } from '#utils/functions';
 import { getContent } from '#utils/util';
 import { codeBlock, cutText } from '@sapphire/utilities';
 import { ApplyOptions } from '@wolfstar/decorators';
@@ -46,7 +46,8 @@ export class UserModerationMessageListener extends ModerationMessageListener<Fil
 			color: Colors.Red,
 			author: message.author.toJSON(),
 			content: cutText(results.highlighted, 4000),
-			footer: `#${await this.fetchChannelName(message)} | ${t('events/moderation:wordFilterFooter')}`
+			footer: `#${await this.fetchChannelName(message)} | ${t('events/moderation:wordFilterFooter')}`,
+			timeFormat: await readTimeFormat(message.guildId)
 		});
 	}
 }

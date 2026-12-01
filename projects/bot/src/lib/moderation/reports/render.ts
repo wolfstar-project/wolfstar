@@ -1,7 +1,8 @@
 import type { Translator } from '#lib/structures/commands/utils';
+import { formatGuildTimestamp } from '#utils/functions';
 import { encodeReportId, getReportMenuVerbs, type ReportModerationVerb, type ReportVerb } from '#lib/moderation/reports/ids';
 import type { ReportSubject } from '#lib/moderation/reports/pending';
-import { channelMention, hyperlink, messageLink, roleMention, time, TimestampStyles, userMention } from '@discordjs/formatters';
+import { channelMention, hyperlink, messageLink, roleMention, userMention } from '@discordjs/formatters';
 import { cutText } from '@sapphire/utilities';
 import {
 	ButtonStyle,
@@ -51,12 +52,14 @@ export const ReportDurationInputId = 'duration';
  * @param report - The report.
  * @param roleId - The role to mention with the report, if any.
  * @param reporterBlocked - Whether the member who made the report is blocked from reporting.
+ * @param timeFormat - The `time-format` of the guild.
  */
 export function renderReport(
 	t: Translator,
 	report: Report,
 	roleId: Snowflake | null,
-	reporterBlocked = false
+	reporterBlocked = false,
+	timeFormat?: string
 ): Pick<RESTPostAPIChannelMessageJSONBody, 'components' | 'flags' | 'allowed_mentions'> {
 	const hasMessage = report.channelId !== null && report.messageId !== null;
 	const id = (verb: ReportVerb) => encodeReportId({ verb, id: report.id, messageId: null, submit: false });
@@ -68,7 +71,7 @@ export function renderReport(
 	const target = { mention: userMention(report.targetId), tag: report.targetTag, id: report.targetId };
 	const header = [
 		`## ${t(hasMessage ? 'commands/report:titleMessage' : 'commands/report:titleUser')}`,
-		`-# ${t('commands/report:footer', { id: report.id, time: time(Math.floor(report.createdAt / 1000), TimestampStyles.LongDateTime) })}`
+		`-# ${t('commands/report:footer', { id: report.id, time: formatGuildTimestamp(Math.floor(report.createdAt / 1000), timeFormat) })}`
 	];
 
 	const content: APIComponentInContainer[] = [{ type: ComponentType.TextDisplay, content: header.join('\n') }];

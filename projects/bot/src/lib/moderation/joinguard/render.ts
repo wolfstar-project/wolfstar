@@ -53,11 +53,12 @@ export type JoinGuardLogEntry =
  * @param t - The function to translate with, in the language of the guild.
  * @param user - Who the log is about.
  * @param entry - What it tells.
+ * @param timeFormat - The `time-format` of the guild.
  */
-export function renderJoinGuardLog(t: TFunction<AnyNamespace>, user: LogMessageOptions['author'], entry: JoinGuardLogEntry) {
+export function renderJoinGuardLog(t: TFunction<AnyNamespace>, user: LogMessageOptions['author'], entry: JoinGuardLogEntry, timeFormat?: string) {
 	const mention = `${userMention(user.id)} (${user.id})`;
 	const lines = getLogLines(t, mention, entry);
-	return createLogMessage({ color: getLogColor(entry), author: user, content: lines.join('\n'), footer: t(`${Root}:logFooter`) });
+	return createLogMessage({ color: getLogColor(entry), author: user, content: lines.join('\n'), footer: t(`${Root}:logFooter`), timeFormat });
 }
 
 function getLogLines(t: TFunction<AnyNamespace>, user: string, entry: JoinGuardLogEntry): string[] {
