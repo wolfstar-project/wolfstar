@@ -514,6 +514,7 @@ declare module '@wolfstar/http-framework' {
     };
     'settings onboarding': {};
     'settings server': {};
+    'settings setup': {};
     'settings user': {};
     'slowmode': {
       duration: string;

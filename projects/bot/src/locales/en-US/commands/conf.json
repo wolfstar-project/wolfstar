@@ -100,6 +100,8 @@
 	"settingsServerDescription": "Open the settings menu of the server.",
 	"settingsOnboardingName": "onboarding",
 	"settingsOnboardingDescription": "Open the onboarding panel: the stages new members pass before they are in.",
+	"settingsSetupName": "setup",
+	"settingsSetupDescription": "Set WolfStar up in the server: modules, channels, roles and language.",
 	"settingsUserName": "user",
 	"settingsUserDescription": "Open your own settings.",
 	"menuUserTitle": "Your settings",

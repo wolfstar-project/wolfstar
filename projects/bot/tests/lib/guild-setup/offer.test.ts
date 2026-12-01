@@ -1,0 +1,113 @@
+import { hasGuildSettings } from '#lib/database';
+import { offerGuildSetup } from '#lib/guild-setup/offer';
+import { container } from '@wolfstar/http-framework';
+import type { Guild } from '@wolfstar/plugin-gateway';
+import { DiscordAPIError } from '@discordjs/rest';
+import { ChannelType, RESTJSONErrorCodes } from 'discord-api-types/v10';
+
+vi.mock('#lib/database', () => ({ hasGuildSettings: vi.fn(async () => false) }));
+vi.mock('@wolfstar/plugin-i18next', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@wolfstar/plugin-i18next')>()),
+	fetchT: vi.fn(async () => (key: string) => key)
+}));
+
+const GuildId = '268792781713965056';
+const OwnerId = '268792781713965057';
+const SystemChannel = '268792781713965058';
+const TextChannel = '268792781713965059';
+
+function guild(overrides: Record<string, unknown> = {}) {
+	return {
+		id: GuildId,
+		name: 'Wolves',
+		ownerId: OwnerId,
+		available: true,
+		joinedTimestamp: Date.now(),
+		systemChannelId: SystemChannel,
+		...overrides
+	} as unknown as Guild;
+}
+
+function forbidden() {
+	return new DiscordAPIError(
+		{ code: RESTJSONErrorCodes.MissingAccess, message: 'Missing Access' },
+		RESTJSONErrorCodes.MissingAccess,
+		403,
+		'POST',
+		'',
+		{}
+	);
+}
+
+describe('offering the setup to a server the bot joined', () => {
+	const offered = new Set<string>();
+	const createMessage = vi.fn();
+	const createDM = vi.fn();
+	let previous: { redis: unknown; gatewayClient: unknown };
+
+	beforeAll(() => {
+		previous = { redis: (container as any).redis, gatewayClient: (container as any).gatewayClient };
+	});
+
+	beforeEach(() => {
+		offered.clear();
+		createMessage.mockReset().mockResolvedValue({ id: '1' });
+		createDM.mockReset().mockResolvedValue({ id: 'dm' });
+		vi.mocked(hasGuildSettings).mockResolvedValue(false);
+		Object.assign(container, {
+			redis: { set: async (key: string) => (offered.has(key) ? null : (offered.add(key), 'OK')) },
+			gatewayClient: {
+				api: {
+					guilds: { getChannels: async () => [{ id: TextChannel, type: ChannelType.GuildText, position: 0 }] },
+					channels: { createMessage },
+					users: { createDM }
+				}
+			}
+		});
+	});
+
+	afterAll(() => {
+		Object.assign(container, previous);
+	});
+
+	test('GIVEN a new server THEN the system channel gets the message with the button', async () => {
+		expect(await offerGuildSetup(guild())).toBe(true);
+		expect(createMessage).toHaveBeenCalledTimes(1);
+		expect(createMessage.mock.calls[0]![0]).toBe(SystemChannel);
+		expect(JSON.stringify(createMessage.mock.calls[0]![1])).toContain('guildSetup');
+	});
+
+	test('GIVEN a server that has settings THEN nothing is posted', async () => {
+		vi.mocked(hasGuildSettings).mockResolvedValue(true);
+		expect(await offerGuildSetup(guild())).toBe(false);
+		expect(createMessage).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN a server the bot joined long ago (a reconnect) THEN nothing is posted', async () => {
+		expect(await offerGuildSetup(guild({ joinedTimestamp: Date.now() - 60 * 60_000 }))).toBe(false);
+		expect(createMessage).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN a server that is not available THEN nothing is posted', async () => {
+		expect(await offerGuildSetup(guild({ available: false }))).toBe(false);
+	});
+
+	test('GIVEN two processes that see the same join THEN the server gets one message', async () => {
+		await offerGuildSetup(guild());
+		expect(await offerGuildSetup(guild())).toBe(false);
+		expect(createMessage).toHaveBeenCalledTimes(1);
+	});
+
+	test('GIVEN a system channel the bot cannot write in THEN it tries a text channel', async () => {
+		createMessage.mockRejectedValueOnce(forbidden());
+		expect(await offerGuildSetup(guild())).toBe(true);
+		expect(createMessage.mock.calls.map(([channel]) => channel)).toEqual([SystemChannel, TextChannel]);
+	});
+
+	test('GIVEN no channel the bot can write in THEN the owner is told in a direct message', async () => {
+		createMessage.mockRejectedValueOnce(forbidden()).mockRejectedValueOnce(forbidden());
+		expect(await offerGuildSetup(guild())).toBe(true);
+		expect(createDM).toHaveBeenCalledWith(OwnerId);
+		expect(createMessage.mock.calls.at(-1)![0]).toBe('dm');
+	});
+});
