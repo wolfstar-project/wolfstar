@@ -9,13 +9,12 @@ import {
 	type SetupModule
 } from '#lib/guild-setup/draft';
 import { decodeGuildSetupId, type GuildSetupAction } from '#lib/guild-setup/ids';
-import { renderSetupOutcome } from '#lib/guild-setup/render';
 import { openSetupDraft, renderSetup } from '#lib/guild-setup/session';
 import { canManageServerSettingsFrom } from '#lib/structures/commands/permissions';
 import { createTranslator, type TranslationKey, type Translator } from '#lib/structures/commands/utils';
 import { getAvailableLanguages } from '#lib/structures/settings-menu/values';
-import { Colors } from '#utils/constants';
-import { renderStatus } from '#utils/status';
+import { withSharedLock } from '#utils/locks';
+import { renderStatus, renderStatusUpdate } from '#utils/status';
 import { channelMention } from '@discordjs/formatters';
 import { InteractionHandler, ModalSubmitInteraction } from '@wolfstar/http-framework';
 import { getDefaultExpiredReply } from '@wolfstar/http-framework-utilities';
@@ -57,32 +56,47 @@ export class UserInteractionHandler extends InteractionHandler {
 
 		if (ownerId !== action.sessionId) return fail(t(`${Root}:wrongUser`));
 
-		const draft = await loadSetupDraft(guildId, ownerId);
-		if (draft === null) return component.update(renderSetupOutcome(t(`${Root}:expired`), Colors.Grey));
-
-		switch (action.verb) {
-			case 'cancel':
-				return component.update(renderSetupOutcome(t(`${Root}:cancelled`), Colors.Grey));
-			case 'finish':
-				return this.finish(component, guildId, ownerId, draft, t);
-			default:
-				return this.edit(component, guildId, ownerId, action, draft, t);
-		}
+		if (action.verb === 'cancel') return component.update(renderStatusUpdate('info', t(`${Root}:cancelled`)));
+		if (action.verb === 'finish') return this.finish(component, guildId, ownerId, t);
+		return this.edit(component, guildId, ownerId, action, t);
 	}
 
 	/**
 	 * Applies a click to the draft, keeps it and shows the step again.
 	 */
-	private async edit(
-		interaction: ComponentInteraction,
-		guildId: Snowflake,
-		ownerId: Snowflake,
-		action: GuildSetupAction,
-		draft: SetupDraft,
-		t: Translator
-	) {
+	private async edit(interaction: ComponentInteraction, guildId: Snowflake, ownerId: Snowflake, action: GuildSetupAction, t: Translator) {
 		const { data } = interaction;
 		const values = 'values' in data ? (data.values as string[]) : [];
+
+		// Two clicks in a row each read the draft and write it back, so they take turns:
+		const result = await withSharedLock(this.getLockKey(guildId, ownerId), async () => {
+			const draft = await loadSetupDraft(guildId, ownerId);
+			if (draft === null) return null;
+			const changed = this.change(draft, action, values, guildId, data, t);
+			if (changed === null) return null;
+			await saveSetupDraft(guildId, ownerId, changed.draft);
+			return changed;
+		});
+
+		if (result === null) return interaction.update(renderStatusUpdate('error', t(`${Root}:expired`)));
+		return interaction.update(await renderSetup(t, guildId, ownerId, result.draft, result.notice));
+	}
+
+	private getLockKey(guildId: Snowflake, ownerId: Snowflake): string {
+		return `guild-setup:${guildId}:${ownerId}`;
+	}
+
+	/**
+	 * What a click does to the draft, `null` for a click that is no step of the setup.
+	 */
+	private change(
+		draft: SetupDraft,
+		action: GuildSetupAction,
+		values: string[],
+		guildId: Snowflake,
+		data: ComponentInteraction['data'],
+		t: Translator
+	): { draft: SetupDraft; notice: string | null } | null {
 		let next = draft;
 		let notice: string | null = null;
 
@@ -114,32 +128,44 @@ export class UserInteractionHandler extends InteractionHandler {
 				if (values[0] !== undefined && getAvailableLanguages().includes(values[0])) next = { ...draft, language: values[0] };
 				break;
 			default:
-				return interaction.reply(renderStatus('error', getDefaultExpiredReply()));
+				return null;
 		}
 
-		await saveSetupDraft(guildId, ownerId, next);
-		return interaction.update(await renderSetup(t, guildId, ownerId, next, notice));
+		return { draft: next, notice };
 	}
 
 	/**
 	 * Writes the draft, unless a channel it chose is one the bot cannot post in: then nothing is saved and the step of
 	 * the channels says which one.
 	 */
-	private async finish(interaction: ComponentInteraction, guildId: Snowflake, ownerId: Snowflake, draft: SetupDraft, t: Translator) {
+	private async finish(interaction: ComponentInteraction, guildId: Snowflake, ownerId: Snowflake, t: Translator) {
 		// The channels are checked against Discord, and the write waits for the lock of the settings:
 		const deferred = await interaction.deferUpdate();
-		const problem = await findSetupChannelProblem(guildId, draft);
-		if (problem !== null) {
-			const back = { ...draft, step: 2 };
-			await saveSetupDraft(guildId, ownerId, back);
-			return deferred.update(await renderSetup(t, guildId, ownerId, back, describeChannelProblem(t, problem)));
+
+		// The last choice is in the draft once the clicks before this one are done, so Finish waits for them:
+		const result = await withSharedLock(this.getLockKey(guildId, ownerId), async () => {
+			const draft = await loadSetupDraft(guildId, ownerId);
+			if (draft === null) return { kind: 'expired' } as const;
+
+			const problem = await findSetupChannelProblem(guildId, draft);
+			if (problem !== null) {
+				const back = { ...draft, step: 2 };
+				await saveSetupDraft(guildId, ownerId, back);
+				return { kind: 'problem', draft: back, problem } as const;
+			}
+
+			await applySetup(guildId, ownerId, draft);
+			await deleteSetupDraft(guildId, ownerId);
+			return { kind: 'done' } as const;
+		});
+
+		if (result.kind === 'expired') return deferred.update(renderStatusUpdate('error', t(`${Root}:expired`)));
+		if (result.kind === 'problem') {
+			return deferred.update(await renderSetup(t, guildId, ownerId, result.draft, describeChannelProblem(t, result.problem)));
 		}
 
-		await applySetup(guildId, ownerId, draft);
-		await deleteSetupDraft(guildId, ownerId);
-
 		const guild = await this.container.gatewayClient.guilds.fetch(guildId);
-		return deferred.update(renderSetupOutcome(t(`${Root}:done`, { name: guild.name }), Colors.Green));
+		return deferred.update(renderStatusUpdate('success', t(`${Root}:done`, { name: guild.name })));
 	}
 }
 

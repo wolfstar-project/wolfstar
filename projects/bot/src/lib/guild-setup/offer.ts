@@ -21,9 +21,10 @@ const OfferWindow = minutes(5);
 const OfferedSeconds = days(7) / 1000;
 
 /**
- * How many channels of the server the bot tries after the system channel.
+ * How many text channels of the server the bot tries after the system channel, since the bot cannot tell which ones it can
+ * write in before it tries.
  */
-const FallbackChannels = 3;
+const FallbackChannels = 10;
 
 const IgnoredCodes = [RESTJSONErrorCodes.MissingAccess, RESTJSONErrorCodes.MissingPermissions, RESTJSONErrorCodes.UnknownChannel] as const;
 
@@ -81,13 +82,18 @@ async function messageOwner(guild: Guild, t: Translator): Promise<boolean> {
  * @returns Whether a message was sent.
  */
 export async function offerGuildSetup(guild: Guild): Promise<boolean> {
-	if (!guild.available) return false;
-	if (guild.joinedTimestamp !== null && Date.now() - guild.joinedTimestamp > OfferWindow) return false;
-	if (await hasGuildSettings(guild.id)) return false;
+	const skip = (reason: string) => {
+		container.logger.debug(`[Setup] Not offering the setup to ${guild.id}: ${reason}`);
+		return false;
+	};
+
+	if (!guild.available) return skip('the server is not available');
+	if (guild.joinedTimestamp !== null && Date.now() - guild.joinedTimestamp > OfferWindow) return skip('the bot joined a while ago');
+	if (await hasGuildSettings(guild.id)) return skip('the server has settings');
 
 	// Several processes can see the same guild join, only the first one to mark it offers:
 	const first = await container.redis.set(`wolfstar:setup:offered:${guild.id}`, '1', 'EX', OfferedSeconds, 'NX');
-	if (first === null) return false;
+	if (first === null) return skip('it was offered the setup within the last week');
 
 	const t = createTranslator(await fetchT(guild));
 	if (await postAnnouncement(guild, t)) return true;

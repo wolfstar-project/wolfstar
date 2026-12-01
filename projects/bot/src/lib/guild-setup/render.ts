@@ -326,14 +326,3 @@ export function renderSetupStep(context: SetupContext): APIInteractionResponseCa
 
 	return { components, flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2, allowed_mentions: { parse: [] } };
 }
-
-/**
- * What takes the place of the setup once it is finished or left: one line, no controls.
- */
-export function renderSetupOutcome(content: string, color: Colors.Green | Colors.Grey): APIInteractionResponseCallbackData {
-	return {
-		components: [{ type: ComponentType.Container, accent_color: color, components: [text(content)] }],
-		flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
-		allowed_mentions: { parse: [] }
-	};
-}

@@ -22,7 +22,8 @@ export async function findSetupChannelProblem(guildId: Snowflake, draft: SetupDr
 	const channels = [
 		fields.moderation ? draft.moderationChannel : null,
 		fields.automod ? draft.automodChannel : null,
-		fields.events ? draft.eventsChannel : null
+		// The event log channel of a configured server stays what it was unless the setup changes it, whatever it is:
+		fields.events && draft.eventsChannel !== (draft.eventsSeed ?? null) ? draft.eventsChannel : null
 	].filter((channelId): channelId is Snowflake => channelId !== null);
 
 	for (const channelId of new Set(channels)) {

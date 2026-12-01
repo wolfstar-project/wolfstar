@@ -111,6 +111,19 @@ describe('offering the setup to a server the bot joined', () => {
 		expect(createMessage.mock.calls.at(-1)![0]).toBe('dm');
 	});
 
+	test('GIVEN four channels the bot cannot write in before one it can THEN the fifth is tried', async () => {
+		const channels = Array.from({ length: 6 }, (_, index) => ({ id: `${index + 1}`, type: ChannelType.GuildText, position: index }));
+		(container as any).gatewayClient.api.guilds.getChannels = async () => channels;
+		createMessage
+			.mockRejectedValueOnce(forbidden())
+			.mockRejectedValueOnce(forbidden())
+			.mockRejectedValueOnce(forbidden())
+			.mockRejectedValueOnce(forbidden())
+			.mockRejectedValueOnce(forbidden());
+		expect(await offerGuildSetup(guild({ systemChannelId: null }))).toBe(true);
+		expect(createMessage.mock.calls.map(([channel]) => channel)).toEqual(['1', '2', '3', '4', '5', '6']);
+	});
+
 	test('GIVEN no channel and an owner who takes no direct messages THEN no message was sent', async () => {
 		createMessage.mockRejectedValueOnce(forbidden()).mockRejectedValueOnce(forbidden());
 		createDM.mockRejectedValueOnce(
