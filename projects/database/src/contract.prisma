@@ -94,6 +94,8 @@ namespace public {
     id                BigInt             @id(map: "Guild_pkey")
     language          String             @default("en-US")
     timezone          String             @default("UTC")
+    timeFormat        String             @default("ShortDateTime") @map("time_format")
+    ephemeralResponses Boolean           @default(false) @map("ephemeral_responses")
     updatesChannelId  BigInt?            @map("updates_channel_id")
     moderationActions ModerationAction[]
     stickyRoles       StickyRole[]

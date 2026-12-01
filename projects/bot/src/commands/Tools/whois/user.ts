@@ -3,10 +3,10 @@ import { translateKey } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
 import { fetchModerationMember } from '#lib/moderation/common/members';
 import { months, seconds } from 'wolfstar-shared';
-import { escapeWhoisText } from '#lib/structures/whois/profile';
+import { escapeWhoisText, readWhoisPreferences, type WhoisPreferences } from '#lib/structures/whois/profile';
 import { Colors } from '#utils/constants';
 import { Emojis } from '#utils/emojis';
-import { getUserBadgesString } from '#utils/functions';
+import { formatGuildTimestamp, getUserBadgesString } from '#utils/functions';
 import { renderWhoisUser } from '#lib/structures/whois/render';
 import type { WhoisIdentity, WhoisSection } from '#lib/structures/whois/profile';
 import { PermissionsBits } from 'wolfstar-shared';
@@ -15,7 +15,7 @@ import { time, TimestampStyles, userMention, roleMention } from '@discordjs/buil
 import type { GuildMember, User } from '@wolfstar/plugin-gateway';
 import { applyLocalizedBuilder, getSupportedUserLanguageT, type TFunction } from '@wolfstar/plugin-i18next';
 import { Command, RegisterAsSubcommand } from '@wolfstar/plugin-subcommands-advanced';
-import { PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
+import { MessageFlags, PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
 
 const KeyPermissions = [
 	'BanMembers',
@@ -41,7 +41,8 @@ const Root = 'commands/tools';
 )
 export class UserCommand extends Command {
 	public override async chatInputRun(interaction: GuildChatInputInteraction, options: Command.OptionsOf<'whois user'>) {
-		const deferred = await interaction.defer();
+		const { timeFormat, ephemeral } = await readWhoisPreferences(interaction.guildId);
+		const deferred = await interaction.defer(ephemeral ? { flags: MessageFlags.Ephemeral } : undefined);
 
 		const t = getSupportedUserLanguageT(interaction);
 		const { gatewayClient } = this.container;
@@ -58,34 +59,37 @@ export class UserCommand extends Command {
 		// Resolved interaction options can cache a member without its user. Recover it before reading member getters.
 		const member = await resolveOnErrorCodes(fetchModerationMember(interaction.guildId, userId), RESTJSONErrorCodes.UnknownMember);
 
-		const profile = member ? await this.member(t, interaction.guildId, user, member, banner) : this.user(t, user, banner);
+		const profile = member
+			? await this.member(t, interaction.guildId, user, member, banner, { timeFormat, ephemeral })
+			: this.user(t, user, banner, { timeFormat, ephemeral });
 		return deferred.update(profile);
 	}
 
-	private user(t: TFunction, user: User, banner: string | null) {
+	private user(t: TFunction, user: User, banner: string | null, preferences: WhoisPreferences) {
 		const createdAt = seconds.fromMilliseconds(user.createdTimestamp);
 		const key = (name: string) => `${Root}:whoisUser${name}` as TranslationKey;
 
 		return renderWhoisUser({
 			...this.identity(user, banner),
+			ephemeral: preferences.ephemeral,
 			kind: 'user',
 			account: `**${translateKey(t, key('Titles.createdAt'))}**\n${translateKey(t, key('Fields.createdAt'), {
-				userCreatedAt: time(createdAt, TimestampStyles.ShortDateTime),
+				userCreatedAt: formatGuildTimestamp(createdAt, preferences.timeFormat),
 				userCreatedAtOffset: time(createdAt, TimestampStyles.RelativeTime)
 			})}`,
 			footer: translateKey(t, key('Fields.footer'), { user: { id: user.id } })
 		});
 	}
 
-	private async member(t: TFunction, guildId: string, user: User, member: GuildMember, banner: string | null) {
+	private async member(t: TFunction, guildId: string, user: User, member: GuildMember, banner: string | null, preferences: WhoisPreferences) {
 		const createdAt = seconds.fromMilliseconds(user.createdTimestamp);
 		const joinedAt = member.joinedTimestamp === null ? null : seconds.fromMilliseconds(member.joinedTimestamp);
 		const key = (name: string) => `${Root}:whoisMember${name}` as TranslationKey;
 
 		const fields = {
-			memberCreatedAt: time(createdAt, TimestampStyles.ShortDateTime),
+			memberCreatedAt: formatGuildTimestamp(createdAt, preferences.timeFormat),
 			memberCreatedAtOffset: time(createdAt, TimestampStyles.RelativeTime),
-			memberJoinedAt: joinedAt === null ? '' : time(joinedAt, TimestampStyles.ShortDateTime),
+			memberJoinedAt: joinedAt === null ? '' : formatGuildTimestamp(joinedAt, preferences.timeFormat),
 			memberJoinedAtOffset: joinedAt === null ? '' : time(joinedAt, TimestampStyles.RelativeTime)
 		};
 
@@ -93,6 +97,7 @@ export class UserCommand extends Command {
 		const identity = this.identity(user, banner, this.getBoostIcon(member.premiumSinceTimestamp));
 		return renderWhoisUser({
 			...identity,
+			ephemeral: preferences.ephemeral,
 			kind: 'member',
 			title: escapeWhoisText(member.nickname ?? user.displayName ?? user.username),
 			accentColor: (await member.displayColor) || Colors.White,

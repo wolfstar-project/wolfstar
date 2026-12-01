@@ -19,6 +19,7 @@ import { UserSerializer as AppealThreadSerializer } from '#root/serializers/appe
 import { UserSerializer as BooleanSerializer } from '#root/serializers/boolean';
 import { UserSerializer as HoneypotActionSerializer } from '#root/serializers/honeypotAction';
 import { UserSerializer as JoinGuardTimeoutSerializer } from '#root/serializers/joinGuardTimeout';
+import { UserSerializer as TimeFormatSerializer } from '#root/serializers/timeFormat';
 import { UserSerializer as TimezoneSerializer } from '#root/serializers/timezone';
 import { UserSerializer as MessageUpdateStyleSerializer } from '#root/serializers/messageUpdateStyle';
 import { UserSerializer as NumberSerializer } from '#root/serializers/number';
@@ -104,6 +105,7 @@ beforeAll(async () => {
 		honeypotAction: HoneypotActionSerializer,
 		joinGuardTimeout: JoinGuardTimeoutSerializer,
 		timezone: TimezoneSerializer,
+		timeFormat: TimeFormatSerializer,
 		messageUpdateStyle: MessageUpdateStyleSerializer
 	};
 	for (const [name, piece] of Object.entries(pieces)) {
@@ -120,6 +122,8 @@ describe('configuration file', () => {
 			expect(getPortableKeys().map((key) => key.name)).toEqual([
 				'language',
 				'timezone',
+				'time-format',
+				'ephemeral-responses',
 				'modules.automod',
 				'modules.moderation',
 				'modules.logs',

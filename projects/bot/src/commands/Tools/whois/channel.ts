@@ -2,8 +2,9 @@ import { renderStatus } from '#utils/status';
 import { translateKey, type GuildChatInputInteraction, type TranslationKey } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
 import { seconds } from 'wolfstar-shared';
-import { escapeWhoisText } from '#lib/structures/whois/profile';
+import { escapeWhoisText, readWhoisPreferences } from '#lib/structures/whois/profile';
 import { renderWhoisChannel } from '#lib/structures/whois/render';
+import { formatGuildTimestamp } from '#utils/functions';
 import { channelMention, time, TimestampStyles } from '@discordjs/builders';
 import { DiscordSnowflake } from '@sapphire/snowflake';
 import { cutText } from '@sapphire/utilities';
@@ -59,17 +60,17 @@ export class UserCommand extends Command {
 		);
 		if (fetched === null || !('guildId' in fetched) || fetched.guildId !== interaction.guildId) return fail(`${Root}:whoisChannelUnknown`);
 
-		return interaction.reply(this.getProfile(t, fetched));
+		return interaction.reply(this.getProfile(t, fetched, (await readWhoisPreferences(interaction.guildId)).timeFormat));
 	}
 
-	private getProfile(t: TFunction, channel: AnyChannel) {
+	private getProfile(t: TFunction, channel: AnyChannel, timeFormat: string) {
 		const created = seconds.fromMilliseconds(Number(DiscordSnowflake.timestampFrom(channel.id)));
 		const lines = [
 			translateKey(t, `${Root}:whoisChannelType`, {
 				type: translateKey(t, `${Root}:whoisChannelTypes.${TypeNames[channel.type] ?? 'Unknown'}` as TranslationKey)
 			}),
 			translateKey(t, `${Root}:whoisChannelCreated`, {
-				date: time(created, TimestampStyles.ShortDateTime),
+				date: formatGuildTimestamp(created, timeFormat),
 				relative: time(created, TimestampStyles.RelativeTime)
 			})
 		];

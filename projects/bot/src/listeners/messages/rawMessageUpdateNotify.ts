@@ -45,6 +45,7 @@ export class UserListener extends EventGatewayListener<'messageUpdate'> {
 					details: t('events/messages:logDetails', { user: userMention(message.author.id), channel: channelMention(channel.id) }),
 					content: getMessageUpdateContent(settings.logsMessageUpdateStyle, t, oldContent!, currentContent),
 					footer: t('events/messages:logFooter', { userId: message.author.id, messageId: message.id }),
+					timeFormat: settings.timeFormat,
 					buttons: getMessageLogButtons(t, { userId: message.author.id, guildId: guild.id, channelId: channel.id, messageId: message.id })
 				});
 				// The log is typed as a constant, whose allowed mentions are read-only:

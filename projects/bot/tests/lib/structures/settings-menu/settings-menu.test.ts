@@ -128,7 +128,13 @@ describe('settings menu', () => {
 		test('GIVEN the root THEN the keys that are only on the dashboard are hidden', () => {
 			const root = getConfigurableGroups();
 
-			expect(getVisibleKeys(root).map((key) => key.property)).toEqual(['language', 'timezone', 'updatesChannel']);
+			expect(getVisibleKeys(root).map((key) => key.property)).toEqual([
+				'language',
+				'timezone',
+				'timeFormat',
+				'ephemeralResponses',
+				'updatesChannel'
+			]);
 			expect(getVisibleGroups(root).map((group) => group.key)).not.toContain('permissions');
 			expect(getVisibleKeys(root, true).every((key) => !key.dashboardOnly)).toBe(true);
 		});
@@ -375,6 +381,39 @@ describe('settings menu', () => {
 			expect(displaySettingValue(t, key, createContext({ logsMessageUpdateStyle: 'Separate' }).settings)).toBe(
 				'serializers:messageUpdateStyleSeparate'
 			);
+		});
+
+		test('GIVEN the time format THEN its editor offers each format and its value shows the time the way the format writes it', () => {
+			const key = getConfigurableKeys().get('timeFormat')!;
+			const message = renderSettingsEditor(createContext({ timeFormat: 'LongDate' }), key, 0);
+			const container = message.components![0] as {
+				components: { components?: { type: ComponentType; options?: { value: string; default: boolean }[] }[] }[];
+			};
+			const select = container.components
+				.flatMap((component) => component.components ?? [])
+				.find((component) => component.type === ComponentType.StringSelect);
+
+			expect(getSettingKind(key)).toBe('choice');
+			expect(select?.options?.map((option) => [option.value, option.default])).toEqual([
+				['ShortDateTime', false],
+				['LongDateTime', false],
+				['ShortDate', false],
+				['LongDate', true],
+				['ShortTime', false],
+				['LongTime', false]
+			]);
+			expect(displaySettingValue(t, key, createContext().settings)).toMatch(/^serializers:timeFormatShortDateTime \(<t:\d+:f>\)$/);
+			expect(displaySettingValue(t, key, createContext({ timeFormat: 'LongTime' }).settings)).toMatch(
+				/^serializers:timeFormatLongTime \(<t:\d+:T>\)$/
+			);
+		});
+
+		test('GIVEN the switch of the ephemeral responses THEN it is a boolean that is off by default', () => {
+			const key = getConfigurableKeys().get('ephemeralResponses')!;
+
+			expect(key.name).toBe('ephemeral-responses');
+			expect(getSettingKind(key)).toBe('boolean');
+			expect(key.default).toBe(false);
 		});
 
 		test('GIVEN a key that is written THEN its modal holds the stored value', () => {

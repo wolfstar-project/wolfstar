@@ -16,7 +16,7 @@ import {
 	renderCaseView,
 	type CaseMenuAction
 } from '#lib/structures/case-menu';
-import { getModeration } from '#utils/functions';
+import { getModeration, readTimeFormat } from '#utils/functions';
 import { renderStatus } from '#utils/status';
 import { ApplyOptions } from '@wolfstar/decorators';
 import { container, InteractionHandler, ModalSubmitInteraction } from '@wolfstar/http-framework';
@@ -71,7 +71,11 @@ export class UserInteractionHandler extends InteractionHandler {
 				// proof is read from its message, which may take longer than Discord waits for an answer:
 				const deferred = await component.defer({ flags: MessageFlags.Ephemeral });
 				return deferred.update(
-					renderCaseView({ t, ownerId: action.ownerId, ephemeral: true }, entry, await fetchCaseViewDetails(guildId, entry.id))
+					renderCaseView(
+						{ t, ownerId: action.ownerId, ephemeral: true, timeFormat: await readTimeFormat(guildId) },
+						entry,
+						await fetchCaseViewDetails(guildId, entry.id)
+					)
 				);
 			}
 			case 'edit': {
@@ -88,17 +92,17 @@ export class UserInteractionHandler extends InteractionHandler {
 				return component.reply(
 					edits.length === 0
 						? renderStatus('info', t('commands/case:historyEmpty', { caseId: entry.id }))
-						: renderCaseHistory(t, entry.id, edits)
+						: renderCaseHistory(t, entry.id, edits, await readTimeFormat(guildId))
 				);
 			}
 			case 'delete':
-				return component.update(renderCaseDeletePrompt(this.getViewContext(component, action), entry.id));
+				return component.update(renderCaseDeletePrompt(await this.getViewContext(component, action), entry.id));
 			case 'deleteCancel': {
 				const deferred = await component.deferUpdate();
 				return deferred.update(await this.renderView(component, action, entry));
 			}
 			case 'deleteConfirm':
-				return this.delete(component, moderation, entry, this.getViewContext(component, action).t);
+				return this.delete(component, moderation, entry, (await this.getViewContext(component, action)).t);
 			default:
 				return component.reply(renderStatus('error', getDefaultExpiredReply()));
 		}
@@ -118,7 +122,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		const moderation = await getModeration(guildId);
 		const entries = await moderation.fetch({ userId: shown.userId ?? undefined });
 		return interaction.update(
-			renderCaseList(this.getViewContext(interaction, action), { filter, userId: shown.userId, page: action.page }, [...entries.values()])
+			renderCaseList(await this.getViewContext(interaction, action), { filter, userId: shown.userId, page: action.page }, [...entries.values()])
 		);
 	}
 
@@ -130,7 +134,7 @@ export class UserInteractionHandler extends InteractionHandler {
 
 		let duration: number | null | undefined;
 		try {
-			duration = resolveCaseDuration(t, entry, getModalValue(components, CaseInputIds.Duration));
+			duration = resolveCaseDuration(t, entry, getModalValue(components, CaseInputIds.Duration), await readTimeFormat(entry.guild.id));
 		} catch (error) {
 			if (typeof error === 'string') return interaction.reply(renderStatus('error', error));
 			throw error;
@@ -237,7 +241,7 @@ export class UserInteractionHandler extends InteractionHandler {
 	 * Renders the case of a message of the menu again, with what the moderators added to it when only they see it.
 	 */
 	private async renderView(interaction: InteractionHandler.Interaction, action: CaseMenuAction, entry: ModerationManager.Entry) {
-		const context = this.getViewContext(interaction, action);
+		const context = await this.getViewContext(interaction, action);
 		return renderCaseView(context, entry, context.ephemeral ? await fetchCaseViewDetails(entry.guild.id, entry.id) : null);
 	}
 
@@ -253,10 +257,11 @@ export class UserInteractionHandler extends InteractionHandler {
 	 * The context a message of the menu is rendered again with: a message everybody sees is in the language of the
 	 * guild, as it was sent, and one only the moderator sees in theirs.
 	 */
-	private getViewContext(interaction: InteractionHandler.Interaction, action: CaseMenuAction) {
+	private async getViewContext(interaction: InteractionHandler.Interaction, action: CaseMenuAction) {
 		const flags = ('message' in interaction ? interaction.message?.flags : undefined) ?? 0;
 		const ephemeral = (flags & MessageFlags.Ephemeral) !== 0;
 		const t = (ephemeral ? getSupportedUserLanguageT(interaction) : getSupportedLanguageT(interaction)) as unknown as TFunction<AnyNamespace>;
-		return { t, ownerId: action.ownerId, ephemeral };
+		const timeFormat = interaction.guildId ? await readTimeFormat(interaction.guildId) : undefined;
+		return { t, ownerId: action.ownerId, ephemeral, timeFormat };
 	}
 }

@@ -1,0 +1,60 @@
+[
+	{
+		"id": "column.Guild.time_format",
+		"label": "Add the format of the timestamps of a guild",
+		"summary": "Adds column \"time_format\" to \"Guild\" when it does not have it",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "Guild"
+			}
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "add the column, with its default for the guilds that are there",
+				"sql": "ALTER TABLE \"public\".\"Guild\" ADD COLUMN IF NOT EXISTS \"time_format\" text DEFAULT 'ShortDateTime' NOT NULL",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"time_format\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'Guild' AND column_name = 'time_format') AS \"result\"",
+				"params": []
+			}
+		]
+	},
+	{
+		"id": "column.Guild.ephemeral_responses",
+		"label": "Add the switch for private responses of a guild",
+		"summary": "Adds column \"ephemeral_responses\" to \"Guild\" when it does not have it",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "Guild"
+			}
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "add the column, with its default for the guilds that are there",
+				"sql": "ALTER TABLE \"public\".\"Guild\" ADD COLUMN IF NOT EXISTS \"ephemeral_responses\" boolean DEFAULT false NOT NULL",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"ephemeral_responses\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'Guild' AND column_name = 'ephemeral_responses') AS \"result\"",
+				"params": []
+			}
+		]
+	}
+]

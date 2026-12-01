@@ -3,6 +3,11 @@ import { DiscordAPIError } from '@discordjs/rest';
 import { container } from '@wolfstar/http-framework';
 import { MessageFlags } from 'discord-api-types/v10';
 
+vi.mock('#lib/database', async (original) => ({
+	...(await original<typeof import('#lib/database')>()),
+	readSettings: async () => ({ timeFormat: 'ShortDateTime', ephemeralResponses: false })
+}));
+
 vi.mock('@wolfstar/plugin-i18next', async (original) => ({
 	...(await original<typeof import('@wolfstar/plugin-i18next')>()),
 	getSupportedUserLanguageT: () => (key: string) => key

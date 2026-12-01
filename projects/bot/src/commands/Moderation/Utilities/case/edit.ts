@@ -1,6 +1,7 @@
 import { editCase, MaximumCaseReasonLength, resolveCaseDuration } from '#lib/moderation/caseEdits';
 import type { GuildChatInputInteraction } from '#lib/structures/commands';
 import { getCase, getDisplayT, handleCase } from '#lib/structures/commands/moderationCase';
+import { readTimeFormat } from '#utils/functions';
 import { renderStatus } from '#utils/status';
 import { isNullish } from '@sapphire/utilities';
 import { applyLocalizedBuilder } from '@wolfstar/plugin-i18next';
@@ -24,7 +25,7 @@ export class UserCommand extends Command {
 		return handleCase(interaction, async () => {
 			const entry = await getCase(interaction, options.case);
 			const t = getDisplayT(interaction, false);
-			const duration = resolveCaseDuration(t, entry, options.duration);
+			const duration = resolveCaseDuration(t, entry, options.duration, await readTimeFormat(interaction.guildId));
 
 			// The edit waits for the lock of the case, which may take longer than Discord waits for an answer:
 			const deferred = await interaction.defer({ flags: MessageFlags.Ephemeral });
