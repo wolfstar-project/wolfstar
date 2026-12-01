@@ -83,6 +83,8 @@
 	"onboardingEnabled": "Whether new members pass the stages of the onboarding before they are in. Set the stages up with /settings onboarding or on the dashboard.",
 	"language": "The language I will use for your server. It may not be available in the language you want.",
 	"timezone": "The time zone of your server, by its name in the IANA database, such as `Europe/Rome` or `America/New_York`. It is `UTC` until you set one.",
+	"timeFormat": "How I write the dates and times: the moment a log or a case was made, when a member joined and the like. Whoever reads them sees them in their own language and time zone. `ShortDateTime` is `December 1, 2026 8:34 PM`, `LongDateTime` adds the day of the week, `ShortDate` and `LongDate` leave the time out, `ShortTime` and `LongTime` the date. A time that is about to come (`in 3 days`) is always relative.",
+	"ephemeralResponses": "Whether the answers of my commands that the channel would see, such as the ones of the moderation actions, `/whois`, `/slowmode` and `/prune`, are only seen by who ran the command. It is off until you turn it on: they are public. A command that is private already, and the ones with a `show` or `silent` option, which you choose each time, are left as they are.",
 	"updatesChannel": "The channel where the announcements of the WolfStar support server are posted: updates, new features and maintenance notices. I make it follow the announcement channel, so I need the **Manage Webhooks** permission in it.",
 	"logsMessageUpdateStyle": "How the log of an edited message shows the change. `Difference` is one text with what was removed struck through and what was added in bold, `Separate` shows the content before and the content after, each in a block of its own.",
 	"logsWebhooks": "Whether I send the logs through a webhook of their channel, which I create the first time I have something to send there. You can then change its name and its avatar in the settings of the channel. Without the **Manage Webhooks** permission in a channel I send its logs as I do now. The moderation log and the reports are always sent as my own messages.",
@@ -151,6 +153,8 @@
 	"names": {
 		"language": "Language",
 		"timezone": "Time Zone",
+		"timeFormat": "Time Format",
+		"ephemeralResponses": "Ephemeral Responses",
 		"updatesChannel": "Updates Channel",
 		"modulesAutomod": "Auto-moderation Module",
 		"modulesModeration": "Moderation Module",

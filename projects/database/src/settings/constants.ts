@@ -10,6 +10,8 @@ export function getDefaultGuildSettings() {
 	cachedDefaultGuildSettings ??= Object.assign(Object.create(null), {
 		language: 'en-US',
 		timezone: 'UTC',
+		timeFormat: 'ShortDateTime',
+		ephemeralResponses: false,
 		updatesChannel: null,
 		modulesAutomod: true,
 		modulesModeration: true,

@@ -1,5 +1,6 @@
 import type { Translator } from '#lib/structures/commands/utils';
-import { channelMention, time, TimestampStyles, userMention } from '@discordjs/formatters';
+import { formatGuildTimestamp } from '#utils/functions';
+import { channelMention, userMention } from '@discordjs/formatters';
 import type { GuildScheduledEvent } from '@wolfstar/plugin-gateway';
 import { GuildScheduledEventStatus } from 'discord-api-types/v10';
 
@@ -8,9 +9,10 @@ import { GuildScheduledEventStatus } from 'discord-api-types/v10';
  *
  * @param t - The function to translate with.
  * @param event - The event.
+ * @param timeFormat - The `time-format` of the guild.
  */
-export function getScheduledEventLines(t: Translator, event: GuildScheduledEvent): (string | null)[] {
-	const at = (timestamp: number) => time(Math.floor(timestamp / 1000), TimestampStyles.LongDateTime);
+export function getScheduledEventLines(t: Translator, event: GuildScheduledEvent, timeFormat?: string): (string | null)[] {
+	const at = (timestamp: number) => formatGuildTimestamp(Math.floor(timestamp / 1000), timeFormat);
 	return [
 		t('events/guilds-logs:fieldStart', { value: at(event.scheduledStartTimestamp) }),
 		event.scheduledEndTimestamp === null ? null : t('events/guilds-logs:fieldEnd', { value: at(event.scheduledEndTimestamp) }),

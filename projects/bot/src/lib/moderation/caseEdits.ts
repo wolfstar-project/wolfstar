@@ -3,7 +3,7 @@ import { withSharedLock } from '#utils/locks';
 import { getAction } from '#lib/moderation/actions';
 import { fetchGuildT, getTitle, getTranslationKey } from '#lib/moderation/common/util';
 import type { ModerationManager } from '#lib/moderation/managers/ModerationManager';
-import { getModeration } from '#utils/functions';
+import { formatGuildTimestamp, getModeration } from '#utils/functions';
 import { resolveTimeSpan } from '#utils/resolvers';
 import { renderStatusContainer } from '#utils/status';
 import { messageLink, time, TimestampStyles } from '@discordjs/formatters';
@@ -95,7 +95,12 @@ export function canEditCaseDuration(entry: ModerationManager.Entry): boolean {
  * @returns `undefined` when none was written, `null` when `0` removes the duration, the milliseconds otherwise.
  * @throws The translated error when the text is no duration, or the case does not take the one it gives.
  */
-export function resolveCaseDuration(t: TFunction<AnyNamespace>, entry: ModerationManager.Entry, parameter: string | null | undefined) {
+export function resolveCaseDuration(
+	t: TFunction<AnyNamespace>,
+	entry: ModerationManager.Entry,
+	parameter: string | null | undefined,
+	timeFormat?: string
+) {
 	if (isNullishOrEmpty(parameter?.trim())) return undefined;
 
 	const action = getAction(entry.type);
@@ -115,7 +120,7 @@ export function resolveCaseDuration(t: TFunction<AnyNamespace>, entry: Moderatio
 	const next = entry.createdAt + duration;
 	if (next <= Date.now()) {
 		throw t('commands/case:timeTooEarly', {
-			start: time(seconds.fromMilliseconds(entry.createdAt), TimestampStyles.LongDateTime),
+			start: formatGuildTimestamp(seconds.fromMilliseconds(entry.createdAt), timeFormat),
 			time: time(seconds.fromMilliseconds(next), TimestampStyles.RelativeTime)
 		});
 	}

@@ -2,8 +2,9 @@ import { renderStatus } from '#utils/status';
 import { translateKey, type GuildChatInputInteraction, type TranslationKey } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
 import { seconds } from 'wolfstar-shared';
-import { escapeWhoisText } from '#lib/structures/whois/profile';
+import { escapeWhoisText, readWhoisPreferences, type WhoisPreferences } from '#lib/structures/whois/profile';
 import { renderWhoisEmoji } from '#lib/structures/whois/render';
+import { formatGuildTimestamp } from '#utils/functions';
 import { getCustomEmojiUrl, getEncodedTwemoji, getTwemojiUrl, parseEmoji } from '#utils/functions/emojis';
 import { formatEmoji, inlineCode, roleMention, time, TimestampStyles, userMention } from '@discordjs/builders';
 import { DiscordSnowflake } from '@sapphire/snowflake';
@@ -32,16 +33,21 @@ export class UserCommand extends Command {
 		const parsed = parseEmoji(options.emoji);
 		if (parsed === null) return fail(`${Root}:whoisEmojiInvalid`);
 
-		const profile = parsed.kind === 'unicode' ? this.getUnicode(t, parsed.emoji) : await this.getCustom(t, interaction.guildId, parsed);
+		const preferences = await readWhoisPreferences(interaction.guildId);
+		const profile =
+			parsed.kind === 'unicode'
+				? this.getUnicode(t, parsed.emoji, preferences)
+				: await this.getCustom(t, interaction.guildId, parsed, preferences);
 		if (profile === null) return fail(`${Root}:whoisEmojiUnknown`);
 
 		return interaction.reply(profile);
 	}
 
-	private getUnicode(t: TFunction, emoji: string) {
+	private getUnicode(t: TFunction, emoji: string, preferences: WhoisPreferences) {
 		const url = getTwemojiUrl(getEncodedTwemoji(emoji));
 		const codePoints = [...emoji].map((point) => `U+${point.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`);
 		return renderWhoisEmoji({
+			ephemeral: preferences.ephemeral,
 			kind: 'unicode',
 			title: emoji,
 			subtitle: translateKey(t, `${Root}:whoisEmojiUnicode`),
@@ -51,7 +57,12 @@ export class UserCommand extends Command {
 		});
 	}
 
-	private async getCustom(t: TFunction, guildId: string, parsed: { id: string; name: string | null; animated: boolean | null }) {
+	private async getCustom(
+		t: TFunction,
+		guildId: string,
+		parsed: { id: string; name: string | null; animated: boolean | null },
+		preferences: WhoisPreferences
+	) {
 		// What Discord says of an emoji of this server wins over what the user wrote, the name may have changed since:
 		const guild = await container.gatewayClient.guilds.fetch(guildId);
 		const own = await resolveOnErrorCodes(guild.emojis.fetch(parsed.id), RESTJSONErrorCodes.UnknownEmoji);
@@ -71,7 +82,7 @@ export class UserCommand extends Command {
 			}),
 			translateKey(t, `${Root}:whoisEmojiId`, { id: parsed.id }),
 			translateKey(t, `${Root}:whoisEmojiCreated`, {
-				date: time(created, TimestampStyles.ShortDateTime),
+				date: formatGuildTimestamp(created, preferences.timeFormat),
 				relative: time(created, TimestampStyles.RelativeTime)
 			}),
 			translateKey(t, `${Root}:whoisEmojiMention`, { value: inlineCode(formatEmoji({ id: parsed.id, name, animated })) }),
@@ -80,6 +91,7 @@ export class UserCommand extends Command {
 
 		if (own !== null) lines.push(...this.getOwnLines(t, own));
 		return renderWhoisEmoji({
+			ephemeral: preferences.ephemeral,
 			kind: 'custom',
 			title: escapeWhoisText(`:${name}:`),
 			hero: { url, description: name },

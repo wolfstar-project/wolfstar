@@ -2,7 +2,7 @@ import { renderStatus } from '#utils/status';
 import { CommandPermissionLevel, getCommandPermissionDenial } from '#lib/structures/commands/permissions';
 import { translateKey, type GuildChatInputInteraction, type TranslationKey } from '#lib/structures/commands/utils';
 import { PermissionsBits } from 'wolfstar-shared';
-import { escapeWhoisText } from '#lib/structures/whois/profile';
+import { escapeWhoisText, readWhoisPreferences } from '#lib/structures/whois/profile';
 import { BrandingColors } from '#utils/constants';
 import { renderWhoisRole } from '#lib/structures/whois/render';
 import { roleMention } from '@discordjs/builders';
@@ -61,6 +61,7 @@ export class UserCommand extends Command {
 		return interaction.reply(
 			renderWhoisRole({
 				title: escapeWhoisText(role.name),
+				ephemeral: (await readWhoisPreferences(interaction.guildId)).ephemeral,
 				subtitle: roleMention(role.id),
 				footer: translateKey(t, 'commands/tools:whoisIdFooter', { id: role.id }),
 				accentColor: role.color || BrandingColors.Secondary,

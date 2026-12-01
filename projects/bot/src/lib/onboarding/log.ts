@@ -1,6 +1,6 @@
 import type { OnboardingFailureReason } from '#lib/onboarding/flow';
 import { Colors } from '#utils/constants';
-import { createLogMessage, type LogMessageOptions } from '#utils/functions';
+import { createLogMessage, readTimeFormat, type LogMessageOptions } from '#utils/functions';
 import { roleMention, userMention } from '@discordjs/formatters';
 import { container } from '@wolfstar/http-framework';
 import type { AnyNamespace, TFunction } from '@wolfstar/plugin-i18next';
@@ -40,14 +40,16 @@ export type OnboardingLogEntry =
  * @param t - The function to translate with, in the language of the guild.
  * @param user - Who the log is about.
  * @param entry - What it tells.
+ * @param timeFormat - The `time-format` of the guild.
  */
-export function renderOnboardingLog(t: TFunction<AnyNamespace>, user: LogMessageOptions['author'], entry: OnboardingLogEntry) {
+export function renderOnboardingLog(t: TFunction<AnyNamespace>, user: LogMessageOptions['author'], entry: OnboardingLogEntry, timeFormat?: string) {
 	const mention = `${userMention(user.id)} (${user.id})`;
 	return createLogMessage({
 		color: getLogColor(entry),
 		author: user,
 		content: renderLogLines(t, mention, entry).join('\n'),
-		footer: t(`${Root}:logFooter`)
+		footer: t(`${Root}:logFooter`),
+		timeFormat
 	});
 }
 
@@ -101,7 +103,7 @@ export async function sendOnboardingLog(
 	if (logChannelId === null) return;
 
 	try {
-		await container.gatewayClient.api.channels.createMessage(logChannelId, renderOnboardingLog(t, user, entry));
+		await container.gatewayClient.api.channels.createMessage(logChannelId, renderOnboardingLog(t, user, entry, await readTimeFormat(guildId)));
 	} catch (error) {
 		container.logger.warn(`[Onboarding] Could not send a log of ${guildId} to ${logChannelId}:`, error);
 	}

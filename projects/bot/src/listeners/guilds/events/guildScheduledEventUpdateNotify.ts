@@ -1,6 +1,7 @@
 import { getScheduledEventLines, getScheduledEventStatus } from '#lib/moderation/logs/events';
 import { sendSimpleLog } from '#lib/moderation/logs/simple';
 import { Colors } from '#utils/constants';
+import { readTimeFormat } from '#utils/functions';
 import { EventGatewayListener, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
 import type { GuildScheduledEvent } from '@wolfstar/plugin-gateway';
 
@@ -13,6 +14,7 @@ export class UserListener extends EventGatewayListener<'guildScheduledEventUpdat
 	public async run(previous: GuildScheduledEvent | null, next: GuildScheduledEvent) {
 		if (previous === null) return;
 
+		const timeFormat = await readTimeFormat(next.guildId);
 		await sendSimpleLog(next.guildId, 'logsEvents', (t) => {
 			const changes = [
 				previous.name === next.name ? null : t('events/guilds-logs:fieldRenamed', { previous: previous.name, next: next.name }),
@@ -34,7 +36,7 @@ export class UserListener extends EventGatewayListener<'guildScheduledEventUpdat
 			return {
 				color: Colors.Yellow,
 				author: `${next.name} (${next.id})`,
-				lines: [...changes, ...getScheduledEventLines(t, next)],
+				lines: [...changes, ...getScheduledEventLines(t, next, timeFormat)],
 				footer: t('events/guilds-logs:eventUpdate')
 			};
 		});

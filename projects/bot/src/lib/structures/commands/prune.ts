@@ -1,5 +1,6 @@
 import { floatPromise } from '#common';
 import { andMix, days, seconds, type BooleanFn } from 'wolfstar-shared';
+import { readSettings } from '#lib/database';
 import { bulkDeleteChannelMessages, fetchChannelMessages } from '#lib/moderation/cleanup/messages';
 import { CommandPermissionLevel, getCommandPermissionDenial } from '#lib/structures/commands/permissions';
 import { createTranslator, type GuildChatInputInteraction } from '#lib/structures/commands/utils';
@@ -206,7 +207,8 @@ export function applyPruneSubcommandBuilder(builder: SlashCommandSubcommandBuild
  * Pinned messages are kept unless the `pins` toggle is used, or the subcommand is `pins`, which only deletes them.
  *
  * The response is temporary: it is deleted after 10 seconds, or right away with `silent`, which also keeps it private
- * while the messages are being deleted.
+ * while the messages are being deleted. A server whose responses are ephemeral (`ephemeral-responses`) gets it in
+ * private, and it stays.
  */
 export abstract class PruneCommand extends Command {
 	/**
@@ -252,7 +254,9 @@ export abstract class PruneCommand extends Command {
 		}
 
 		const silent = args.silent === true;
-		const deferred = await interaction.defer(silent ? { flags: MessageFlags.Ephemeral } : undefined);
+		// A server whose responses are ephemeral gets the alert in private too, which then stays instead of being deleted:
+		const { ephemeralResponses } = await readSettings(interaction.guildId);
+		const deferred = await interaction.defer(silent || ephemeralResponses ? { flags: MessageFlags.Ephemeral } : undefined);
 
 		const filters = this.getFilters(interaction, args, maximumAge, pattern);
 		const messages = await fetchChannelMessages(channelId, { limit: args.amount, position, positionId, filter: filters });
@@ -269,7 +273,7 @@ export abstract class PruneCommand extends Command {
 
 		const content = t('commands/moderation:pruneAlert', { count: deleted, total: args.amount });
 		await deferred.update(renderStatus('success', content, { ephemeral: false }));
-		floatPromise(deleteMessage(deferred, seconds(10)));
+		if (!ephemeralResponses) floatPromise(deleteMessage(deferred, seconds(10)));
 		return null;
 	}
 

@@ -2,7 +2,7 @@ import { fetchGuildT } from '#lib/moderation/common';
 import type { JoinGuardRoleProblem } from '#lib/moderation/joinguard/permissions';
 import { renderJoinGuardLog, type JoinGuardLogEntry } from '#lib/moderation/joinguard/render';
 import { Events } from '#lib/types/Enums';
-import type { LogMessageOptions } from '#utils/functions';
+import { readTimeFormat, type LogMessageOptions } from '#utils/functions';
 import { DiscordAPIError } from '@discordjs/rest';
 import { container } from '@wolfstar/http-framework';
 import type { Guild } from '@wolfstar/plugin-gateway';
@@ -30,7 +30,7 @@ export function sendJoinGuardLog(guild: Guild, logChannelId: Snowflake | null, u
 	if (logChannelId === null) return;
 
 	container.client.emit(Events.GuildMessageLog, guild, logChannelId, 'joinGuardLogChannel', async () =>
-		renderJoinGuardLog(await fetchGuildT(guild), user, entry)
+		renderJoinGuardLog(await fetchGuildT(guild), user, entry, await readTimeFormat(guild))
 	);
 }
 
