@@ -8,7 +8,8 @@ import { getModeration } from '#utils/functions';
 import { archiveMemberMessages, linkMessageHistory } from '#lib/moderation/histories';
 import { renderStatus, type StatusMessage } from '#utils/status';
 import { addCaseDetails, MaximumCaseStaffNoteLength } from '#lib/moderation/caseEdits';
-import { getCaseTypeEmojiKey, getModerationDoneSentence } from '#lib/moderation/common/wording';
+import type { DirectMessageFailure } from '#lib/moderation/common/directMessage';
+import { getCaseTypeEmojiKey, getModerationDoneSentence, quoteLines } from '#lib/moderation/common/wording';
 import { Emojis } from '#utils/emojis';
 import { deleteForwardedCaseMessage, forwardCaseMessage } from '#lib/moderation/common/util';
 import type { ModerationAction } from '#lib/moderation/actions/base/ModerationAction';
@@ -181,7 +182,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 			await this.inhibit(interaction, parameters);
 			if (!options.confirmed) await this.confirmRecentCase(interaction, parameters);
 			const preHandled = await this.preHandle(interaction, parameters);
-			const handled = { ...parameters, preHandled, directMessageUndelivered: false };
+			const handled = { ...parameters, preHandled, directMessageFailure: null };
 
 			try {
 				await this.checkTargetCanBeModerated(interaction, handled);
@@ -198,7 +199,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 					if (history !== null) await linkMessageHistory(guild.id, history.id, log.id).catch(() => null);
 					// The note and the proof are kept next to the case, so it has to exist first:
 					const warnings = await addCaseDetails(log, { staffNote: args.note, proof: args.proof }, t);
-					answer = this.formatOutput(t, settings, target, log, handled.directMessageUndelivered, warnings);
+					answer = this.formatOutput(t, settings, target, log, handled.directMessageFailure, warnings);
 				} catch (error) {
 					// No case was made for the copy to stand under:
 					if (forwardedId !== null) await deleteForwardedCaseMessage(guild, forwardedId);
@@ -310,7 +311,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 
 			// @ts-expect-error mismatching types due to unions
 			const entry = await this.action.undo(context.guild, options, data);
-			context.directMessageUndelivered = data.directMessageUndelivered === true;
+			context.directMessageFailure = data.directMessageFailure ?? null;
 			return entry;
 		}
 
@@ -321,7 +322,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 
 		// @ts-expect-error mismatching types due to unions
 		const entry = await this.action.apply(context.guild, options, data);
-		context.directMessageUndelivered = data.directMessageUndelivered === true;
+		context.directMessageFailure = data.directMessageFailure ?? null;
 		return entry;
 	}
 
@@ -531,7 +532,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 		settings: ModerationCommand.MessageSettings,
 		target: User,
 		log: ModerationManager.Entry,
-		undelivered: boolean,
+		failure: DirectMessageFailure | null,
 		warnings: readonly string[] = []
 	): ModerationCommand.Answer {
 		// The custom response of the action, when the server wrote one, takes the place of the sentence of the bot. A
@@ -560,7 +561,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 			userId: target.id,
 			duration: log.duration,
 			reason: settings.reasonDisplay ? log.reason : null,
-			undelivered,
+			directMessageFailure: failure,
 			response,
 			warnings
 		});
@@ -774,6 +775,20 @@ export function isModerationReplyPublic(
 }
 
 /**
+ * Says why the user could not be sent the direct message of a case.
+ */
+function describeDirectMessageFailure(t: Translator, failure: DirectMessageFailure): string {
+	switch (failure) {
+		case 'closed':
+			return t('commands/moderation:moderationOutputUndeliveredClosed');
+		case 'noMutualGuilds':
+			return t('commands/moderation:moderationOutputUndeliveredNoMutualGuilds');
+		case 'failed':
+			return t('commands/moderation:moderationOutputUndeliveredFailed');
+	}
+}
+
+/**
  * What a moderation command answers with when it made a case, as Flamey does: the emoji of the type and a sentence
  * that says what was done to the user ("Successfully muted @user for 28d."), the reason when the server wants it
  * shown, and the case under them. It has no colour bar; it is a warning, yellow, when the user could not be sent the
@@ -800,7 +815,10 @@ export function renderModerationOutput(t: Translator, output: ModerationCommand.
 	}
 
 	if (output.reason) lines.push(t('commands/moderation:moderationOutputReason', { reason: output.reason }));
-	const warnings = [...(output.undelivered ? [t('commands/moderation:moderationOutputUndelivered')] : []), ...(output.warnings ?? [])];
+	const warnings = [
+		...(output.directMessageFailure ? [quoteLines(describeDirectMessageFailure(t, output.directMessageFailure))] : []),
+		...(output.warnings ?? [])
+	];
 	lines.push(...warnings, t('commands/moderation:moderationOutputCase', { range: output.id }));
 
 	// The undo of an action reads as the check of Flamey, the action itself as the emoji of its type:
@@ -910,8 +928,8 @@ export declare namespace ModerationCommand {
 		duration: number | null;
 		/** The reason to show, `null` when the server hides it. */
 		reason: string | null;
-		/** Whether the user could not be sent the direct message. */
-		undelivered?: boolean;
+		/** Why the user could not be sent the direct message, `null` when they were or were not to be. */
+		directMessageFailure?: DirectMessageFailure | null;
 		/** The custom response of the server, already written out. */
 		response?: string | null;
 		/** What else could not be done, already translated. */
@@ -978,7 +996,7 @@ export declare namespace ModerationCommand {
 		/**
 		 * Set by the handler when the case was made but the user could not be sent the direct message.
 		 */
-		directMessageUndelivered?: boolean;
+		directMessageFailure?: DirectMessageFailure | null;
 	}
 
 	type PostHandleParameters<ValueType> = HandlerParameters<ValueType>;

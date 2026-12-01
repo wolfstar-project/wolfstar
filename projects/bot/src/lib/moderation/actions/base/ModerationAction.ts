@@ -1,21 +1,21 @@
 import { getAppealUrl, shouldLinkAppeal } from '#lib/moderation/appeals';
+import { classifyDirectMessageError, type DirectMessageFailure } from '#lib/moderation/common/directMessage';
 import type { TypeVariation } from '#utils/moderationConstants';
 import { fetchGuildT, getTranslationKey } from '#lib/moderation/common';
 import type { TranslationMappings } from '#lib/moderation/common/constants';
 import type { ModerationManager } from '#lib/moderation/managers/ModerationManager';
 import { seconds, years } from 'wolfstar-shared';
-import { getCodeStyle, getLogPrefix, getModeration } from '#utils/functions';
+import { getLogPrefix, getModeration } from '#utils/functions';
 import { TypeMetadata } from '#utils/moderationConstants';
 import { getTypeColor } from '#lib/moderation/common/constants';
 import { getCaseTypeEmojiKey, getModerationDirectMessageTitle, quoteLines } from '#lib/moderation/common/wording';
 import { createTranslator } from '#lib/structures/commands/utils';
 import { Emojis } from '#utils/emojis';
 import { userMention } from '@discordjs/formatters';
-import { DiscordAPIError, HTTPError } from '@discordjs/rest';
 import { cutText, isNullish, isNullishOrEmpty, isNullishOrZero, type Awaitable } from '@sapphire/utilities';
 import { container } from '@wolfstar/http-framework';
 import type { Guild, User } from '@wolfstar/plugin-gateway';
-import { ComponentType, MessageFlags, RESTJSONErrorCodes, type RESTPostAPIChannelMessageJSONBody, type Snowflake } from 'discord-api-types/v10';
+import { ComponentType, MessageFlags, type RESTPostAPIChannelMessageJSONBody, type Snowflake } from 'discord-api-types/v10';
 
 export abstract class ModerationAction<ContextType = never, Type extends TypeVariation = TypeVariation> {
 	/**
@@ -355,10 +355,11 @@ export abstract class ModerationAction<ContextType = never, Type extends TypeVar
 			await target.send(await this.#buildDirectMessage(guild, entry, data));
 			container.logger.debug(`${this.logPrefix} Direct message sent to ${entry.userId}`);
 		} catch (error) {
-			container.logger.debug(`${this.logPrefix} Direct message to ${entry.userId} not delivered: ${(error as Error).message}`);
-			// It throws what is not the user having closed their direct messages, which is not a failure of the case:
-			this.#handleDirectMessageError(error as Error);
-			data.directMessageUndelivered = true;
+			// Whatever stops the message, the action was taken and the case has to be made: it is only told in the answer.
+			const failure = classifyDirectMessageError(error);
+			container.logger.debug(`${this.logPrefix} Direct message to ${entry.userId} not delivered (${failure}): ${(error as Error).message}`);
+			if (failure === 'failed') container.logger.error(this.logPrefix, 'Could not send the direct message:', error);
+			data.directMessageFailure = failure;
 		}
 	}
 
@@ -423,24 +424,6 @@ export abstract class ModerationAction<ContextType = never, Type extends TypeVar
 			allowed_mentions: { parse: [] }
 		} satisfies RESTPostAPIChannelMessageJSONBody;
 	}
-
-	#handleDirectMessageError(error: Error) {
-		if (error instanceof DiscordAPIError) return this.#handleDirectMessageDiscordError(error);
-		if (error instanceof HTTPError) return this.#handleDirectMessageHTTPError(error);
-		throw error;
-	}
-
-	#handleDirectMessageDiscordError(error: DiscordAPIError) {
-		if (error.code === RESTJSONErrorCodes.CannotSendMessagesToThisUser) return;
-
-		container.logger.error(this.logPrefix, getCodeStyle(error.code), error.url);
-		throw error;
-	}
-
-	#handleDirectMessageHTTPError(error: HTTPError) {
-		container.logger.error(this.logPrefix, getCodeStyle(error.status), error.url);
-		throw error;
-	}
 }
 
 export declare namespace ModerationAction {
@@ -475,7 +458,7 @@ export declare namespace ModerationAction {
 		/**
 		 * Set by the action when the user could not be sent the direct message, which the case is made without.
 		 */
-		directMessageUndelivered?: boolean;
+		directMessageFailure?: DirectMessageFailure;
 	}
 
 	interface ModerationEntryFetchOptions<Type extends TypeVariation = TypeVariation> {

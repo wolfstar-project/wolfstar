@@ -56,8 +56,12 @@ describe('note', () => {
 			const entry = createEntry(TypeVariation.Warning);
 			const fetchUser = vi.spyOn(entry, 'fetchUser').mockRejectedValue(new Error('reached'));
 
-			await expect((ModerationActions.warning as any).sendDirectMessage(guild, entry, { sendDirectMessage: true })).rejects.toThrow('reached');
+			const data: { sendDirectMessage: boolean; directMessageFailure?: string } = { sendDirectMessage: true };
+			await (ModerationActions.warning as any).sendDirectMessage(guild, entry, data);
+
 			expect(fetchUser).toHaveBeenCalledOnce();
+			// A message that cannot be sent does not stop the case, which is made and says so:
+			expect(data.directMessageFailure).toBe('failed');
 		});
 	});
 

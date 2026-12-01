@@ -43,11 +43,24 @@ test('GIVEN the undo of an action THEN it says so with the check', () => {
 });
 
 test('GIVEN a direct message that was not delivered or a detail that was not kept THEN it is a yellow warning that says them', () => {
-	const answer = renderModerationOutput(t, { ...base, undelivered: true, warnings: ['commands/case:proofTooLarge'] });
+	const answer = renderModerationOutput(t, { ...base, directMessageFailure: 'closed', warnings: ['commands/case:proofTooLarge'] });
 
-	expect(text(answer)).toContain('moderationOutputUndelivered');
+	expect(text(answer)).toContain('> commands/moderation:moderationOutputUndeliveredClosed');
 	expect(text(answer)).toContain('commands/case:proofTooLarge');
 	expect(text(answer)).toContain('"range":12');
+	expect(answer.components[0].accent_color).toBe(Colors.Yellow);
+});
+
+test.each([
+	['noMutualGuilds', 'moderationOutputUndeliveredNoMutualGuilds'],
+	['failed', 'moderationOutputUndeliveredFailed']
+] as const)('GIVEN a direct message that failed with %s THEN the case is still told, with that reason quoted under it', (failure, key) => {
+	const answer = renderModerationOutput(t, { ...base, undo: true, directMessageFailure: failure });
+	const lines = text(answer).split('\n');
+
+	expect(lines[0]).toContain('commands/moderation:undoneMute');
+	expect(lines[1]).toContain(`> commands/moderation:${key}`);
+	expect(lines[2]).toContain('"range":12');
 	expect(answer.components[0].accent_color).toBe(Colors.Yellow);
 });
 
@@ -66,6 +79,7 @@ test('GIVEN a hidden reason and a delivered message THEN neither is told', () =>
 
 	expect(text(answer)).not.toContain('moderationOutputReason');
 	expect(text(answer)).not.toContain('moderationOutputUndelivered');
+	expect(answer.components[0]).not.toHaveProperty('accent_color');
 });
 
 test('GIVEN a failure THEN it is red', () => {
