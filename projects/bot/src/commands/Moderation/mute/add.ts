@@ -55,7 +55,7 @@ export class UserSetUpModerationCommand extends SetUpModerationCommand<Type, Val
 			},
 			data as never
 		);
-		context.directMessageUndelivered = data.directMessageUndelivered === true;
+		context.directMessageFailure = data.directMessageFailure ?? null;
 		return entry;
 	}
 
