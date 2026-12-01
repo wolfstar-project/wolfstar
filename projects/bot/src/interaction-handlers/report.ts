@@ -1,6 +1,9 @@
 import { fetchUserReportEnabled, readSettings, writeSettings } from '#lib/database';
 import { getAction } from '#lib/moderation/actions';
+import type { ModerationAction } from '#lib/moderation/actions/base/ModerationAction';
 import { checkTargetCanBeModerated } from '#lib/moderation/common/checks';
+import type { DirectMessageFailure } from '#lib/moderation/common/directMessage';
+import { describeDirectMessageFailure, quoteLines } from '#lib/moderation/common/wording';
 import { decodeReportId, isReportMenuVerb, isReportModerationVerb, type ReportAction, type ReportModerationVerb } from '#lib/moderation/reports/ids';
 import { takePendingReport } from '#lib/moderation/reports/pending';
 import {
@@ -157,8 +160,9 @@ export class UserInteractionHandler extends InteractionHandler {
 		if (!closed) return followup('info', t('commands/report:alreadyClosed'));
 
 		let caseId: number;
+		let directMessageFailure: DirectMessageFailure | null;
 		try {
-			caseId = await this.applyAction(interaction, report, verb, t);
+			({ caseId, directMessageFailure } = await this.applyAction(interaction, report, verb, t));
 		} catch (error) {
 			await reopenReport(prisma, report.guildId, report.id);
 			// The checks and the actions throw the translated reason, or an error that holds its key:
@@ -176,13 +180,16 @@ export class UserInteractionHandler extends InteractionHandler {
 		const status = guildT(StatusKeys[verb], { moderator: userMention(interaction.user.id), case: caseId });
 		await deferred.update({ components: closeReport(message.components ?? [], status), allowed_mentions: { parse: [] } });
 		await notifyReporter(report, 'Actioned', verb);
-		return followup('success', t('commands/report:actionDone', { case: caseId }));
+		const done = t('commands/report:actionDone', { case: caseId });
+		// The case is made whether or not the member could be told, which the moderator who confirmed it is told:
+		if (directMessageFailure === null) return followup('success', done);
+		return followup('warning', `${done}\n${quoteLines(describeDirectMessageFailure(t, directMessageFailure))}`);
 	}
 
 	/**
 	 * Runs the checks of the moderation commands and applies the action.
 	 *
-	 * @returns The ID of the case that was created.
+	 * @returns The ID of the case that was created, and why the member could not be sent the direct message, if so.
 	 * @throws The translated reason the action cannot be taken.
 	 */
 	private async applyAction(interaction: ModalInteraction, report: Report, verb: ReportModerationVerb, t: Translator) {
@@ -218,15 +225,16 @@ export class UserInteractionHandler extends InteractionHandler {
 
 		const [target, moderator] = await Promise.all([gatewayClient.users.fetch(report.targetId), gatewayClient.users.fetch(interaction.user.id)]);
 		const settings = await readSettings(report.guildId);
+		const data: ModerationAction.Data = {
+			moderator: settings.messagesModeratorNameDisplay ? moderator : null,
+			sendDirectMessage: settings.messagesModerationDm && (await fetchUserReportEnabled(target.id))
+		};
 		const entry = await moderationAction.apply(
 			guild,
 			{ user: target, moderator, reason: isNullishOrEmpty(reason) ? null : reason, duration },
-			{
-				moderator: settings.messagesModeratorNameDisplay ? moderator : null,
-				sendDirectMessage: settings.messagesModerationDm && (await fetchUserReportEnabled(target.id))
-			}
+			data
 		);
-		return entry.id;
+		return { caseId: entry.id, directMessageFailure: data.directMessageFailure ?? null };
 	}
 
 	/**

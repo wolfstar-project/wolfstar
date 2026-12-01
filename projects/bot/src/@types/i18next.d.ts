@@ -1509,7 +1509,9 @@ declare module "i18next" {
         unmuteMissingPermission: "I will need the **{{MANAGE_ROLES, permissions}}** permission to be able to unmute.";
         vmuteMissingPermission: "I will need the **{{MUTE_MEMBERS, permissions}}** permission to be able to voice unmute.";
         vmuteUserNotMuted: "This user is not voice muted.";
-        moderationOutputUndelivered: "I could not send them a direct message, they may have them closed.";
+        moderationOutputUndeliveredClosed: "Their direct messages are closed, or they blocked me, so I could not send them one.";
+        moderationOutputUndeliveredNoMutualGuilds: "They share no server with me, so I could not send them a direct message.";
+        moderationOutputUndeliveredFailed: "I could not send them a direct message.";
         moderationOutputCase: "-# Case #{{range}}";
         moderationOutputReason: "**Reason:** {{reason}}";
         moderationOutputPermanent: "permanent";
