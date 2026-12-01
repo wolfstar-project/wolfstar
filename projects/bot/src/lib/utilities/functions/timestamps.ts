@@ -19,5 +19,6 @@ export const DefaultTimeFormat = 'ShortDateTime' as const satisfies TimeFormat;
  */
 export function formatGuildTimestamp(timestamp: Date | number, format: string = DefaultTimeFormat) {
 	const style = TimestampStyles[isTimeFormat(format) ? format : DefaultTimeFormat];
-	return time(timestamp, style);
+	// The two calls look the same but are two overloads of `time`, which does not take the union:
+	return typeof timestamp === 'number' ? time(timestamp, style) : time(timestamp, style);
 }
