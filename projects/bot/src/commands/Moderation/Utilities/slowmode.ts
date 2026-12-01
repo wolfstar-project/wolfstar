@@ -58,8 +58,9 @@ export class UserCommand extends Command {
 			cooldown = result.unwrap();
 		}
 
-		await container.gatewayClient.channels.edit(channel.id, { rateLimitPerUser: seconds.fromMilliseconds(cooldown) });
+		// Read before the channel is edited, so a failing read cannot leave the slowmode applied with no confirmation:
 		const { ephemeralResponses } = await readSettings(interaction.guildId);
+		await container.gatewayClient.channels.edit(channel.id, { rateLimitPerUser: seconds.fromMilliseconds(cooldown) });
 
 		const content = cooldown === 0 ? t('commands/moderation:slowmodeReset') : t('commands/moderation:slowmodeSet', { cooldown });
 		return interaction.reply(renderStatus('success', content, { ephemeral: ephemeralResponses }));

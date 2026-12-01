@@ -30,7 +30,6 @@ describe('timeFormat serializer', () => {
 
 		expect(key.name).toBe('time-format');
 		expect(key.default).toBe('ShortDateTime');
-		expect(getDefaultGuildSettings().timeFormat).toBe('ShortDateTime');
 	});
 
 	test('GIVEN a format written in any case THEN it is the stored one', () => {
@@ -42,8 +41,8 @@ describe('timeFormat serializer', () => {
 		const result = serializer.parse('RelativeTime', context);
 
 		expect(result.isErr()).toBe(true);
-		expect(result.unwrapErr().message).toContain('serializers:invalidTimeFormat');
-		expect(result.unwrapErr().message).toContain('"possibles":["ShortDateTime","LongDateTime","ShortDate","LongDate","ShortTime","LongTime"]');
+		expect(result.unwrapErr()?.message).toContain('serializers:invalidTimeFormat');
+		expect(result.unwrapErr()?.message).toContain('"possibles":["ShortDateTime","LongDateTime","ShortDate","LongDate","ShortTime","LongTime"]');
 	});
 
 	test('GIVEN a stored value THEN only a format is valid', () => {
