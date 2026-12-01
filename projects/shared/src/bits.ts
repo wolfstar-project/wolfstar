@@ -8,7 +8,8 @@ export function toPermissionsArray(bits: bigint) {
 	return PermissionsBits.toArray(bits);
 }
 
-export const SystemChannelFlag = new BitField(enumToObject(GuildSystemChannelFlags));
+// `None` (0) is no flag: a bit field rejects a zero value.
+export const SystemChannelFlag = new BitField(omitKeysFromObject(enumToObject(GuildSystemChannelFlags), 'None'));
 export const SystemChannelFlagList = objectEntries(SystemChannelFlag.flags);
 export function toChannelsArray(bits: number) {
 	return SystemChannelFlag.toArray(bits);
