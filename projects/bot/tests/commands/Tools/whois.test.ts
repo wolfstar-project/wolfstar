@@ -6,6 +6,11 @@ import { container } from '@wolfstar/http-framework';
 import { ComponentType, MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
 
 const { denial } = vi.hoisted(() => ({ denial: vi.fn(async (): Promise<string | null> => null) }));
+vi.mock('#lib/database', async (original) => ({
+	...(await original<typeof import('#lib/database')>()),
+	readSettings: async () => ({ timeFormat: 'ShortDateTime', ephemeralResponses: false })
+}));
+
 vi.mock('#lib/structures/commands/permissions', async (original) => ({
 	...(await original<typeof import('#lib/structures/commands/permissions')>()),
 	getCommandPermissionDenial: denial

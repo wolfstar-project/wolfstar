@@ -514,6 +514,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 			moderationDm: settings.messagesModerationDm,
 			reasonDisplay: settings.messagesModerationReasonDisplay,
 			messageDisplay: settings.messagesModerationMessageDisplay,
+			ephemeralResponses: settings.ephemeralResponses,
 			moderatorNameDisplay: settings.messagesModeratorNameDisplay,
 			responses: {
 				messagesResponseBan: settings.messagesResponseBan,
@@ -761,16 +762,17 @@ function applyModerationOptions(builder: ModerationBuilder, options: ModerationB
 
 /**
  * Whether the response of a moderation command is shown to the channel. An action that is never told to the
- * member (a note) is answered in private whatever the guild displays, since the response has its reason.
+ * member (a note) is answered in private whatever the guild displays, since the response has its reason, and so is
+ * every action in a guild whose responses are ephemeral (`ephemeral-responses`).
  *
  * @param settings - The message settings of the guild.
  * @param action - The action the command applies.
  */
 export function isModerationReplyPublic(
-	settings: Pick<ModerationCommand.MessageSettings, 'messageDisplay'>,
+	settings: Pick<ModerationCommand.MessageSettings, 'messageDisplay' | 'ephemeralResponses'>,
 	action: { readonly isDirectMessageAvailable: boolean }
 ) {
-	return settings.messageDisplay && action.isDirectMessageAvailable;
+	return settings.messageDisplay && !settings.ephemeralResponses && action.isDirectMessageAvailable;
 }
 
 /**
@@ -925,6 +927,8 @@ export declare namespace ModerationCommand {
 		moderationDm: boolean;
 		reasonDisplay: boolean;
 		messageDisplay: boolean;
+		/** Whether every response is only seen by who ran the command, `ephemeral-responses`. */
+		ephemeralResponses: boolean;
 		moderatorNameDisplay: boolean;
 		/** The custom responses of the server, see `getModerationResponseKey`. */
 		responses: ModerationResponses;

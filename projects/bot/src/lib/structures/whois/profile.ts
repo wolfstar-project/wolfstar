@@ -1,5 +1,6 @@
 import { ComponentType, MessageFlags, type APIContainerComponent } from 'discord-api-types/v10';
 import type { StatusMessage } from '#utils/status';
+import { readSettings } from '#lib/database';
 import { escapeMarkdown } from 'wolfstar-shared';
 
 const Backslash = String.fromCharCode(92);
@@ -35,6 +36,30 @@ export interface WhoisList {
 	separator?: string;
 }
 export type WhoisSection = { kind: 'text'; title?: string; text: string } | ({ kind: 'list' } & WhoisList);
+/**
+ * What a server chose for the profiles: how their dates are written, and whether only who asked sees them.
+ */
+export interface WhoisPreferences {
+	/**
+	 * The `time-format` of the server.
+	 */
+	timeFormat: string;
+	/**
+	 * Whether only who asked sees the profile, the `ephemeral-responses` of the server.
+	 */
+	ephemeral: boolean;
+}
+
+/**
+ * Reads what the server chose for the profiles.
+ *
+ * @param guildId - The ID of the server.
+ */
+export async function readWhoisPreferences(guildId: string): Promise<WhoisPreferences> {
+	const settings = await readSettings(guildId);
+	return { timeFormat: settings.timeFormat, ephemeral: settings.ephemeralResponses };
+}
+
 export interface WhoisIdentity {
 	title: string;
 	subtitle?: string;
@@ -43,10 +68,13 @@ export interface WhoisIdentity {
 	hero?: WhoisMedia;
 	thumbnail?: WhoisMedia;
 	media?: readonly WhoisMedia[];
+	/**
+	 * Whether only who asked sees the profile.
+	 */
+	ephemeral?: boolean;
 }
 export interface WhoisProfile extends WhoisIdentity {
 	sections: readonly WhoisSection[];
-	ephemeral?: boolean;
 }
 
 /** Preserve complete mentions, timestamps, links and words when a translated block exceeds its budget. */

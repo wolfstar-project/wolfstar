@@ -1,6 +1,7 @@
 import type { GuildChatInputInteraction } from '#lib/structures/commands';
 import { fetchCaseViewDetails, renderCaseView } from '#lib/structures/case-menu';
 import { getCase, getDisplayT, handleCase } from '#lib/structures/commands/moderationCase';
+import { readTimeFormat } from '#utils/functions';
 import { applyLocalizedBuilder } from '@wolfstar/plugin-i18next';
 import { Command, RegisterAsSubcommand } from '@wolfstar/plugin-subcommands-advanced';
 import { MessageFlags } from 'discord-api-types/v10';
@@ -28,7 +29,16 @@ export class UserCommand extends Command {
 			// The note of the moderators and the proof are only shown to the moderator:
 			const details = show ? null : await fetchCaseViewDetails(interaction.guildId, entry.id);
 			return deferred.update(
-				renderCaseView({ t: getDisplayT(interaction, show), ownerId: interaction.user.id, ephemeral: !show }, entry, details)
+				renderCaseView(
+					{
+						t: getDisplayT(interaction, show),
+						ownerId: interaction.user.id,
+						ephemeral: !show,
+						timeFormat: await readTimeFormat(interaction.guildId)
+					},
+					entry,
+					details
+				)
 			);
 		});
 	}

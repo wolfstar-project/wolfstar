@@ -91,6 +91,8 @@ export const Columns = {
 	...columns('Guild', {
 		language: ['language', 'value'],
 		timezone: ['timezone', 'value'],
+		timeFormat: ['timeFormat', 'value'],
+		ephemeralResponses: ['ephemeralResponses', 'value'],
 		updatesChannel: ['updatesChannelId', 'snowflake']
 	}),
 	...columns('Modules', {

@@ -7,6 +7,7 @@ import { quoteLines } from '#lib/moderation/common/wording';
 import { encodeCaseMenuId, type CaseMenuVerb } from '#lib/structures/case-menu/ids';
 import { caseMenuButton, getCaseTypeEmojiKey, type CaseMenuMessage } from '#lib/structures/case-menu/list';
 import { Emojis, getEmojiComponent } from '#utils/emojis';
+import { formatGuildTimestamp } from '#utils/functions';
 import { messageLink, time, TimestampStyles, userMention } from '@discordjs/formatters';
 import { cutText, isNullishOrEmpty, isNullishOrZero } from '@sapphire/utilities';
 import type { AnyNamespace, TFunction } from '@wolfstar/plugin-i18next';
@@ -64,6 +65,10 @@ export interface CaseViewContext {
 	 * Whether only the moderator sees the case.
 	 */
 	ephemeral: boolean;
+	/**
+	 * How the dates are written, the `time-format` of the guild: `ShortDateTime` when it is left out.
+	 */
+	timeFormat?: string;
 }
 
 /**
@@ -138,7 +143,7 @@ export function renderCaseView(context: CaseViewContext, entry: ModerationManage
 		{ type: ComponentType.Separator },
 		{
 			type: ComponentType.TextDisplay,
-			content: `-# ${time(createdAt, TimestampStyles.LongDateTime)} (${time(createdAt, TimestampStyles.RelativeTime)})`
+			content: `-# ${formatGuildTimestamp(createdAt, context.timeFormat)} (${time(createdAt, TimestampStyles.RelativeTime)})`
 		},
 		{
 			type: ComponentType.ActionRow,
@@ -342,8 +347,14 @@ function formatCaseChangeValue(t: TFunction<AnyNamespace>, field: ModerationCase
  * @param t - The function to translate with.
  * @param caseId - The ID of the case.
  * @param edits - The edits of the case, the latest first. It must have one, a case with none is told with a status.
+ * @param timeFormat - The `time-format` of the guild.
  */
-export function renderCaseHistory(t: TFunction<AnyNamespace>, caseId: number, edits: readonly ModerationCaseEdit[]): CaseMenuMessage {
+export function renderCaseHistory(
+	t: TFunction<AnyNamespace>,
+	caseId: number,
+	edits: readonly ModerationCaseEdit[],
+	timeFormat?: string
+): CaseMenuMessage {
 	const title = cutText(`## ${Emojis.History} ${t('commands/case:historyTitle', { caseId })}`, 200);
 	const body: APIComponentInContainer[] = [{ type: ComponentType.TextDisplay, content: title }];
 	let remaining = 3700 - title.length;
@@ -359,7 +370,7 @@ export function renderCaseHistory(t: TFunction<AnyNamespace>, caseId: number, ed
 			})
 		);
 		const content = [
-			`${userMention(edit.moderatorId)} • ${time(createdAt, TimestampStyles.ShortDateTime)} (${time(createdAt, TimestampStyles.RelativeTime)})`,
+			`${userMention(edit.moderatorId)} • ${formatGuildTimestamp(createdAt, timeFormat)} (${time(createdAt, TimestampStyles.RelativeTime)})`,
 			...lines
 		].join('\n');
 		if (content.length > remaining && shown > 0) break;

@@ -1,7 +1,7 @@
 import type { GuildChatInputInteraction } from '#lib/structures/commands';
 import { renderCaseList } from '#lib/structures/case-menu';
 import { getDisplayT, handleCase, listOverview } from '#lib/structures/commands/moderationCase';
-import { getModeration } from '#utils/functions';
+import { getModeration, readTimeFormat } from '#utils/functions';
 import { applyLocalizedBuilder } from '@wolfstar/plugin-i18next';
 import { Command, RegisterAsSubcommand } from '@wolfstar/plugin-subcommands-advanced';
 import { MessageFlags } from 'discord-api-types/v10';
@@ -35,7 +35,7 @@ export class UserCommand extends Command {
 
 			return interaction.reply(
 				renderCaseList(
-					{ t: displayT, ownerId: interaction.user.id, ephemeral: !show },
+					{ t: displayT, ownerId: interaction.user.id, ephemeral: !show, timeFormat: await readTimeFormat(interaction.guildId) },
 					{ filter: 'all', userId: user?.id ?? null, page: 0 },
 					entries
 				)

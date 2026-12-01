@@ -26,6 +26,7 @@ export type SchemaKeyType =
 	| 'guild'
 	| 'honeypotAction'
 	| 'joinGuardTimeout'
+	| 'timeFormat'
 	| 'timezone'
 	| 'invite'
 	| 'language'

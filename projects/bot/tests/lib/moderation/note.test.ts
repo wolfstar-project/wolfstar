@@ -131,15 +131,19 @@ describe('note', () => {
 
 	describe('reply', () => {
 		test('GIVEN a guild that displays the moderation messages WHEN a note is added THEN the reply is private', () => {
-			expect(isModerationReplyPublic({ messageDisplay: true }, ModerationActions.note)).toBe(false);
+			expect(isModerationReplyPublic({ messageDisplay: true, ephemeralResponses: false }, ModerationActions.note)).toBe(false);
 		});
 
 		test('GIVEN a guild that displays the moderation messages WHEN a member is warned THEN the reply is public', () => {
-			expect(isModerationReplyPublic({ messageDisplay: true }, ModerationActions.warning)).toBe(true);
+			expect(isModerationReplyPublic({ messageDisplay: true, ephemeralResponses: false }, ModerationActions.warning)).toBe(true);
 		});
 
 		test('GIVEN a guild that hides the moderation messages THEN the reply is private', () => {
-			expect(isModerationReplyPublic({ messageDisplay: false }, ModerationActions.warning)).toBe(false);
+			expect(isModerationReplyPublic({ messageDisplay: false, ephemeralResponses: false }, ModerationActions.warning)).toBe(false);
+		});
+
+		test('GIVEN a guild whose responses are ephemeral THEN the reply is private even when it displays the moderation messages', () => {
+			expect(isModerationReplyPublic({ messageDisplay: true, ephemeralResponses: true }, ModerationActions.warning)).toBe(false);
 		});
 	});
 
