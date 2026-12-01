@@ -110,4 +110,19 @@ describe('offering the setup to a server the bot joined', () => {
 		expect(createDM).toHaveBeenCalledWith(OwnerId);
 		expect(createMessage.mock.calls.at(-1)![0]).toBe('dm');
 	});
+
+	test('GIVEN no channel and an owner who takes no direct messages THEN no message was sent', async () => {
+		createMessage.mockRejectedValueOnce(forbidden()).mockRejectedValueOnce(forbidden());
+		createDM.mockRejectedValueOnce(
+			new DiscordAPIError(
+				{ code: RESTJSONErrorCodes.CannotSendMessagesToThisUser, message: 'Cannot send messages to this user' },
+				RESTJSONErrorCodes.CannotSendMessagesToThisUser,
+				403,
+				'POST',
+				'',
+				{}
+			)
+		);
+		expect(await offerGuildSetup(guild())).toBe(false);
+	});
 });

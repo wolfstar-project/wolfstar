@@ -56,11 +56,11 @@ async function postAnnouncement(guild: Guild, t: Translator): Promise<boolean> {
 /**
  * Tells the owner, in a direct message, that the bot could not post anywhere and how to start the setup.
  */
-async function messageOwner(guild: Guild, t: Translator): Promise<void> {
+async function messageOwner(guild: Guild, t: Translator): Promise<boolean> {
 	const { api } = container.gatewayClient;
 	const channel = await resolveOnErrorCodes(api.users.createDM(guild.ownerId), RESTJSONErrorCodes.CannotSendMessagesToThisUser);
-	if (channel === null) return;
-	await resolveOnErrorCodes(
+	if (channel === null) return false;
+	const sent = await resolveOnErrorCodes(
 		api.channels.createMessage(channel.id, {
 			content: t('commands/setup:announcementOwner', { name: guild.name }),
 			flags: MessageFlags.SuppressNotifications,
@@ -68,6 +68,7 @@ async function messageOwner(guild: Guild, t: Translator): Promise<void> {
 		}),
 		RESTJSONErrorCodes.CannotSendMessagesToThisUser
 	);
+	return sent !== null;
 }
 
 /**
@@ -92,6 +93,7 @@ export async function offerGuildSetup(guild: Guild): Promise<boolean> {
 	if (await postAnnouncement(guild, t)) return true;
 
 	container.logger.debug(`[Setup] Could not post the setup in any channel of ${guild.id}, telling the owner`);
-	await messageOwner(guild, t);
-	return true;
+	const told = await messageOwner(guild, t);
+	if (!told) container.logger.warn(`[Setup] Could not tell the owner of ${guild.id} about the setup either`);
+	return told;
 }
