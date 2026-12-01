@@ -1,5 +1,5 @@
 import { writeSettings } from '#lib/database';
-import { getSetupChanges, getSetupChannelFields, type SetupDraft } from '#lib/guild-setup/draft';
+import { getSetupChanges, getSetupChannelFields, isEventsChannelChanged, type SetupDraft } from '#lib/guild-setup/draft';
 import { getOnboardingChannelProblem, type OnboardingChannelProblem } from '#lib/onboarding/discord';
 import type { Snowflake } from 'discord-api-types/v10';
 
@@ -23,7 +23,7 @@ export async function findSetupChannelProblem(guildId: Snowflake, draft: SetupDr
 		fields.moderation ? draft.moderationChannel : null,
 		fields.automod ? draft.automodChannel : null,
 		// The event log channel of a configured server stays what it was unless the setup changes it, whatever it is:
-		fields.events && draft.eventsChannel !== (draft.eventsSeed ?? null) ? draft.eventsChannel : null
+		fields.events && isEventsChannelChanged(draft) ? draft.eventsChannel : null
 	].filter((channelId): channelId is Snowflake => channelId !== null);
 
 	for (const channelId of new Set(channels)) {

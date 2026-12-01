@@ -145,6 +145,32 @@ describe('what a finished setup writes', () => {
 		).toContain('commands/setup:unchanged');
 	});
 
+	test('GIVEN a server that was set up THEN a draft nobody changed writes nothing, and one that changed a choice writes only that', () => {
+		const configured = createSetupDraft(
+			settings({ language: 'es-ES', moderationChannel: Channel, rolesAdmin: [RoleA], rolesModerator: [RoleB], rolesMuted: RoleA }),
+			true
+		);
+		expect(getSetupChanges(configured)).toEqual({});
+
+		const edited = {
+			...configured,
+			language: 'it',
+			admin: [RoleB],
+			modules: { ...configured.modules, modulesRoles: !configured.modules.modulesRoles }
+		};
+		expect(getSetupChanges(edited)).toEqual({ language: 'it', rolesAdmin: [RoleB], modulesRoles: edited.modules.modulesRoles });
+	});
+
+	test('GIVEN the roles of a server in another order THEN they are the same choice', () => {
+		const configured = createSetupDraft(settings({ rolesAdmin: [RoleA, RoleB] }), true);
+		expect(getSetupChanges({ ...configured, admin: [RoleB, RoleA] })).not.toHaveProperty('rolesAdmin');
+	});
+
+	test('GIVEN a draft kept before it had a seed THEN it is written as a server that was never set up', () => {
+		const { seed: _seed, ...old } = draft({ muted: RoleA });
+		expect(getSetupChanges(old as never)).toMatchObject({ rolesMuted: RoleA, language: 'en-US' });
+	});
+
 	test('GIVEN a channel of a module that is off THEN it is not written', () => {
 		const changes = getSetupChanges(
 			draft({
@@ -157,6 +183,17 @@ describe('what a finished setup writes', () => {
 		expect(changes).not.toHaveProperty('moderationChannel');
 		expect(changes).not.toHaveProperty('automodChannel');
 		expect(changes).not.toHaveProperty('logsMemberAdd');
+	});
+});
+
+describe('the roles step', () => {
+	test('GIVEN the most roles a server can keep THEN the menu holds all of them as its defaults', () => {
+		const roles = Array.from({ length: 25 }, (_, index) => `${268792781713965100n + BigInt(index)}`);
+		const menu = render({ ...draft({ admin: roles }), step: 3 }).find(
+			(component) => component.custom_id?.includes('roles') && component.custom_id.includes('admin')
+		) as { max_values?: number; default_values?: unknown[] } | undefined;
+		expect(menu?.max_values).toBe(25);
+		expect(menu?.default_values).toHaveLength(25);
 	});
 });
 

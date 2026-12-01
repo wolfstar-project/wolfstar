@@ -1,4 +1,4 @@
-import { getLanguageName } from '#lib/structures/settings-menu/values';
+import { getLanguageName, MaximumSelectValues } from '#lib/structures/settings-menu/values';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
 import { Colors } from '#utils/constants';
 import { channelMention, roleMention } from '@discordjs/formatters';
@@ -52,11 +52,6 @@ const ModuleDescriptions = {
 	modulesRoles: `${Root}:moduleRolesDescription`,
 	modulesLogs: `${Root}:moduleLogsDescription`
 } as const satisfies Record<SetupModule, TranslationKey>;
-
-/**
- * The most roles the select menus of the administrator and moderator roles take.
- */
-const MaximumPickedRoles = 10;
 
 /**
  * The most options a select menu has.
@@ -201,7 +196,7 @@ function renderRolePicker(
 			custom_id: id(ownerId, 'roles', field),
 			placeholder: t(placeholder),
 			min_values: 0,
-			max_values: field === 'muted' ? 1 : MaximumPickedRoles,
+			max_values: field === 'muted' ? 1 : MaximumSelectValues,
 			...(values.length === 0 ? {} : { default_values: values.map((value) => ({ id: value, type: SelectMenuDefaultValueType.Role })) })
 		})
 	];

@@ -54,14 +54,22 @@ export interface SetupDraft {
 	moderationChannel: Snowflake | null;
 	automodChannel: Snowflake | null;
 	eventsChannel: Snowflake | null;
-	/** The event log channel the draft started with: the per-event channels of a server stay as they are unless it changes. */
-	eventsSeed: Snowflake | null;
 	admin: Snowflake[];
 	moderator: Snowflake[];
 	muted: Snowflake | null;
 	/** The language the bot speaks in the server, as it is stored. */
 	language: string;
+	/**
+	 * What a server that was set up already had when the draft started, `null` for one that never was. Finish writes only
+	 * what differs from it, so a draft that waits up to an hour does not put back what another administrator changed since.
+	 */
+	seed: SetupChoices | null;
 }
+
+/**
+ * The choices of a draft, without the step and the seed.
+ */
+export type SetupChoices = Omit<SetupDraft, 'step' | 'seed'>;
 
 /**
  * Starts a draft. A server that was never set up starts from the recommended modules, as the dashboard does; one that
@@ -71,8 +79,7 @@ export interface SetupDraft {
  * @param configured - Whether the server has settings stored.
  */
 export function createSetupDraft(settings: ReadonlyGuildData, configured: boolean): SetupDraft {
-	return {
-		step: 1,
+	const choices: SetupChoices = {
 		modules: Object.fromEntries(SetupModules.map((key) => [key, configured ? settings[key] : SetupRecommendedModules.includes(key)])) as Record<
 			SetupModule,
 			boolean
@@ -80,12 +87,13 @@ export function createSetupDraft(settings: ReadonlyGuildData, configured: boolea
 		moderationChannel: configured ? settings.moderationChannel : null,
 		automodChannel: configured ? settings.automodChannel : null,
 		eventsChannel: configured ? settings.logsMemberAdd : null,
-		eventsSeed: configured ? settings.logsMemberAdd : null,
 		admin: configured ? [...settings.rolesAdmin] : [],
 		moderator: configured ? [...settings.rolesModerator] : [],
 		muted: configured ? settings.rolesMuted : null,
 		language: settings.language
 	};
+
+	return { step: 1, ...choices, seed: configured ? structuredClone(choices) : null };
 }
 
 /**
@@ -100,22 +108,44 @@ export function getSetupChannelFields(draft: Pick<SetupDraft, 'modules'>) {
 }
 
 /**
- * The settings a finished setup writes, the same the dashboard's setup writes. A channel is only written for a module
- * that is on, and an empty choice writes nothing, so it keeps what it has, and the event log writes its ten keys only when the channel was changed.
+ * Whether the setup changes the event log channel of a server that has one, which is what writes the ten keys of the
+ * events: the per-event channels of a server stay as they are unless it does.
+ */
+export function isEventsChannelChanged(draft: SetupDraft): boolean {
+	return draft.eventsChannel !== null && draft.eventsChannel !== (draft.seed?.eventsChannel ?? null);
+}
+
+function isSameList(a: readonly Snowflake[], b: readonly Snowflake[]): boolean {
+	return a.length === b.length && a.every((id) => b.includes(id));
+}
+
+/**
+ * The settings a finished setup writes, the same the dashboard's setup writes. A server that was never set up gets every
+ * choice. A channel is only written for a module that is on, and an empty choice writes nothing, so it keeps what it has.
+ * A server that was set up gets only what the setup changed since it started, so what another administrator changed in
+ * the meantime is not put back.
  */
 export function getSetupChanges(draft: SetupDraft): Partial<GuildData> {
-	const changes: Partial<GuildData> = { language: draft.language };
+	const seed = draft.seed ?? null;
+	const changes: Partial<GuildData> = {};
 
-	for (const key of SetupModules) changes[key] = draft.modules[key];
+	if (seed === null || draft.language !== seed.language) changes.language = draft.language;
+	for (const key of SetupModules) {
+		if (seed === null || draft.modules[key] !== seed.modules[key]) changes[key] = draft.modules[key];
+	}
 
-	if (draft.modules.modulesModeration && draft.moderationChannel !== null) changes.moderationChannel = draft.moderationChannel;
-	if (draft.modules.modulesAutomod && draft.automodChannel !== null) changes.automodChannel = draft.automodChannel;
-	if (draft.modules.modulesLogs && draft.eventsChannel !== null && draft.eventsChannel !== (draft.eventsSeed ?? null)) {
+	if (draft.modules.modulesModeration && draft.moderationChannel !== null && draft.moderationChannel !== seed?.moderationChannel) {
+		changes.moderationChannel = draft.moderationChannel;
+	}
+	if (draft.modules.modulesAutomod && draft.automodChannel !== null && draft.automodChannel !== seed?.automodChannel) {
+		changes.automodChannel = draft.automodChannel;
+	}
+	if (draft.modules.modulesLogs && isEventsChannelChanged(draft) && draft.eventsChannel !== null) {
 		for (const key of SetupEventLogKeys) changes[key] = draft.eventsChannel;
 	}
-	if (draft.admin.length > 0) changes.rolesAdmin = draft.admin;
-	if (draft.moderator.length > 0) changes.rolesModerator = draft.moderator;
-	if (draft.muted !== null) changes.rolesMuted = draft.muted;
+	if (draft.admin.length > 0 && (seed === null || !isSameList(draft.admin, seed.admin))) changes.rolesAdmin = draft.admin;
+	if (draft.moderator.length > 0 && (seed === null || !isSameList(draft.moderator, seed.moderator))) changes.rolesModerator = draft.moderator;
+	if (draft.muted !== null && draft.muted !== seed?.muted) changes.rolesMuted = draft.muted;
 
 	return changes;
 }
