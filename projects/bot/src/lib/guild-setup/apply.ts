@@ -1,5 +1,5 @@
 import { writeSettings } from '#lib/database';
-import { getSetupChanges, getSetupChannelFields, isEventsChannelChanged, type SetupDraft } from '#lib/guild-setup/draft';
+import { getSetupChanges, getSetupChannelFields, isEventsChannelChanged, isLogChannelChanged, type SetupDraft } from '#lib/guild-setup/draft';
 import { getOnboardingChannelProblem, type OnboardingChannelProblem } from '#lib/onboarding/discord';
 import type { Snowflake } from 'discord-api-types/v10';
 
@@ -12,7 +12,7 @@ export interface SetupChannelProblem {
 }
 
 /**
- * Checks the channels the draft will write, which are the ones of the modules that are on, so a log is never switched
+ * Checks the channels the draft will write, which are the ones of the modules that are on that the setup changes, so a log is never switched
  * to a channel the bot cannot post in.
  *
  * @returns The first channel the bot cannot post in, `null` when every one is fine.
@@ -20,8 +20,8 @@ export interface SetupChannelProblem {
 export async function findSetupChannelProblem(guildId: Snowflake, draft: SetupDraft): Promise<SetupChannelProblem | null> {
 	const fields = getSetupChannelFields(draft);
 	const channels = [
-		fields.moderation ? draft.moderationChannel : null,
-		fields.automod ? draft.automodChannel : null,
+		fields.moderation && isLogChannelChanged(draft, 'moderationChannel') ? draft.moderationChannel : null,
+		fields.automod && isLogChannelChanged(draft, 'automodChannel') ? draft.automodChannel : null,
 		// The event log channel of a configured server stays what it was unless the setup changes it, whatever it is:
 		fields.events && isEventsChannelChanged(draft) ? draft.eventsChannel : null
 	].filter((channelId): channelId is Snowflake => channelId !== null);

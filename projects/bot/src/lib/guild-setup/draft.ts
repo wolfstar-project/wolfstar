@@ -115,6 +115,13 @@ export function isEventsChannelChanged(draft: SetupDraft): boolean {
 	return draft.eventsChannel !== null && draft.eventsChannel !== (draft.seed?.eventsChannel ?? null);
 }
 
+/**
+ * Whether the setup changes the moderation or the auto-moderation log channel of a server, the only case it writes it.
+ */
+export function isLogChannelChanged(draft: SetupDraft, field: 'moderationChannel' | 'automodChannel'): boolean {
+	return draft[field] !== null && draft[field] !== (draft.seed?.[field] ?? null);
+}
+
 function isSameList(a: readonly Snowflake[], b: readonly Snowflake[]): boolean {
 	return a.length === b.length && a.every((id) => b.includes(id));
 }
@@ -134,10 +141,10 @@ export function getSetupChanges(draft: SetupDraft): Partial<GuildData> {
 		if (seed === null || draft.modules[key] !== seed.modules[key]) changes[key] = draft.modules[key];
 	}
 
-	if (draft.modules.modulesModeration && draft.moderationChannel !== null && draft.moderationChannel !== seed?.moderationChannel) {
+	if (draft.modules.modulesModeration && isLogChannelChanged(draft, 'moderationChannel') && draft.moderationChannel !== null) {
 		changes.moderationChannel = draft.moderationChannel;
 	}
-	if (draft.modules.modulesAutomod && draft.automodChannel !== null && draft.automodChannel !== seed?.automodChannel) {
+	if (draft.modules.modulesAutomod && isLogChannelChanged(draft, 'automodChannel') && draft.automodChannel !== null) {
 		changes.automodChannel = draft.automodChannel;
 	}
 	if (draft.modules.modulesLogs && isEventsChannelChanged(draft) && draft.eventsChannel !== null) {

@@ -50,6 +50,18 @@ describe('checking and writing what the setup chose', () => {
 		expect(getOnboardingChannelProblem).toHaveBeenCalledWith(Guild, OtherChannel);
 	});
 
+	test('GIVEN log channels the server already had THEN they are not checked, only the ones the setup changes', async () => {
+		const value = createSetupDraft(
+			settings({ modulesModeration: true, modulesAutomod: true, moderationChannel: ModerationLog, automodChannel: Thread }),
+			true
+		);
+		await findSetupChannelProblem(Guild, value);
+		expect(getOnboardingChannelProblem).not.toHaveBeenCalled();
+
+		await findSetupChannelProblem(Guild, { ...value, automodChannel: OtherChannel });
+		expect(vi.mocked(getOnboardingChannelProblem).mock.calls.map(([, channelId]) => channelId)).toEqual([OtherChannel]);
+	});
+
 	test('GIVEN a channel the bot cannot post in THEN it is the problem that is returned', async () => {
 		const problem = { code: 'MissingPermissions', missing: ['SendMessages'] } as const;
 		vi.mocked(getOnboardingChannelProblem).mockResolvedValue(problem);
