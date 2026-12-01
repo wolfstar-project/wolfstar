@@ -55,7 +55,7 @@
 	"reviewModerator": "**Moderator roles**: {{value}}",
 	"reviewMuted": "**Muted role**: {{value}}",
 	"reviewLanguage": "**Server language**: {{value}}",
-	"notSet": "Not set",
+	"unchanged": "Unchanged",
 	"edit": "Edit",
 	"back": "Back",
 	"next": "Continue",

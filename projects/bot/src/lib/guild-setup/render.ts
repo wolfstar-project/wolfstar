@@ -247,7 +247,7 @@ function renderLanguage(context: SetupContext): APIComponentInContainer[] {
  * Describes what a finished setup will write, a line each, as the review shows it.
  */
 function describeSetupDraft(t: Translator, draft: SetupDraft): string[] {
-	const notSet = t(`${Root}:notSet`);
+	const notSet = t(`${Root}:unchanged`);
 	const channel = (value: Snowflake | null) => (value === null ? notSet : channelMention(value));
 	const fields = getSetupChannelFields(draft);
 	const on = SetupModules.filter((key) => draft.modules[key]).map((key) => t(ModuleLabels[key]));

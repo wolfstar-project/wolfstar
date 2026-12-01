@@ -54,6 +54,8 @@ export interface SetupDraft {
 	moderationChannel: Snowflake | null;
 	automodChannel: Snowflake | null;
 	eventsChannel: Snowflake | null;
+	/** The event log channel the draft started with: the per-event channels of a server stay as they are unless it changes. */
+	eventsSeed: Snowflake | null;
 	admin: Snowflake[];
 	moderator: Snowflake[];
 	muted: Snowflake | null;
@@ -78,6 +80,7 @@ export function createSetupDraft(settings: ReadonlyGuildData, configured: boolea
 		moderationChannel: configured ? settings.moderationChannel : null,
 		automodChannel: configured ? settings.automodChannel : null,
 		eventsChannel: configured ? settings.logsMemberAdd : null,
+		eventsSeed: configured ? settings.logsMemberAdd : null,
 		admin: configured ? [...settings.rolesAdmin] : [],
 		moderator: configured ? [...settings.rolesModerator] : [],
 		muted: configured ? settings.rolesMuted : null,
@@ -98,7 +101,7 @@ export function getSetupChannelFields(draft: Pick<SetupDraft, 'modules'>) {
 
 /**
  * The settings a finished setup writes, the same the dashboard's setup writes. A channel is only written for a module
- * that is on, and an empty choice writes nothing, so it keeps what it has.
+ * that is on, and an empty choice writes nothing, so it keeps what it has, and the event log writes its ten keys only when the channel was changed.
  */
 export function getSetupChanges(draft: SetupDraft): Partial<GuildData> {
 	const changes: Partial<GuildData> = { language: draft.language };
@@ -107,7 +110,7 @@ export function getSetupChanges(draft: SetupDraft): Partial<GuildData> {
 
 	if (draft.modules.modulesModeration && draft.moderationChannel !== null) changes.moderationChannel = draft.moderationChannel;
 	if (draft.modules.modulesAutomod && draft.automodChannel !== null) changes.automodChannel = draft.automodChannel;
-	if (draft.modules.modulesLogs && draft.eventsChannel !== null) {
+	if (draft.modules.modulesLogs && draft.eventsChannel !== null && draft.eventsChannel !== (draft.eventsSeed ?? null)) {
 		for (const key of SetupEventLogKeys) changes[key] = draft.eventsChannel;
 	}
 	if (draft.admin.length > 0) changes.rolesAdmin = draft.admin;

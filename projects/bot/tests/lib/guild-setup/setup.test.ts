@@ -122,6 +122,29 @@ describe('what a finished setup writes', () => {
 		for (const key of SetupEventLogKeys) expect(changes[key]).toBe(Channel);
 	});
 
+	test('GIVEN a server with per-event channels THEN going through the setup leaves them, and a new event channel replaces them all', () => {
+		const configured = createSetupDraft(settings({ logsMemberAdd: Channel, logsRoleUpdate: RoleA }), true);
+		const untouched = getSetupChanges(configured);
+		for (const key of SetupEventLogKeys) expect(untouched).not.toHaveProperty(key);
+
+		const changed = getSetupChanges({ ...configured, eventsChannel: RoleB });
+		for (const key of SetupEventLogKeys) expect(changed[key]).toBe(RoleB);
+	});
+
+	test('GIVEN a choice cleared on a server that had one THEN nothing is written, and the review says unchanged', () => {
+		const configured = createSetupDraft(settings({ moderationChannel: Channel, rolesAdmin: [RoleA] }), true);
+		const cleared = { ...configured, moderationChannel: null, admin: [] };
+		expect(getSetupChanges(cleared)).not.toHaveProperty('moderationChannel');
+		expect(getSetupChanges(cleared)).not.toHaveProperty('rolesAdmin');
+		expect(
+			JSON.stringify(
+				flatten(
+					renderSetupStep({ ...context({ ...cleared, step: 5 }), t: (key, options) => `${key} ${JSON.stringify(options)}` }).components
+				).map((component) => component.content)
+			)
+		).toContain('commands/setup:unchanged');
+	});
+
 	test('GIVEN a channel of a module that is off THEN it is not written', () => {
 		const changes = getSetupChanges(
 			draft({
