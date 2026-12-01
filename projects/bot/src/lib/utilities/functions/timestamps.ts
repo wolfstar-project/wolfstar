@@ -19,5 +19,5 @@ export const DefaultTimeFormat = 'ShortDateTime' as const satisfies TimeFormat;
  */
 export function formatGuildTimestamp(timestamp: Date | number, format: string = DefaultTimeFormat) {
 	const style = TimestampStyles[isTimeFormat(format) ? format : DefaultTimeFormat];
-	return typeof timestamp === 'number' ? time(timestamp, style) : time(timestamp, style);
+	return time(timestamp, style);
 }
