@@ -97,4 +97,9 @@ describe('guildUpdateNotify', () => {
 		expect(log?.data?.description).toContain('serverUpdateDescription');
 		expect(log?.components).toBeUndefined();
 	});
+
+	test('GIVEN a server named with Markdown THEN the name is shown as typed', async () => {
+		const log = await render(createGuild({ name: '*Old*', icon: 'old' }), createGuild({ name: '*Old*', icon: 'new' }));
+		expect(textOf(log)).toContain('\\\\*Old\\\\*');
+	});
 });

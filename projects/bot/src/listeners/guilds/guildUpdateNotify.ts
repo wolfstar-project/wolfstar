@@ -1,7 +1,7 @@
 import { readSettings } from '#lib/database';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { toChannelsArray } from 'wolfstar-shared';
-import { differenceArray, differenceBitField, seconds } from 'wolfstar-shared';
+import { differenceArray, differenceBitField, escapeMarkdown, seconds } from 'wolfstar-shared';
 import { Colors } from '#utils/constants';
 import { createEventLogMessage, getLogger } from '#utils/functions';
 import { EmbedBuilder } from '@discordjs/builders';
@@ -53,7 +53,7 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 				const log = createEventLogMessage({
 					color: Colors.Amber,
 					title: t('events/guilds-logs:serverUpdate'),
-					details: t('events/guilds-logs:serverUpdateDetails', { name: next.name }),
+					details: t('events/guilds-logs:serverUpdateDetails', { name: escapeMarkdown(next.name) }),
 					content: changes.join('\n'),
 					images: this.getChangedImages(previous, next),
 					footer: t('events/guilds-logs:serverUpdateFooter', { guildId: next.id }),
