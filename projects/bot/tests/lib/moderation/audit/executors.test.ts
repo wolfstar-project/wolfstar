@@ -200,6 +200,15 @@ describe('audit executors', () => {
 		expect(redis.hashes.get(hashName(update))?.size).toBe(0);
 	});
 
+	test('GIVEN keys that are alternatives of one event THEN only one entry is taken, the others stay for their own logs', async () => {
+		const created = { action: AuditLogEvent.WebhookCreate, targetId: channelId, group: 'webhooks' };
+		const deleted = { action: AuditLogEvent.WebhookDelete, targetId: channelId, group: 'webhooks' };
+		await rememberAuditExecutor(guildId, [created], '7', Date.now() - 100, 'first');
+		await rememberAuditExecutor(guildId, [deleted], '7', Date.now(), 'second');
+		await expect(waitForAuditExecutor(logger(), [created, deleted], { timeout: 0 })).resolves.toBe('7');
+		await expect(waitForAuditExecutor(logger(), [created, deleted], { timeout: 0 })).resolves.toBe('7');
+	});
+
 	test('GIVEN entries nobody took for more than 30 seconds THEN writing a new one removes them', async () => {
 		await rememberAuditExecutor(guildId, [update], '7', Date.now() - 40_000, 'old');
 		await rememberAuditExecutor(guildId, [update], '8', Date.now(), 'new');

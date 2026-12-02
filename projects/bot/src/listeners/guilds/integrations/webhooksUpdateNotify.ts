@@ -30,5 +30,11 @@ export class UserListener extends EventGatewayListener<'webhooksUpdate'> {
  * The entries of the webhooks of a channel, which are remembered by the channel, the only thing the event says.
  */
 function getWebhookKeys(channelId: string) {
-	return [AuditLogEvent.WebhookCreate, AuditLogEvent.WebhookUpdate, AuditLogEvent.WebhookDelete].map((action) => ({ action, targetId: channelId }));
+	// One event of the webhooks of a channel is one creation, update or deletion: the three are alternatives, of which one
+	// entry is taken, and the others stay for the logs of their own events.
+	return [AuditLogEvent.WebhookCreate, AuditLogEvent.WebhookUpdate, AuditLogEvent.WebhookDelete].map((action) => ({
+		action,
+		targetId: channelId,
+		group: 'webhooks'
+	}));
 }

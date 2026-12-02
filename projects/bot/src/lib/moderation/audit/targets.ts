@@ -13,6 +13,12 @@ export interface AuditKey {
 	 * it changed one of them, so the entry of another change of the same thing (a field the log does not show) is not.
 	 */
 	readonly fields?: readonly string[];
+	/**
+	 * When a log waits: the keys of a group are alternatives of one event (the webhooks of a channel changed, by a
+	 * creation, an update or a deletion), so one entry of the group is taken for it. Keys with no group are parts of one
+	 * change (a channel and its overwrites), and one entry of each is taken.
+	 */
+	readonly group?: string;
 }
 
 /**

@@ -123,7 +123,7 @@ export async function waitForAuditExecutor(
 			// of each key, the oldest: the same person who changed the same thing twice before any log read made two
 			// entries, one for the log of each change.
 			let consumed = false;
-			for (const { index, entryId } of getOldestOfEachKey(candidates)) {
+			for (const { index, entryId } of getOldestOfEachKey(candidates, keys)) {
 				const deleted = await redis.hdel(names[index], entryId).catch(() => null);
 				// An error of Redis names nobody:
 				if (deleted === null) return null;
@@ -171,13 +171,15 @@ interface RecentExecutor {
 }
 
 /**
- * The oldest of the candidates of each key.
+ * The oldest of the candidates of each key, or of each group of keys.
  */
-function getOldestOfEachKey(candidates: readonly RecentExecutor[]): RecentExecutor[] {
-	const oldest = new Map<number, RecentExecutor>();
+function getOldestOfEachKey(candidates: readonly RecentExecutor[], keys: readonly AuditKey[]): RecentExecutor[] {
+	const oldest = new Map<string, RecentExecutor>();
 	for (const candidate of candidates) {
-		const known = oldest.get(candidate.index);
-		if (known === undefined || candidate.createdAt < known.createdAt) oldest.set(candidate.index, candidate);
+		// The keys of a group are alternatives of one event, and share one entry:
+		const slot = keys[candidate.index].group ?? `#${candidate.index}`;
+		const known = oldest.get(slot);
+		if (known === undefined || candidate.createdAt < known.createdAt) oldest.set(slot, candidate);
 	}
 
 	return [...oldest.values()];
