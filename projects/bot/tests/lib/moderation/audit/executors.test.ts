@@ -187,25 +187,25 @@ describe('audit executors', () => {
 	});
 
 	test('GIVEN an entry of a change of other fields of the same channel THEN it is not taken for this change', async () => {
-		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'entry', ['video_quality_mode']);
+		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'entry', { video_quality_mode: 'q' });
 		await expect(waitForAuditExecutor(logger(), [{ ...update, fields: ['name'] }], { timeout: 0 })).resolves.toBeNull();
 		expect(redis.hashes.get(hashName(update))?.has('entry')).toBe(true);
 	});
 
 	test('GIVEN an entry of a change of the field the log found changed THEN it is taken', async () => {
-		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'entry', ['name', 'topic']);
+		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'entry', { name: 'n', topic: 't' });
 		await expect(waitForAuditExecutor(logger(), [{ ...update, fields: ['name'] }], { timeout: 0 })).resolves.toBe('7');
 	});
 
 	test('GIVEN an entry of a change of other fields and the entry of this one THEN the right one is named', async () => {
-		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'first', ['video_quality_mode']);
-		await rememberAuditExecutor(guildId, [update], '8', Date.now(), 'second', ['name']);
+		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'first', { video_quality_mode: 'q' });
+		await rememberAuditExecutor(guildId, [update], '8', Date.now(), 'second', { name: 'n' });
 		await expect(waitForAuditExecutor(logger(), [{ ...update, fields: ['name'] }], { timeout: 0 })).resolves.toBe('8');
 	});
 
 	test('GIVEN one moderator who renamed the same channel twice before either log read THEN each log takes one entry', async () => {
-		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'first', ['name']);
-		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'second', ['name']);
+		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'first', { name: 'n' });
+		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'second', { name: 'n' });
 		await expect(waitForAuditExecutor(logger(), [update], { timeout: 0 })).resolves.toBe('7');
 		await expect(waitForAuditExecutor(logger(), [update], { timeout: 0 })).resolves.toBe('7');
 	});
@@ -234,6 +234,18 @@ describe('audit executors', () => {
 		await rememberAuditExecutor(guildId, [update], '7', Date.now() - 40_000, 'old');
 		await rememberAuditExecutor(guildId, [update], '8', Date.now(), 'new');
 		expect([...(redis.hashes.get(hashName(update))?.keys() ?? [])]).toEqual(['new']);
+	});
+
+	test('GIVEN an entry that changed the same field to another value THEN it is not of this change', async () => {
+		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'first', { name: 'x' });
+		await expect(waitForAuditExecutor(logger(), [{ ...update, fields: ['name'], values: { name: 'y' } }], { timeout: 0 })).resolves.toBeNull();
+		expect(redis.hashes.get(hashName(update))?.has('first')).toBe(true);
+	});
+
+	test('GIVEN the entries of two renames of the same channel THEN each log takes the one of its own new name', async () => {
+		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'first', { name: 'x' });
+		await rememberAuditExecutor(guildId, [update], '8', Date.now(), 'second', { name: 'y' });
+		await expect(waitForAuditExecutor(logger(), [{ ...update, fields: ['name'], values: { name: 'y' } }], { timeout: 0 })).resolves.toBe('8');
 	});
 
 	test('GIVEN an executor THEN the line mentions them', async () => {

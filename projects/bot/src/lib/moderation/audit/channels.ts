@@ -1,3 +1,4 @@
+import { getChangedValues, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
 import type { AuditKey } from '#lib/moderation/audit/targets';
 import { AuditLogEvent, type Snowflake } from 'discord-api-types/v10';
 
@@ -12,8 +13,11 @@ export interface OverwriteBits {
 export interface ChannelUpdateChanges {
 	/** Whether the channel is a thread, whose changes are entries of their own. */
 	thread: boolean;
-	/** The fields of the channel itself the log found changed, as the audit log names them, see {@linkcode getChangedChannelFields}. */
-	changedFields: readonly string[];
+	/**
+	 * The fields of the channel itself the log found changed, as the audit log names them, with the hash of each new
+	 * value, see {@linkcode getChangedChannelValues}.
+	 */
+	changedValues: Readonly<Record<string, string>>;
 	/** The overwrites before and after the update, by the ID of the role or member they are for. */
 	previousOverwrites: ReadonlyMap<Snowflake, OverwriteBits>;
 	nextOverwrites: ReadonlyMap<Snowflake, OverwriteBits>;
@@ -30,11 +34,11 @@ export interface ChannelUpdateChanges {
  */
 export function getChannelUpdateAuditKeys(channelId: Snowflake, changes: ChannelUpdateChanges): AuditKey[] {
 	if (changes.thread) {
-		return changes.changedFields.length === 0 ? [] : [{ action: AuditLogEvent.ThreadUpdate, targetId: channelId, fields: changes.changedFields }];
+		return getUpdateAuditKeys(AuditLogEvent.ThreadUpdate, channelId, changes.changedValues);
 	}
 
 	const keys: AuditKey[] = [];
-	if (changes.changedFields.length > 0) keys.push({ action: AuditLogEvent.ChannelUpdate, targetId: channelId, fields: changes.changedFields });
+	keys.push(...getUpdateAuditKeys(AuditLogEvent.ChannelUpdate, channelId, changes.changedValues));
 
 	let created = false;
 	let updated = false;
@@ -71,23 +75,28 @@ export interface ChannelFieldSnapshot {
 }
 
 /**
- * The fields of a channel that differ between two states of it, named as the entries of the audit log name them.
+ * What the log compares of a channel, named as the entries of the audit log name it.
  */
-export function getChangedChannelFields(previous: ChannelFieldSnapshot, next: ChannelFieldSnapshot): string[] {
-	const fields: [keyof ChannelFieldSnapshot, string][] = [
-		['name', 'name'],
-		['parentId', 'parent_id'],
-		['type', 'type'],
-		['position', 'position'],
-		['nsfw', 'nsfw'],
-		['topic', 'topic'],
-		['rateLimitPerUser', 'rate_limit_per_user'],
-		['bitrate', 'bitrate'],
-		['userLimit', 'user_limit']
-	];
-	return fields.filter(([property]) => previous[property] !== next[property]).map(([, field]) => field);
-}
+const ChannelFields: AuditFieldMap<ChannelFieldSnapshot> = [
+	['name', 'name'],
+	['parentId', 'parent_id'],
+	['type', 'type'],
+	['position', 'position'],
+	['nsfw', 'nsfw'],
+	['topic', 'topic'],
+	['rateLimitPerUser', 'rate_limit_per_user'],
+	['bitrate', 'bitrate'],
+	['userLimit', 'user_limit']
+];
 
 function isEmpty(overwrite: OverwriteBits): boolean {
 	return overwrite.allow === 0n && overwrite.deny === 0n;
+}
+
+/**
+ * The fields of a channel that differ between two states of it, named as the entries of the audit log name them, each
+ * with the hash of its new value.
+ */
+export function getChangedChannelValues(previous: ChannelFieldSnapshot, next: ChannelFieldSnapshot): Record<string, string> {
+	return getChangedValues(previous, next, ChannelFields);
 }

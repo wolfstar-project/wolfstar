@@ -1,4 +1,4 @@
-import { getUpdateAuditKeys } from '#lib/moderation/audit/fields';
+import { getChangedValues, getUpdateAuditKeys } from '#lib/moderation/audit/fields';
 import { sendSimpleLog } from '#lib/moderation/logs/simple';
 import { AuditLogEvent } from 'discord-api-types/v10';
 import { Colors } from '#utils/constants';
@@ -20,7 +20,7 @@ export class UserListener extends EventGatewayListener<'guildSoundboardSoundUpda
 				footer: t('events/guilds-logs:soundUpdate')
 			}),
 			// The log shows a rename and nothing else: an entry of another change (its volume) is not of this one.
-			{ changedBy: getUpdateAuditKeys(AuditLogEvent.SoundboardSoundUpdate, next.soundId, ['name']) }
+			{ changedBy: getUpdateAuditKeys(AuditLogEvent.SoundboardSoundUpdate, next.soundId, getChangedValues(previous, next, [['name', 'name']])) }
 		);
 	}
 }

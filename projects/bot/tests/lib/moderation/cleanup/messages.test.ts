@@ -31,7 +31,15 @@ describe('bulkDeleteChannelMessages', () => {
 			redis: {
 				status: 'ready',
 				set: async (key: string, value: string) => void store.set(key, value),
-				del: async (key: string) => Number(store.delete(key))
+				del: async (key: string) => Number(store.delete(key)),
+				eval: async (script: string, keyCount: number, ...args: string[]) => {
+					if (!script.includes('EXISTS')) return 0;
+					const keys = args.slice(0, keyCount);
+					const [value, conflict] = args.slice(keyCount);
+					const clash = keys.some((key) => store.has(key));
+					for (const key of keys) store.set(key, clash ? conflict : value);
+					return clash ? 1 : 0;
+				}
 			}
 		});
 	});
@@ -71,8 +79,8 @@ describe('bulkDeleteChannelMessages', () => {
 		expect(bulkDelete).toHaveBeenCalledOnce();
 		expect(remove).toHaveBeenCalledWith(channelId, '101', undefined);
 		expect(store.get(`wolfstar:logs:own-delete:${channelId}:101`)).toBe('prune:5');
-		// Only the batch of a hundred is a bulk deletion, kept under its lowest message:
-		expect(store.get(`wolfstar:logs:own-bulk:${channelId}:1`)).toBe('5|');
+		// Only the batch of a hundred is a bulk deletion, kept under its messages with the size of the batch:
+		expect(store.get(`wolfstar:logs:own-bulk:${channelId}:1`)).toBe('5|100|');
 		expect(store.has(`wolfstar:logs:own-bulk:${channelId}:101`)).toBe(false);
 	});
 
@@ -109,15 +117,15 @@ describe('bulkDeleteChannelMessages', () => {
 		vi.useRealTimers();
 	});
 
-	test('GIVEN Redis THEN who asked is kept for every batch under its lowest message, for whichever process logs it', async () => {
+	test('GIVEN Redis THEN who asked is kept for every batch under its messages, for whichever process logs it', async () => {
 		await expect(bulkDeleteChannelMessages(guildId, channelId, messages(150), { userId: '5' })).resolves.toBe(150);
-		expect(store.get(`wolfstar:logs:own-bulk:${channelId}:1`)).toBe('5|');
-		expect(store.get(`wolfstar:logs:own-bulk:${channelId}:101`)).toBe('5|');
+		expect(store.get(`wolfstar:logs:own-bulk:${channelId}:1`)).toBe('5|100|');
+		expect(store.get(`wolfstar:logs:own-bulk:${channelId}:101`)).toBe('5|50|');
 		expect(prune.set).not.toHaveBeenCalled();
 	});
 
 	test('GIVEN Redis and a feature of the bot THEN its source is kept with it', async () => {
 		await bulkDeleteChannelMessages(guildId, channelId, messages(2), { userId: botId, source: { kind: 'autopurge' } });
-		expect(store.get(`wolfstar:logs:own-bulk:${channelId}:1`)).toBe(`${botId}|autopurge`);
+		expect(store.get(`wolfstar:logs:own-bulk:${channelId}:1`)).toBe(`${botId}|2|autopurge`);
 	});
 });

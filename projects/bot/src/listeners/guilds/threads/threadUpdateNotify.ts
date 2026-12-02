@@ -1,4 +1,4 @@
-import { getChangedFields, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
+import { getChangedValues, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
 import { sendSimpleLog } from '#lib/moderation/logs/simple';
 import { AuditLogEvent } from 'discord-api-types/v10';
 import { Colors } from '#utils/constants';
@@ -45,7 +45,7 @@ export class UserListener extends EventGatewayListener<'threadUpdate'> {
 					footer: t('events/guilds-logs:threadUpdate')
 				};
 			},
-			{ changedBy: getUpdateAuditKeys(AuditLogEvent.ThreadUpdate, next.id, getChangedFields(previous, next, ThreadFields)) }
+			{ changedBy: getUpdateAuditKeys(AuditLogEvent.ThreadUpdate, next.id, getChangedValues(previous, next, ThreadFields)) }
 		);
 	}
 }

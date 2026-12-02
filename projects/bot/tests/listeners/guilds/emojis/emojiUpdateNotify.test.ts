@@ -1,3 +1,4 @@
+import { hashAuditValue } from '#lib/moderation/audit/fields';
 import { readSettings } from '#lib/database';
 import { getChangedByLine } from '#lib/moderation/audit/executors';
 import { UserListener } from '#root/listeners/guilds/emojis/emojiUpdateNotify';
@@ -54,7 +55,7 @@ describe('emojiUpdateNotify', () => {
 		expect(getChangedByLine).toHaveBeenCalledWith(
 			expect.any(Function),
 			logger,
-			[{ action: AuditLogEvent.EmojiUpdate, targetId: emojiId, fields: ['roles'] }],
+			[{ action: AuditLogEvent.EmojiUpdate, targetId: emojiId, fields: ['roles'], values: { roles: hashAuditValue(['1', '2']) } }],
 			{ since: expect.any(Number) }
 		);
 	});

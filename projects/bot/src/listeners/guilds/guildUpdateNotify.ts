@@ -1,4 +1,4 @@
-import { getChangedFields, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
+import { getChangedValues, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
 import { readSettings } from '#lib/database';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { toChannelsArray } from 'wolfstar-shared';
@@ -77,7 +77,7 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 				const changedBy = await getChangedByLine(
 					t,
 					logger,
-					getUpdateAuditKeys(AuditLogEvent.GuildUpdate, next.id, getChangedFields(previous, next, GuildFields)),
+					getUpdateAuditKeys(AuditLogEvent.GuildUpdate, next.id, getChangedValues(previous, next, GuildFields)),
 					{ since: receivedAt }
 				);
 				if (changedBy !== null) changes.push(changedBy);

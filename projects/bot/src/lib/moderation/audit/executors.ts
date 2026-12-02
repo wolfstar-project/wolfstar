@@ -68,11 +68,13 @@ export async function rememberAuditExecutor(
 	executorId: Snowflake,
 	createdAt: number,
 	entryId: Snowflake,
-	fields: readonly string[] = []
+	changes: Readonly<Record<string, string>> = {}
 ): Promise<void> {
 	const { redis } = container;
 	if (redis?.status !== 'ready' || keys.length === 0) return;
 
+	// The fields the entry changed, each with the hash of its new value (`hashAuditValue`), which hold no `:` nor `,`:
+	const fields = Object.entries(changes).map(([field, hash]) => `${field}=${hash}`);
 	const value = `${executorId}:${createdAt}:${fields.join(',')}`;
 	const cutoff = Date.now() - AuditExecutorSeconds * 1000;
 	try {
@@ -177,7 +179,7 @@ function readRecentExecutors(hashes: readonly Record<string, string>[], keys: re
 			const [executorId, createdAt, changed = ''] = value.split(':');
 			const time = Number(createdAt);
 			if (!executorId || !Number.isFinite(time) || time < oldest) continue;
-			if (wanted !== undefined && !matchesFields(changed, wanted)) continue;
+			if (wanted !== undefined && !matchesFields(changed, wanted, keys[index].values)) continue;
 			recent.push({ executorId, index, entryId, createdAt: time });
 		}
 	}
@@ -208,13 +210,26 @@ function getOldestOfEachKey(candidates: readonly RecentExecutor[], keys: readonl
 }
 
 /**
- * Whether an entry that changed the fields given (comma-separated, as kept) explains a change of the wanted ones. An
- * entry that kept no fields is taken: nothing says it is of another change.
+ * Whether an entry that changed the fields given (comma-separated, each with the hash of its new value, as kept)
+ * explains a change of the wanted ones: it changed one of them, and none to another value than the log sees. An entry
+ * that kept no fields is taken: nothing says it is of another change.
  */
-function matchesFields(changed: string, wanted: readonly string[]): boolean {
+function matchesFields(changed: string, wanted: readonly string[], values?: Readonly<Record<string, string>>): boolean {
 	if (changed === '') return true;
-	const fields = changed.split(',');
-	return wanted.some((field) => fields.includes(field));
+	const fields = new Map(
+		changed.split(',').map((pair) => {
+			const [field, hash] = pair.split('=');
+			return [field, hash] as const;
+		})
+	);
+	if (!wanted.some((field) => fields.has(field))) return false;
+
+	// A field the entry changed to another value than the one the log sees was another change of it:
+	return wanted.every((field) => {
+		const hash = fields.get(field);
+		const expected = values?.[field];
+		return hash === undefined || expected === undefined || hash === expected;
+	});
 }
 
 /**

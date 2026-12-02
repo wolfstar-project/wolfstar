@@ -30,16 +30,37 @@ describe('own message deletions', () => {
 			stored.set(name, { value, seconds });
 			return 'OK';
 		}),
-		eval: vi.fn(async (_script: string, _keys: number, name: string, expected: string) =>
-			stored.get(name)?.value === expected ? Number(stored.delete(name)) : 0
-		),
+		eval: vi.fn(async (script: string, keyCount: number, ...args: string[]) => {
+			// The script that marks a bulk deletion: every key, the mark, the conflict and the seconds.
+			if (script.includes('EXISTS')) {
+				const keys = args.slice(0, keyCount);
+				const [value, conflict, seconds] = args.slice(keyCount);
+				const clash = keys.some((key) => stored.has(key));
+				for (const key of keys) stored.set(key, { value: clash ? conflict : value, seconds: Number(seconds) });
+				return clash ? 1 : 0;
+			}
+
+			// The script that takes the marks of a bulk deletion: all of them, or none when a message has no mark.
+			if (script.includes('-- take')) {
+				const keys = args.slice(0, keyCount);
+				if (!keys.every((key) => stored.has(key))) return [];
+				const values = keys.map((key) => stored.get(key)!.value);
+				for (const key of keys) stored.delete(key);
+				return values;
+			}
+
+			// The scripts that forget marks: every key that still holds the value given.
+			const keys = args.slice(0, keyCount);
+			const expected = args[keyCount];
+			return keys.filter((name) => stored.get(name)?.value === expected && stored.delete(name)).length;
+		}),
 		get: vi.fn(async (name: string) => stored.get(name)?.value ?? null),
 		getdel: vi.fn(async (name: string) => {
 			const entry = stored.get(name);
 			stored.delete(name);
 			return entry?.value ?? null;
 		}),
-		del: vi.fn(async (name: string) => Number(stored.delete(name)))
+		del: vi.fn(async (...names: string[]) => names.filter((name) => stored.delete(name)).length)
 	};
 	const remove = vi.fn();
 
@@ -155,15 +176,51 @@ describe('own message deletions', () => {
 		await expect(takeOwnMessageDelete(channelId, messageId, { timeout: 50, interval: 10 })).resolves.toBeNull();
 	});
 
-	test('GIVEN a bulk deletion THEN who asked is kept under its lowest message and read back once', async () => {
-		await expect(markOwnBulkDelete(channelId, ['9', '3', '5'], { userId: '5' })).resolves.toEqual({ status: 'marked', value: '5|' });
+	test('GIVEN a bulk deletion THEN who asked is kept under each of its messages and read back once', async () => {
+		await expect(markOwnBulkDelete(channelId, ['9', '3', '5'], { userId: '5' })).resolves.toEqual({ status: 'marked', value: '5|3|' });
 		await expect(takeOwnBulkDelete(channelId, ['5', '3', '9'])).resolves.toEqual({ userId: '5' });
 		await expect(takeOwnBulkDelete(channelId, ['5', '3', '9'])).resolves.toBeNull();
 	});
 
-	test('GIVEN two bulk deletions whose batches start at the same message THEN neither is named', async () => {
+	test('GIVEN a source THEN it is read back with who asked', async () => {
+		await markOwnBulkDelete(channelId, ['3', '4', '5'], { userId: '5', source: { kind: 'autopurge' } });
+		await expect(takeOwnBulkDelete(channelId, ['4', '5', '3'])).resolves.toEqual({ userId: '5', source: { kind: 'autopurge' } });
+	});
+
+	test('GIVEN an event that lists only some messages of a bulk deletion THEN nobody is named, whoever made it', async () => {
+		// Another bot deleting two messages of the batch, or the batch of the bot with two of them already gone:
+		await markOwnBulkDelete(channelId, ['1', '2', '3', '4'], { userId: '5' });
+		await expect(takeOwnBulkDelete(channelId, ['2', '3'])).resolves.toBe('conflict');
+		await expect(takeOwnBulkDelete(channelId, ['1', '4'])).resolves.toBe('conflict');
+	});
+
+	test('GIVEN two bulk deletions of the same messages marked at the same moment THEN neither is named', async () => {
+		const marks = await Promise.all([
+			markOwnBulkDelete(channelId, ['3', '4'], { userId: '5' }),
+			markOwnBulkDelete(channelId, ['3', '4'], { userId: '6' })
+		]);
+		expect(marks.map((mark) => mark.status).sort()).toEqual(['conflict', 'marked']);
+		await expect(takeOwnBulkDelete(channelId, ['3', '4'])).resolves.toBe('conflict');
+	});
+
+	test('GIVEN an event that lists a message the bulk deletion did not mark THEN another deletion made it, and the marks stay', async () => {
+		await markOwnBulkDelete(channelId, ['1', '2', '3'], { userId: '5' });
+		await expect(takeOwnBulkDelete(channelId, ['2', '3', '4'])).resolves.toBeNull();
+		await expect(takeOwnBulkDelete(channelId, ['1', '2', '3'])).resolves.toEqual({ userId: '5' });
+	});
+
+	test('GIVEN two bulk deletions that share a message THEN neither is named', async () => {
 		await markOwnBulkDelete(channelId, ['3', '4'], { userId: '5' });
 		await expect(markOwnBulkDelete(channelId, ['3', '6'], { userId: '6' })).resolves.toEqual({ status: 'conflict' });
+		await expect(takeOwnBulkDelete(channelId, ['3', '4'])).resolves.toBe('conflict');
+	});
+
+	test('GIVEN a failed bulk deletion whose marks another one turned into a conflict meanwhile THEN the conflict stays', async () => {
+		const mark = await markOwnBulkDelete(channelId, ['3', '4'], { userId: '5' });
+		// The other bulk deletion turns the marks into a conflict before the failed one forgets its own, which it does in
+		// one step, so no write can come between its check and its deletion:
+		await markOwnBulkDelete(channelId, ['3', '4'], { userId: '6' });
+		await forgetOwnBulkDelete(channelId, ['3', '4'], mark.status === 'marked' ? mark.value : '');
 		await expect(takeOwnBulkDelete(channelId, ['3', '4'])).resolves.toBe('conflict');
 	});
 

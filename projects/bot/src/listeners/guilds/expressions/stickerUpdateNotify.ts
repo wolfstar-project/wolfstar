@@ -1,4 +1,4 @@
-import { getChangedFields, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
+import { getChangedValues, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
 import { sendSimpleLog } from '#lib/moderation/logs/simple';
 import { AuditLogEvent } from 'discord-api-types/v10';
 import { Colors } from '#utils/constants';
@@ -30,7 +30,7 @@ export class UserListener extends EventGatewayListener<'stickerUpdate'> {
 
 				return { color: Colors.Yellow, author: `${next.name} (${next.id})`, lines, footer: t('events/guilds-logs:stickerUpdate') };
 			},
-			{ changedBy: getUpdateAuditKeys(AuditLogEvent.StickerUpdate, next.id, getChangedFields(previous, next, StickerFields)) }
+			{ changedBy: getUpdateAuditKeys(AuditLogEvent.StickerUpdate, next.id, getChangedValues(previous, next, StickerFields)) }
 		);
 	}
 }
