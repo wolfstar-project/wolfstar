@@ -36,6 +36,8 @@ function getOverwriteBits(channel: GuildBasedChannel): Map<string, OverwriteBits
 @RegisterAsDispatchListener('channelUpdate')
 export class UserListener extends EventGatewayListener<'channelUpdate'> {
 	public async run(old: AnyChannel | null, updated: AnyChannel) {
+		// When the event came: the entry of the audit log that explains it is not much older.
+		const receivedAt = Date.now();
 		// The channel was not cached, there is nothing to compare it with:
 		if (old === null) return;
 		if (!isGuildBasedChannel(updated)) return;
@@ -63,7 +65,7 @@ export class UserListener extends EventGatewayListener<'channelUpdate'> {
 					previousOverwrites: getOverwriteBits(previous),
 					nextOverwrites: getOverwriteBits(next)
 				});
-				const changedBy = await getChangedByLine(t, logger, keys);
+				const changedBy = await getChangedByLine(t, logger, keys, { since: receivedAt });
 				if (changedBy !== null) changes.push(changedBy);
 
 				return new EmbedBuilder()

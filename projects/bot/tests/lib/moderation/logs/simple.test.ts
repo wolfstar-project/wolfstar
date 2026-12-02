@@ -43,7 +43,7 @@ describe('sendSimpleLog', () => {
 		await sendSimpleLog(guildId, 'logsExpressions', () => ({ color: 0, author: 'a', lines: ['first'], footer: 'f' }), { changedBy: keys });
 		const embed = (await built())!.toJSON();
 		expect(embed.description).toBe('first\n**Changed by**: <@7>');
-		expect(getChangedByLine).toHaveBeenCalledWith(expect.any(Function), logger, keys);
+		expect(getChangedByLine).toHaveBeenCalledWith(expect.any(Function), logger, keys, { since: expect.any(Number) });
 	});
 
 	test('GIVEN keys and no executor THEN the lines stay as they are', async () => {

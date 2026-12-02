@@ -48,6 +48,8 @@ export async function sendSimpleLog(
 	build: (t: Translator) => Awaitable<SimpleLogMessage | null>,
 	options: SendSimpleLogOptions = {}
 ) {
+	// A simple log is sent as its event comes: the entry that explains the event is not much older than now.
+	const receivedAt = Date.now();
 	const settings = await readSettings(guildId);
 	const channelId = settings[key];
 	if (channelId === null) return;
@@ -63,7 +65,7 @@ export async function sendSimpleLog(
 
 			const lines = message.lines.filter((line): line is string => line !== null);
 			if (options.changedBy) {
-				const changedBy = await getChangedByLine(t, logger, options.changedBy);
+				const changedBy = await getChangedByLine(t, logger, options.changedBy, { since: receivedAt });
 				if (changedBy !== null) lines.push(changedBy);
 			}
 

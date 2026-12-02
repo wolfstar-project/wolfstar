@@ -13,6 +13,8 @@ import type { Role } from '@wolfstar/plugin-gateway';
 @RegisterAsDispatchListener('guildRoleCreate')
 export class UserListener extends EventGatewayListener<'guildRoleCreate'> {
 	public async run(next: Role) {
+		// When the event came: the entry of the audit log that explains it is not much older.
+		const receivedAt = Date.now();
 		const settings = await readSettings(next);
 		const logger = await getLogger(next);
 		await logger.send({
@@ -23,7 +25,7 @@ export class UserListener extends EventGatewayListener<'guildRoleCreate'> {
 				const changes: string[] = [...this.getRoleInformation(t, next)];
 
 				// Who did it, when the audit log says so:
-				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.RoleCreate, targetId: next.id }]);
+				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.RoleCreate, targetId: next.id }], { since: receivedAt });
 				if (changedBy !== null) changes.push(changedBy);
 				return new EmbedBuilder()
 					.setColor(Colors.Green)

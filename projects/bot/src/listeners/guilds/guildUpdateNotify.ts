@@ -58,6 +58,8 @@ type Features = readonly `${GuildFeature}`[];
 @RegisterAsDispatchListener('guildUpdate')
 export class UserListener extends EventGatewayListener<'guildUpdate'> {
 	public async run(previous: Guild | null, next: Guild) {
+		// When the event came: the entry of the audit log that explains it is not much older.
+		const receivedAt = Date.now();
 		// The guild was not cached, there is nothing to compare it with:
 		if (previous === null) return;
 
@@ -75,7 +77,8 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 				const changedBy = await getChangedByLine(
 					t,
 					logger,
-					getUpdateAuditKeys(AuditLogEvent.GuildUpdate, next.id, getChangedFields(previous, next, GuildFields))
+					getUpdateAuditKeys(AuditLogEvent.GuildUpdate, next.id, getChangedFields(previous, next, GuildFields)),
+					{ since: receivedAt }
 				);
 				if (changedBy !== null) changes.push(changedBy);
 

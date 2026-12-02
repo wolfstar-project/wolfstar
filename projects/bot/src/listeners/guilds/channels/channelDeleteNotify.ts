@@ -13,6 +13,8 @@ import type { AnyChannel, NonThreadGuildBasedChannel } from '@wolfstar/plugin-ga
 @RegisterAsDispatchListener('channelDelete')
 export class UserListener extends EventGatewayListener<'channelDelete'> {
 	public async run(deleted: AnyChannel) {
+		// When the event came: the entry of the audit log that explains it is not much older.
+		const receivedAt = Date.now();
 		// The event is also emitted for the channels that are not of a guild, the threads have their own event:
 		if (!isGuildBasedChannel(deleted) || isThreadChannel(deleted)) return;
 
@@ -27,7 +29,9 @@ export class UserListener extends EventGatewayListener<'channelDelete'> {
 				const changes = [...this.getChannelInformation(t, channel)];
 
 				// Who did it, when the audit log says so:
-				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.ChannelDelete, targetId: channel.id }]);
+				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.ChannelDelete, targetId: channel.id }], {
+					since: receivedAt
+				});
 				if (changedBy !== null) changes.push(changedBy);
 
 				return (

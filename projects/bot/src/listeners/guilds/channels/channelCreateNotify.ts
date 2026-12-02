@@ -23,6 +23,8 @@ import { AuditLogEvent, ChannelType, OverwriteType } from 'discord-api-types/v10
 @RegisterAsDispatchListener('channelCreate')
 export class UserListener extends EventGatewayListener<'channelCreate'> {
 	public async run(created: AnyChannel) {
+		// When the event came: the entry of the audit log that explains it is not much older.
+		const receivedAt = Date.now();
 		// The event is also emitted for the channels that are not of a guild, the threads have their own event:
 		if (!isGuildBasedChannel(created) || isThreadChannel(created)) return;
 
@@ -37,7 +39,9 @@ export class UserListener extends EventGatewayListener<'channelCreate'> {
 				const changes: string[] = [...this.getChannelInformation(t, channel)];
 
 				// Who did it, when the audit log says so:
-				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.ChannelCreate, targetId: channel.id }]);
+				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.ChannelCreate, targetId: channel.id }], {
+					since: receivedAt
+				});
 				if (changedBy !== null) changes.push(changedBy);
 				return new EmbedBuilder()
 					.setColor(Colors.Green)

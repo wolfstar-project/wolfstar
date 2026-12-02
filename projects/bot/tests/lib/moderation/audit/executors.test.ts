@@ -111,6 +111,13 @@ describe('audit executors', () => {
 		await expect(waitForAuditExecutor(logger(), [update], { timeout: 0 })).resolves.toBeNull();
 	});
 
+	test('GIVEN an entry made when the event came and a log that started waiting 3 seconds later THEN it is taken', async () => {
+		const receivedAt = Date.now();
+		await rememberAuditExecutor(guildId, [update], '7', receivedAt, 'entry');
+		vi.setSystemTime(receivedAt + 3000);
+		await expect(waitForAuditExecutor(logger(), [update], { timeout: 0, since: receivedAt })).resolves.toBe('7');
+	});
+
 	test('GIVEN an old entry and a recent one of the same person THEN the recent one is taken', async () => {
 		await rememberAuditExecutor(guildId, [update], '7', Date.now() - 10_000, 'old');
 		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'recent');

@@ -49,7 +49,9 @@ describe('channelDeleteNotify', () => {
 		const options = await run();
 		const embed = (await options.makeMessage()).toJSON();
 		expect(embed.description).toBe('**Changed by**: <@7>');
-		expect(getChangedByLine).toHaveBeenCalledWith(expect.any(Function), logger, [{ action: AuditLogEvent.ChannelDelete, targetId: channelId }]);
+		expect(getChangedByLine).toHaveBeenCalledWith(expect.any(Function), logger, [{ action: AuditLogEvent.ChannelDelete, targetId: channelId }], {
+			since: expect.any(Number)
+		});
 	});
 
 	test('GIVEN no executor THEN the log is sent without the line', async () => {

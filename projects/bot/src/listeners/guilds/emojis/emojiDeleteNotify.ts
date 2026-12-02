@@ -12,6 +12,8 @@ import type { GuildEmoji } from '@wolfstar/plugin-gateway';
 @RegisterAsDispatchListener('emojiDelete')
 export class UserListener extends EventGatewayListener<'emojiDelete'> {
 	public async run(next: GuildEmoji) {
+		// When the event came: the entry of the audit log that explains it is not much older.
+		const receivedAt = Date.now();
 		const settings = await readSettings(next);
 		const logger = await getLogger(next);
 		await logger.send({
@@ -20,7 +22,9 @@ export class UserListener extends EventGatewayListener<'emojiDelete'> {
 			makeMessage: async () => {
 				const t = createTranslator(await fetchT(logger.guild));
 				// Who did it, when the audit log says so:
-				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.EmojiDelete, targetId: next.id }]);
+				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.EmojiDelete, targetId: next.id }], {
+					since: receivedAt
+				});
 
 				return new EmbedBuilder()
 					.setColor(Colors.Red)

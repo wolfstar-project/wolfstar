@@ -51,8 +51,11 @@ describe('emojiUpdateNotify', () => {
 		await listener.run(emoji(['1']) as never, emoji(['1', '2']) as never);
 		const options = send.mock.calls[0][0] as { makeMessage: () => Promise<EmbedBuilder> };
 		await options.makeMessage();
-		expect(getChangedByLine).toHaveBeenCalledWith(expect.any(Function), logger, [
-			{ action: AuditLogEvent.EmojiUpdate, targetId: emojiId, fields: ['roles'] }
-		]);
+		expect(getChangedByLine).toHaveBeenCalledWith(
+			expect.any(Function),
+			logger,
+			[{ action: AuditLogEvent.EmojiUpdate, targetId: emojiId, fields: ['roles'] }],
+			{ since: expect.any(Number) }
+		);
 	});
 });

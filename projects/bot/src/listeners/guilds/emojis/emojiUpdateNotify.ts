@@ -23,6 +23,8 @@ const EmojiFields: AuditFieldMap<GuildEmoji> = [
 @RegisterAsDispatchListener('emojiUpdate')
 export class UserListener extends EventGatewayListener<'emojiUpdate'> {
 	public async run(previous: GuildEmoji, next: GuildEmoji) {
+		// When the event came: the entry of the audit log that explains it is not much older.
+		const receivedAt = Date.now();
 		const settings = await readSettings(next);
 		const logger = await getLogger(next);
 		await logger.send({
@@ -37,7 +39,8 @@ export class UserListener extends EventGatewayListener<'emojiUpdate'> {
 				const changedBy = await getChangedByLine(
 					t,
 					logger,
-					getUpdateAuditKeys(AuditLogEvent.EmojiUpdate, next.id, getChangedFields(previous, next, EmojiFields))
+					getUpdateAuditKeys(AuditLogEvent.EmojiUpdate, next.id, getChangedFields(previous, next, EmojiFields)),
+					{ since: receivedAt }
 				);
 				if (changedBy !== null) changes.push(changedBy);
 

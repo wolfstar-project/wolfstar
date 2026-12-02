@@ -12,6 +12,8 @@ import type { Role } from '@wolfstar/plugin-gateway';
 @RegisterAsDispatchListener('guildRoleDelete')
 export class UserListener extends EventGatewayListener<'guildRoleDelete'> {
 	public async run(role: Role | null) {
+		// When the event came: the entry of the audit log that explains it is not much older.
+		const receivedAt = Date.now();
 		// The role was not cached, its name is unknown:
 		if (role === null) return;
 
@@ -23,7 +25,7 @@ export class UserListener extends EventGatewayListener<'guildRoleDelete'> {
 			makeMessage: async () => {
 				const t = createTranslator(await fetchT(logger.guild));
 				// Who did it, when the audit log says so:
-				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.RoleDelete, targetId: role.id }]);
+				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.RoleDelete, targetId: role.id }], { since: receivedAt });
 
 				return new EmbedBuilder()
 					.setColor(Colors.Red)

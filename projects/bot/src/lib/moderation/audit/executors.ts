@@ -44,6 +44,11 @@ export interface WaitForAuditExecutorOptions {
 	 * the event of B comes before the entry of B) is older than that, and is not taken for this one.
 	 */
 	maxAge?: number;
+	/**
+	 * When the event the log is about came, which `maxAge` counts from; when the wait starts by default. A log that
+	 * read its settings and its channel for a while still takes the entry made with its event.
+	 */
+	since?: number;
 }
 
 function getKey(guildId: Snowflake, key: AuditKey) {
@@ -97,9 +102,9 @@ export async function waitForAuditExecutor(
 	if (redis?.status !== 'ready' || keys.length === 0) return null;
 	if (!(await logger.canViewAuditLogs())) return null;
 
-	const { timeout = seconds(3), interval = 250, maxAge = seconds(2) } = options;
+	const { timeout = seconds(3), interval = 250, maxAge = seconds(2), since = Date.now() } = options;
 	const names = keys.map((key) => getKey(logger.guild.id, key));
-	const oldest = Date.now() - maxAge;
+	const oldest = since - maxAge;
 	const deadline = Date.now() + timeout;
 	while (true) {
 		let hashes: Record<string, string>[];
@@ -201,7 +206,12 @@ function matchesFields(changed: string, wanted: readonly string[]): boolean {
  *
  * @returns The line, or `null` when who did it is not known.
  */
-export async function getChangedByLine(t: Translator, logger: AuditExecutorLogger, keys: readonly AuditKey[]): Promise<string | null> {
-	const executorId = await waitForAuditExecutor(logger, keys);
+export async function getChangedByLine(
+	t: Translator,
+	logger: AuditExecutorLogger,
+	keys: readonly AuditKey[],
+	options: WaitForAuditExecutorOptions = {}
+): Promise<string | null> {
+	const executorId = await waitForAuditExecutor(logger, keys, options);
 	return executorId === null ? null : t('events/guilds-logs:changedBy', { moderator: userMention(executorId) });
 }
