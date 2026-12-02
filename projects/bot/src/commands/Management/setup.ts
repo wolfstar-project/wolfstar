@@ -3,7 +3,7 @@ import { RequiresServerSettingsManagement } from '#lib/structures/commands/permi
 import { createTranslator, type GuildChatInputInteraction } from '#lib/structures/commands/utils';
 import { Command, RegisterCommand } from '@wolfstar/http-framework';
 import { applyLocalizedBuilder, getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
-import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
+import { ApplicationIntegrationType, InteractionContextType, MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
 
 /**
  * `/setup`, the standalone command for the first setup of a server.
@@ -13,12 +13,13 @@ import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from
  * a server, and this runs it again for a server that skipped it or wants to start over.
  *
  * @remarks The clicks are handled by the `guildSetup` interaction handler, and only the administrator who ran the
- * command can use it. It requires who manages the settings, as `/settings server` does.
+ * command can use it. It requires who manages the settings, as `/settings server` does; Discord offers it to members with {@link PermissionFlagsBits.ManageGuild} by default, as it does the other management commands, and the server can change that in its integrations.
  */
 @RegisterCommand((builder) =>
 	applyLocalizedBuilder(builder, 'commands/setup:setup')
 		.setContexts(InteractionContextType.Guild)
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall)
+		.setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
 )
 export class UserCommand extends Command {
 	@RequiresServerSettingsManagement()
