@@ -1,4 +1,10 @@
-import { applySetup, findSetupChannelProblem, type SetupAccessProblem, type SetupChannelProblem } from '#lib/guild-setup/apply';
+import {
+	applySetup,
+	findSetupChannelProblem,
+	type SetupAccessProblem,
+	type SetupChannelProblem,
+	type SetupMissingRoles
+} from '#lib/guild-setup/apply';
 import {
 	clampSetupStep,
 	deleteSetupDraft,
@@ -170,7 +176,9 @@ export class UserInteractionHandler extends InteractionHandler {
 			// nobody locks themselves out:
 			const access = await applySetup(manager, draft);
 			if (access !== null) {
-				const back = { ...draft, step: SetupSteps.indexOf('roles') + 1 };
+				// A role that is gone leaves the choices, so the step does not offer it again:
+				const gone = typeof access === 'object' ? new Set(access.missingRoles) : null;
+				const back = { ...(gone === null ? draft : withoutRoles(draft, gone)), step: SetupSteps.indexOf('roles') + 1 };
 				await saveSetupDraft(guildId, ownerId, back);
 				return { kind: 'problem', draft: back, notice: describeAccessProblem(t, access) } as const;
 			}
@@ -241,6 +249,16 @@ function describeChannelProblem(t: Translator, { channelId, problem }: SetupChan
 	});
 }
 
-function describeAccessProblem(t: Translator, problem: SetupAccessProblem): string {
+function describeAccessProblem(t: Translator, problem: SetupAccessProblem | SetupMissingRoles): string {
+	if (typeof problem === 'object') return t(`${Root}:rolesGone`);
 	return t(problem === 'lockout' ? `${Root}:accessLockout` : `${Root}:accessNotAdministrator`);
+}
+
+function withoutRoles(draft: SetupDraft, gone: ReadonlySet<Snowflake>): SetupDraft {
+	return {
+		...draft,
+		admin: draft.admin.filter((roleId) => !gone.has(roleId)),
+		moderator: draft.moderator.filter((roleId) => !gone.has(roleId)),
+		muted: draft.muted !== null && gone.has(draft.muted) ? null : draft.muted
+	};
 }

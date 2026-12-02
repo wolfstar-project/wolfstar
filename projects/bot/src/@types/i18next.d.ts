@@ -2172,6 +2172,7 @@ declare module "i18next" {
         channelNotText: "{{channel}} is not a text or announcement channel of this server. Nothing was saved.";
         channelMissingPermissions: "I cannot post in {{channel}}. I am missing: {{missing}}. Nothing was saved.";
         accessNotAdministrator: "Only the owner or an administrator can change who the administrators are. Pick no administrator roles to leave them as they are. Nothing was saved.";
+        rolesGone: "A role you picked was deleted, so I took it out of your choices. Check the roles and finish again. Nothing was saved.";
         accessLockout: "Those administrator roles would leave you without access to the settings. Pick roles you hold. Nothing was saved.";
         done: "**WolfStar is set up on {{name}}.** Your choices are saved. Everything stays editable with `/settings server` and on the dashboard.";
         cancelled: "Setup skipped. Your choices are kept for an hour; run `/setup` to pick it up again.";

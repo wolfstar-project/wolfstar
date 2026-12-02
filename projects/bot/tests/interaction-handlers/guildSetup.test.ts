@@ -232,6 +232,18 @@ describe('guildSetup interaction handler', () => {
 		expect(messageText(again.answers[1]![1])).toContain('commands/setup:accessLockout');
 	});
 
+	test('GIVEN a role deleted since it was picked THEN it leaves the choices and the roles step says so', async () => {
+		await start();
+		const draft = (await loadSetupDraft(guildId, ownerId))!;
+		await saveSetupDraft(guildId, ownerId, { ...draft, admin: ['1', '2'], moderator: ['3'], muted: '4' });
+		vi.mocked(applySetup).mockResolvedValue({ missingRoles: ['2', '3', '4'] });
+		const finish = click('finish', draft.id);
+		await create().run(finish.interaction, finish.content);
+
+		expect(messageText(finish.answers[1]![1])).toContain('commands/setup:rolesGone');
+		expect(await loadSetupDraft(guildId, ownerId)).toMatchObject({ step: 3, admin: ['1'], moderator: [], muted: null });
+	});
+
 	test('GIVEN Skip for now THEN nothing is written and the choices are kept', async () => {
 		await saveSetupDraft(guildId, ownerId, { ...(await (async () => (await start(), (await loadSetupDraft(guildId, ownerId))!))()), step: 3 });
 		const cancel = click('cancel');

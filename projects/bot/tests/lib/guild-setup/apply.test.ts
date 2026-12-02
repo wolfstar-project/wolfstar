@@ -31,6 +31,8 @@ const OtherChannel = '268792781713965060';
 const Owner = '268792781713965061';
 const StaffRole = '268792781713965062';
 const OtherRole = '268792781713965063';
+const ModerationRole = '268792781713965064';
+const MutedRole = '268792781713965065';
 
 function settings(overrides: Partial<ReadonlyGuildData> = {}): ReadonlyGuildData {
 	return { ...getDefaultGuildSettings(), id: Guild, ...overrides } as ReadonlyGuildData;
@@ -87,12 +89,19 @@ describe('checking and writing what the setup chose', () => {
 	});
 });
 
+// The roles the server has, as the gateway client lists them:
+let existing: string[] = [];
+const gateway = (fetch: () => Promise<{ ownerId: string }> = async () => ({ ownerId: Owner })) => ({
+	guilds: { fetch },
+	roles: { fetchAll: vi.fn(async () => existing.map((id) => ({ id }))) }
+});
+
 describe('writing what the setup chose', () => {
 	let previous: unknown;
 
 	beforeAll(() => {
 		previous = (container as any).gatewayClient;
-		Object.assign(container, { gatewayClient: { guilds: { fetch: async () => ({ ownerId: Owner }) } } });
+		Object.assign(container, { gatewayClient: gateway() });
 	});
 
 	afterAll(() => {
@@ -105,6 +114,8 @@ describe('writing what the setup chose', () => {
 		current.changes = undefined;
 		current.audited = undefined;
 		current.disposed = 0;
+		Object.assign(container, { gatewayClient: gateway() });
+		existing = [StaffRole, OtherRole, ModerationRole, MutedRole];
 	});
 
 	const manager = (overrides: Record<string, unknown> = {}) => ({
@@ -126,7 +137,7 @@ describe('writing what the setup chose', () => {
 
 	test('GIVEN a draft that leaves the administrator roles alone THEN no access check is made', async () => {
 		const fetch = vi.fn(async () => ({ ownerId: Owner }));
-		Object.assign(container, { gatewayClient: { guilds: { fetch } } });
+		Object.assign(container, { gatewayClient: gateway(fetch) });
 		expect(await applySetup(manager({ manageGuild: false }), choosing([]))).toBeNull();
 		expect(fetch).not.toHaveBeenCalled();
 	});
@@ -153,6 +164,22 @@ describe('writing what the setup chose', () => {
 		expect(current.changes).toBeUndefined();
 		expect(current.audited).toBeUndefined();
 		expect(current.disposed).toBe(1);
+	});
+
+	test('GIVEN a role that was deleted since it was picked THEN it is reported, and nothing is written', async () => {
+		existing = [OtherRole];
+		const value = { ...choosing([StaffRole, OtherRole]), moderator: [ModerationRole], muted: MutedRole };
+		expect(await applySetup(manager(), value)).toEqual({ missingRoles: [StaffRole, ModerationRole, MutedRole] });
+		expect(current.changes).toBeUndefined();
+		expect(current.audited).toBeUndefined();
+		expect(current.disposed).toBe(1);
+	});
+
+	test('GIVEN a draft that picked no roles THEN the roles of the server are not read', async () => {
+		const fetchAll = vi.fn(async () => []);
+		Object.assign(container, { gatewayClient: { ...gateway(), roles: { fetchAll } } });
+		expect(await applySetup(manager(), draft({ moderationChannel: ModerationLog }))).toBeNull();
+		expect(fetchAll).not.toHaveBeenCalled();
 	});
 
 	test('GIVEN an owner who demoted the administrator since the draft was made THEN the check reads the settings at write time', async () => {

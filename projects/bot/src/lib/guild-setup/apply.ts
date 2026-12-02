@@ -5,7 +5,7 @@ import { getOnboardingChannelProblem, type OnboardingChannelProblem } from '#lib
 import { readRuledRolePositions, type ServerSettingsManager } from '#lib/structures/commands/permissions';
 import { container } from '@wolfstar/http-framework';
 import type { Snowflake } from 'discord-api-types/v10';
-import type { ReadonlyGuildData } from 'wolfstar-database';
+import type { GuildData, ReadonlyGuildData } from 'wolfstar-database';
 
 /**
  * A channel of the draft that the bot cannot post in.
@@ -44,6 +44,29 @@ export async function findSetupChannelProblem(guildId: Snowflake, draft: SetupDr
 export type SetupAccessProblem = NonNullable<ReturnType<typeof checkDashboardWrite>>;
 
 /**
+ * Roles the draft chose that the server does not have any more, deleted since they were picked.
+ */
+export interface SetupMissingRoles {
+	readonly missingRoles: readonly Snowflake[];
+}
+
+/**
+ * Finds the roles the draft will write that the server no longer has: the deletion of a role is forgotten by the settings
+ * when it happens, so a role deleted after it was picked would otherwise be written as a staff role nobody holds.
+ */
+async function findMissingRoles(guildId: Snowflake, changes: Partial<GuildData>): Promise<Snowflake[]> {
+	const chosen = new Set<Snowflake>([
+		...(changes.rolesAdmin ?? []),
+		...(changes.rolesModerator ?? []),
+		...(changes.rolesMuted ? [changes.rolesMuted] : [])
+	]);
+	if (chosen.size === 0) return [];
+
+	const roles = new Set((await container.gatewayClient.roles.fetchAll(guildId)).map((role) => role.id));
+	return [...chosen].filter((roleId) => !roles.has(roleId));
+}
+
+/**
  * Checks the administrator roles the draft will write with the rule of the dashboard: only the owner or an administrator
  * changes who the administrators are, and nobody locks themselves out. A member that a dashboard rule lets manage the
  * settings is no administrator by that.
@@ -76,12 +99,16 @@ async function findAccessProblem(
  * as they are when it writes: an owner who demoted the administrator since cannot be undone by a draft that was checked
  * before.
  *
- * @returns Why the administrator roles were refused, `null` when everything was written. Nothing is written for a refusal.
+ * @returns Which roles of the draft are gone, or why the administrator roles were refused, `null` when everything was written.
+ * Nothing is written for a refusal.
  */
-export async function applySetup(manager: ServerSettingsManager, draft: SetupDraft): Promise<SetupAccessProblem | null> {
+export async function applySetup(manager: ServerSettingsManager, draft: SetupDraft): Promise<SetupAccessProblem | SetupMissingRoles | null> {
 	using trx = await writeSettingsTransaction(manager.guildId);
 
 	const changes = getSetupChanges(draft);
+	const missingRoles = await findMissingRoles(manager.guildId, changes);
+	if (missingRoles.length > 0) return { missingRoles };
+
 	if (changes.rolesAdmin !== undefined) {
 		const problem = await findAccessProblem(manager, trx.settings, changes.rolesAdmin);
 		// A refusal never reaches the write, so it leaves no entry in the settings activity and tells the bot nothing changed:
