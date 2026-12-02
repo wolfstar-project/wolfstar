@@ -51,8 +51,8 @@ describe('the log of a bulk deletion', () => {
 
 	test('GIVEN a bulk deletion the bot kept in Redis THEN the log says who asked, without the context of the process', async () => {
 		const store = new Map([
-			[`wolfstar:logs:own-bulk:${channelId}:1`, '5|autopurge'],
-			[`wolfstar:logs:own-bulk:${channelId}:2`, '5|autopurge']
+			[`wolfstar:logs:own-bulk:${channelId}:1`, '5|2|autopurge'],
+			[`wolfstar:logs:own-bulk:${channelId}:2`, '5|2|autopurge']
 		]);
 		(container as any).redis = {
 			status: 'ready',

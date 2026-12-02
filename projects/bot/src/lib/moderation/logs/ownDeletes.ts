@@ -242,8 +242,8 @@ export interface OwnBulkDeleter {
 }
 
 /**
- * The key of a message of a bulk deletion. Who asked is kept under each message of the batch, so the event of the
- * deletion finds it from any message it lists, even when the oldest of the batch was already gone and is not listed.
+ * The key of a message of a bulk deletion. Who asked is kept under each message of the batch, with the size of the
+ * batch, so the event of the deletion finds it from the messages it lists and tells whether it lists all of them.
  */
 function getBulkKey(channelId: Snowflake, messageId: Snowflake) {
 	return `wolfstar:logs:own-bulk:${channelId}:${messageId}`;
@@ -306,7 +306,7 @@ export async function markOwnBulkDelete(channelId: Snowflake, messageIds: readon
 	if (redis?.status !== 'ready' || messageIds.length === 0) return { status: 'unavailable' };
 
 	const keys = messageIds.map((id) => getBulkKey(channelId, id));
-	const value = `${deleter.userId}|${deleter.source ? encodeOwnDeleteSource(deleter.source) : ''}`;
+	const value = `${deleter.userId}|${messageIds.length}|${deleter.source ? encodeOwnDeleteSource(deleter.source) : ''}`;
 	try {
 		// Checked and written in one step, so two bulk deletions marked at the same moment cannot both find no mark:
 		const conflict = (await redis.eval(MarkBulkScript, keys.length, ...keys, value, BulkConflict, OwnDeleteSeconds)) === 1;
@@ -319,8 +319,9 @@ export async function markOwnBulkDelete(channelId: Snowflake, messageIds: readon
 
 /**
  * Who asked for a bulk deletion of the bot, from the marks of the messages its event lists, see
- * {@linkcode markOwnBulkDelete}; `conflict` when two could be this one, and `null` when a message the event lists has no
- * mark, the deletion then being of somebody else. It answers once: the marks are taken.
+ * {@linkcode markOwnBulkDelete}; `conflict` when two could be this one, or when the event lists only some messages of
+ * the batch, and `null` when a message the event lists has no mark, the deletion then being of somebody else. It answers
+ * once: the marks are taken.
  */
 export async function takeOwnBulkDelete(
 	channelId: Snowflake,
@@ -339,8 +340,13 @@ export async function takeOwnBulkDelete(
 		const marks = new Set(values);
 		if (marks.size > 1 || marks.has(BulkConflict)) return BulkConflict;
 
-		const [userId, source = ''] = [...marks][0].split('|');
+		const [userId, size, ...rest] = [...marks][0].split('|');
 		if (!userId) return null;
+		// Some messages of the batch only: the batch of the bot with some of them already gone, or another bot deleting
+		// some of them while the request of the bot was on its way. Nothing tells the two apart, so nobody is named:
+		if (Number(size) !== messageIds.length) return BulkConflict;
+
+		const source = rest.join('|');
 		const decoded = source === '' ? null : decodeOwnDeleteSource(source);
 		return decoded === null ? { userId } : { userId, source: decoded };
 	} catch (error) {

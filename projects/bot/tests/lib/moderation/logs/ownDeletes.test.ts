@@ -177,14 +177,21 @@ describe('own message deletions', () => {
 	});
 
 	test('GIVEN a bulk deletion THEN who asked is kept under each of its messages and read back once', async () => {
-		await expect(markOwnBulkDelete(channelId, ['9', '3', '5'], { userId: '5' })).resolves.toEqual({ status: 'marked', value: '5|' });
+		await expect(markOwnBulkDelete(channelId, ['9', '3', '5'], { userId: '5' })).resolves.toEqual({ status: 'marked', value: '5|3|' });
 		await expect(takeOwnBulkDelete(channelId, ['5', '3', '9'])).resolves.toEqual({ userId: '5' });
 		await expect(takeOwnBulkDelete(channelId, ['5', '3', '9'])).resolves.toBeNull();
 	});
 
-	test('GIVEN a bulk deletion whose oldest message was already gone THEN its event still finds who asked', async () => {
+	test('GIVEN a source THEN it is read back with who asked', async () => {
 		await markOwnBulkDelete(channelId, ['3', '4', '5'], { userId: '5', source: { kind: 'autopurge' } });
-		await expect(takeOwnBulkDelete(channelId, ['4', '5'])).resolves.toEqual({ userId: '5', source: { kind: 'autopurge' } });
+		await expect(takeOwnBulkDelete(channelId, ['4', '5', '3'])).resolves.toEqual({ userId: '5', source: { kind: 'autopurge' } });
+	});
+
+	test('GIVEN an event that lists only some messages of a bulk deletion THEN nobody is named, whoever made it', async () => {
+		// Another bot deleting two messages of the batch, or the batch of the bot with two of them already gone:
+		await markOwnBulkDelete(channelId, ['1', '2', '3', '4'], { userId: '5' });
+		await expect(takeOwnBulkDelete(channelId, ['2', '3'])).resolves.toBe('conflict');
+		await expect(takeOwnBulkDelete(channelId, ['1', '4'])).resolves.toBe('conflict');
 	});
 
 	test('GIVEN two bulk deletions of the same messages marked at the same moment THEN neither is named', async () => {
