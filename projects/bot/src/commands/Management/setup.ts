@@ -16,7 +16,7 @@ import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from
  * command can use it. It requires who manages the settings, as `/settings server` does.
  */
 @RegisterCommand((builder) =>
-	applyLocalizedBuilder(builder, 'commands/conf:settingsSetup')
+	applyLocalizedBuilder(builder, 'commands/setup:setup')
 		.setContexts(InteractionContextType.Guild)
 		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall)
 )

@@ -827,8 +827,6 @@ declare module "i18next" {
         settingsServerDescription: "Open the settings menu of the server.";
         settingsOnboardingName: "onboarding";
         settingsOnboardingDescription: "Open the onboarding panel: the stages new members pass before they are in.";
-        settingsSetupName: "setup";
-        settingsSetupDescription: "Set WolfStar up in the server: modules, channels, roles and language.";
         settingsUserName: "user";
         settingsUserDescription: "Open your own settings.";
         menuUserTitle: "Your settings";
@@ -1084,6 +1082,10 @@ declare module "i18next" {
           extendedHelp: "Opens a settings menu. `server` is the menu of the settings of the server, for the administrators and a quick alternative to the [dashboard](https://wolfstar.rocks): the logs, the moderation, the roles, the auto-moderation and the rest, with an export and an import of the settings as a file.\n`user` is your own settings, the same in every server, such as whether I send you the direct messages of the moderation.";
           examples: ["server", "user"];
           reminder: "A menu closes 15 minutes after it was last used: run the command again to open it.";
+        };
+        "/setup": {
+          extendedHelp: "Opens the first setup of the server, one step at a time: the modules, the channels I post in, the roles of your staff and my language. Nothing is saved until you press **Finish**, and the same steps are on the [dashboard](https://wolfstar.rocks).";
+          reminder: "Only members who manage the settings of the server can use it, and your choices wait an hour for you to come back.";
         };
         "/slowmode": {
           extendedHelp: "Sets the slowmode of the channel: how long each member waits between two messages, from 0 to 6 hours. `0` or `reset` turns it off.";
@@ -2103,6 +2105,8 @@ declare module "i18next" {
         listTitle: "Role rules ({{count}}/{{maximum}}):";
       };
       "commands/setup": {
+        setupName: "setup";
+        setupDescription: "Set WolfStar up in the server: modules, channels, roles and language.";
         announcement: "## Thanks for adding WolfStar!\nWolfStar moderates this server: filters unwanted messages, keeps a history of every case and logs what happens.\nSet it up in a minute: pick the modules, the channels it posts in, the roles of your staff and its language. Every choice stays editable afterwards in the settings or on the dashboard.";
         announcementButton: "Start setup";
         announcementOwner: "Thanks for adding WolfStar to **{{name}}**! I could not post in any channel of the server. Run `/setup` in it to set me up.";

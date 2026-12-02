@@ -1,4 +1,6 @@
 {
+	"setupName": "setup",
+	"setupDescription": "Set WolfStar up in the server: modules, channels, roles and language.",
 	"announcement": "## Thanks for adding WolfStar!\nWolfStar moderates this server: filters unwanted messages, keeps a history of every case and logs what happens.\nSet it up in a minute: pick the modules, the channels it posts in, the roles of your staff and its language. Every choice stays editable afterwards in the settings or on the dashboard.",
 	"announcementButton": "Start setup",
 	"announcementOwner": "Thanks for adding WolfStar to **{{name}}**! I could not post in any channel of the server. Run `/setup` in it to set me up.",
