@@ -1,4 +1,4 @@
-import { writeSettings } from '#lib/database';
+import { writeSettingsTransaction } from '#lib/database';
 import { checkDashboardWrite } from '#lib/database/settings/dashboardWrite';
 import { getSetupChanges, getSetupChannelFields, isEventsChannelChanged, isLogChannelChanged, type SetupDraft } from '#lib/guild-setup/draft';
 import { getOnboardingChannelProblem, type OnboardingChannelProblem } from '#lib/onboarding/discord';
@@ -79,17 +79,15 @@ async function findAccessProblem(
  * @returns Why the administrator roles were refused, `null` when everything was written. Nothing is written for a refusal.
  */
 export async function applySetup(manager: ServerSettingsManager, draft: SetupDraft): Promise<SetupAccessProblem | null> {
-	let problem = null as SetupAccessProblem | null;
-	await writeSettings(
-		manager.guildId,
-		async (settings) => {
-			const changes = getSetupChanges(draft);
-			if (changes.rolesAdmin === undefined) return changes;
+	using trx = await writeSettingsTransaction(manager.guildId);
 
-			problem = await findAccessProblem(manager, settings, changes.rolesAdmin);
-			return problem === null ? changes : {};
-		},
-		manager.userId
-	);
-	return problem;
+	const changes = getSetupChanges(draft);
+	if (changes.rolesAdmin !== undefined) {
+		const problem = await findAccessProblem(manager, trx.settings, changes.rolesAdmin);
+		// A refusal never reaches the write, so it leaves no entry in the settings activity and tells the bot nothing changed:
+		if (problem !== null) return problem;
+	}
+
+	await trx.write(changes).submitWithAudit(manager.userId);
+	return null;
 }
