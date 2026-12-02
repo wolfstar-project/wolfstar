@@ -100,6 +100,14 @@ describe('createEventLogMessage', () => {
 		expect((message.components[1] as { components: unknown[] }).components).toHaveLength(5);
 	});
 
+	test('GIVEN no content and no images THEN there is one separator, before the footer', () => {
+		const message = createEventLogMessage({ ...options, content: [] });
+		const { components } = message.components[0] as { components: { type: ComponentType }[] };
+
+		expect(components.filter((component) => component.type === ComponentType.Separator)).toHaveLength(1);
+		expect(components.at(-2)?.type).toBe(ComponentType.Separator);
+	});
+
 	test('GIVEN no buttons THEN there is only the container', () => {
 		const message = createEventLogMessage({ ...options, content: 'text' });
 

@@ -209,7 +209,8 @@ export function createEventLogMessage(options: EventLogMessageOptions) {
 		accent_color: options.color,
 		components: [
 			...head,
-			{ type: ComponentType.Separator },
+			// Without content and images the footer's separator is the only one:
+			...(blocks.length === 0 && gallery.length === 0 ? [] : [{ type: ComponentType.Separator } as const]),
 			...blocks,
 			...gallery,
 			{ type: ComponentType.Separator },
