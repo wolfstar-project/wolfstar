@@ -12,18 +12,17 @@ export type AuditFieldMap<T> = readonly (readonly [property: keyof T, field: str
  * The fields, named as the entries of the audit log name them, of the properties that differ between two states.
  */
 export function getChangedFields<T>(previous: T, next: T, map: AuditFieldMap<T>): string[] {
-	const read = (value: unknown, normalize?: (value: never) => unknown) => (normalize ? normalize(value as never) : value);
-	return map.filter(([property, , normalize]) => read(previous[property], normalize) !== read(next[property], normalize)).map(([, field]) => field);
+	return Object.keys(getChangedValues(previous, next, map));
 }
 
 /**
- * A value of a field as the audit log and the bot both read it: nothing (`null`, missing or empty), a list whatever its
- * order (the roles of an emoji), or the text of anything else.
+ * A value of a field as the audit log and the bot both read it: nothing (`null`, missing, empty, an empty list), a list
+ * whatever its order (the roles of an emoji), or the text of anything else, as it is.
  */
 function normalizeAuditValue(value: unknown): string {
 	if (value === null || value === undefined || value === '') return 'null';
-	if (Array.isArray(value)) return value.map(String).sort().join(',');
-	if (typeof value === 'string' && value.includes(',')) return value.split(',').sort().join(',');
+	// A list is the same whatever its order, and an empty one is nothing; a text is kept as it is, commas included:
+	if (Array.isArray(value)) return value.length === 0 ? 'null' : JSON.stringify(value.map(String).sort());
 	if (typeof value === 'object') return JSON.stringify(value);
 	return String(value);
 }
@@ -33,7 +32,11 @@ function normalizeAuditValue(value: unknown): string {
  * a log compares it with the value it sees, so the entry of another change of the same field is not taken for its own.
  */
 export function hashAuditValue(value: unknown): string {
-	return createHash('sha1').update(normalizeAuditValue(value)).digest('hex').slice(0, 12);
+	return hashOf(normalizeAuditValue(value));
+}
+
+function hashOf(normalized: string): string {
+	return createHash('sha1').update(normalized).digest('hex').slice(0, 12);
 }
 
 /**
@@ -43,8 +46,8 @@ export function getChangedValues<T>(previous: T, next: T, map: AuditFieldMap<T>)
 	const read = (value: unknown, normalize?: (value: never) => unknown) => (normalize ? normalize(value as never) : value);
 	const changed: Record<string, string> = {};
 	for (const [property, field, normalize] of map) {
-		const value = read(next[property], normalize);
-		if (read(previous[property], normalize) !== value) changed[field] = hashAuditValue(value);
+		const value = normalizeAuditValue(read(next[property], normalize));
+		if (normalizeAuditValue(read(previous[property], normalize)) !== value) changed[field] = hashOf(value);
 	}
 
 	return changed;

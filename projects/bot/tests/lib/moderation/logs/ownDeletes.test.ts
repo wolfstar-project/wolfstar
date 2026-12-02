@@ -40,8 +40,10 @@ describe('own message deletions', () => {
 				return clash ? 1 : 0;
 			}
 
-			const [name, expected] = args;
-			return stored.get(name)?.value === expected ? Number(stored.delete(name)) : 0;
+			// The scripts that forget marks: every key that still holds the value given.
+			const keys = args.slice(0, keyCount);
+			const expected = args[keyCount];
+			return keys.filter((name) => stored.get(name)?.value === expected && stored.delete(name)).length;
 		}),
 		get: vi.fn(async (name: string) => stored.get(name)?.value ?? null),
 		mget: vi.fn(async (...names: string[]) => names.map((name) => stored.get(name)?.value ?? null)),
@@ -207,6 +209,15 @@ describe('own message deletions', () => {
 	test('GIVEN two bulk deletions that share a message THEN neither is named', async () => {
 		await markOwnBulkDelete(channelId, ['3', '4'], { userId: '5' });
 		await expect(markOwnBulkDelete(channelId, ['3', '6'], { userId: '6' })).resolves.toEqual({ status: 'conflict' });
+		await expect(takeOwnBulkDelete(channelId, ['3', '4'])).resolves.toBe('conflict');
+	});
+
+	test('GIVEN a failed bulk deletion whose marks another one turned into a conflict meanwhile THEN the conflict stays', async () => {
+		const mark = await markOwnBulkDelete(channelId, ['3', '4'], { userId: '5' });
+		// The other bulk deletion turns the marks into a conflict before the failed one forgets its own, which it does in
+		// one step, so no write can come between its check and its deletion:
+		await markOwnBulkDelete(channelId, ['3', '4'], { userId: '6' });
+		await forgetOwnBulkDelete(channelId, ['3', '4'], mark.status === 'marked' ? mark.value : '');
 		await expect(takeOwnBulkDelete(channelId, ['3', '4'])).resolves.toBe('conflict');
 	});
 

@@ -17,7 +17,8 @@ import type { GuildEmoji } from '@wolfstar/plugin-gateway';
  */
 const EmojiFields: AuditFieldMap<GuildEmoji> = [
 	['name', 'name'],
-	['roleIds', 'roles', (roleIds: readonly string[]) => [...roleIds].sort().join(',')]
+	// A list, as the entries of the audit log hold it, whatever its order:
+	['roleIds', 'roles']
 ];
 
 @RegisterAsDispatchListener('emojiUpdate')

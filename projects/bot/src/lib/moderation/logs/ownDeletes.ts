@@ -33,7 +33,13 @@ const DeleteSourceKeys = {
 /**
  * Deletes a mark only when it is still the one given, in one step: the mark of another deletion stays.
  */
-const ForgetScript = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end`;
+const ForgetScript = `
+local forgotten = 0
+for i = 1, #KEYS do
+	if redis.call('GET', KEYS[i]) == ARGV[1] then forgotten = forgotten + redis.call('DEL', KEYS[i]) end
+end
+return forgotten
+`;
 
 /**
  * What a mark starts with while its deletion is pending, see {@linkcode confirmOwnMessageDelete}.
@@ -335,11 +341,9 @@ export async function forgetOwnBulkDelete(channelId: Snowflake, messageIds: read
 	if (redis?.status !== 'ready' || messageIds.length === 0) return;
 
 	try {
+		// Compared and deleted in one step, so the marks another bulk deletion wrote meanwhile stay:
 		const keys = messageIds.map((id) => getBulkKey(channelId, id));
-		const values = await redis.mget(...keys);
-		const pipeline = redis.pipeline();
-		for (const [index, key] of keys.entries()) if (values[index] === value) pipeline.del(key);
-		await pipeline.exec();
+		await redis.eval(ForgetScript, keys.length, ...keys, value);
 	} catch (error) {
 		container.logger.error(`[Logs] Could not forget the mark of the bulk deletion in ${channelId}:`, error);
 	}
