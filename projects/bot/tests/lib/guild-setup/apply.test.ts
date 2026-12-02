@@ -1,14 +1,25 @@
-import { writeSettings } from '#lib/database';
+import { writeSettingsTransaction } from '#lib/database';
 import { applySetup, findSetupChannelProblem } from '#lib/guild-setup/apply';
 import { createSetupDraft, type SetupDraft } from '#lib/guild-setup/draft';
 import { getOnboardingChannelProblem } from '#lib/onboarding/discord';
 import { container } from '@wolfstar/http-framework';
 import { getDefaultGuildSettings, type ReadonlyGuildData } from 'wolfstar-database';
 
-// A write runs what it is given on the settings the server has, as the real one does under its lock:
-const current = vi.hoisted(() => ({ settings: undefined as unknown }));
+// A transaction holds the settings the server has, as the real one does under its lock, and keeps what is written to it:
+const current = vi.hoisted(() => ({ settings: undefined as unknown, changes: undefined as unknown, audited: undefined as unknown, disposed: 0 }));
 vi.mock('#lib/database', () => ({
-	writeSettings: vi.fn(async (_guild: string, data: unknown) => (typeof data === 'function' ? data(current.settings) : data))
+	writeSettingsTransaction: vi.fn(async () => {
+		const trx = {
+			settings: current.settings,
+			write: vi.fn((data: unknown) => {
+				current.changes = data;
+				return trx;
+			}),
+			submitWithAudit: vi.fn(async (actorId: string) => void (current.audited = actorId)),
+			[Symbol.dispose]: () => void current.disposed++
+		};
+		return trx;
+	})
 }));
 vi.mock('#lib/onboarding/discord', () => ({ getOnboardingChannelProblem: vi.fn(async () => null) }));
 
@@ -32,7 +43,6 @@ function draft(overrides: Partial<SetupDraft> = {}): SetupDraft {
 describe('checking and writing what the setup chose', () => {
 	beforeEach(() => {
 		vi.mocked(getOnboardingChannelProblem).mockReset().mockResolvedValue(null);
-		vi.mocked(writeSettings).mockClear();
 	});
 
 	test('GIVEN the channels of the modules that are on THEN each one is checked once', async () => {
@@ -90,8 +100,11 @@ describe('writing what the setup chose', () => {
 	});
 
 	beforeEach(() => {
-		vi.mocked(writeSettings).mockClear();
+		vi.mocked(writeSettingsTransaction).mockClear();
 		current.settings = settings();
+		current.changes = undefined;
+		current.audited = undefined;
+		current.disposed = 0;
 	});
 
 	const manager = (overrides: Record<string, unknown> = {}) => ({
@@ -102,13 +115,13 @@ describe('writing what the setup chose', () => {
 		...overrides
 	});
 	const choosing = (admin: string[]) => ({ ...draft(), seed: null, admin });
-	const written = () => vi.mocked(writeSettings).mock.results[0]!.value as Promise<Record<string, unknown>>;
 
 	test('GIVEN a draft THEN it is written as the administrator', async () => {
 		expect(await applySetup(manager(), draft({ moderationChannel: ModerationLog }))).toBeNull();
-		expect(vi.mocked(writeSettings).mock.calls[0]![0]).toBe(Guild);
-		expect(vi.mocked(writeSettings).mock.calls[0]![2]).toBe(Administrator);
-		expect(await written()).toMatchObject({ moderationChannel: ModerationLog });
+		expect(vi.mocked(writeSettingsTransaction).mock.calls[0]![0]).toBe(Guild);
+		expect(current.audited).toBe(Administrator);
+		expect(current.changes).toMatchObject({ moderationChannel: ModerationLog });
+		expect(current.disposed).toBe(1);
 	});
 
 	test('GIVEN a draft that leaves the administrator roles alone THEN no access check is made', async () => {
@@ -120,27 +133,33 @@ describe('writing what the setup chose', () => {
 
 	test('GIVEN a member a dashboard rule lets in, who is no administrator, THEN the roles are refused and nothing is written', async () => {
 		expect(await applySetup(manager({ manageGuild: false }), choosing([OtherRole]))).toBe('not-administrator');
-		expect(await written()).toEqual({});
+		expect(current.changes).toBeUndefined();
+		expect(current.audited).toBeUndefined();
+		expect(current.disposed).toBe(1);
 	});
 
 	test('GIVEN the owner THEN any roles are written', async () => {
 		expect(await applySetup(manager({ userId: Owner, manageGuild: false }), choosing([OtherRole]))).toBeNull();
-		expect(await written()).toMatchObject({ rolesAdmin: [OtherRole] });
+		expect(current.changes).toMatchObject({ rolesAdmin: [OtherRole] });
 	});
 
 	test('GIVEN an administrator who keeps a role they hold THEN the roles are written', async () => {
 		expect(await applySetup(manager(), choosing([StaffRole]))).toBeNull();
-		expect(await written()).toMatchObject({ rolesAdmin: [StaffRole] });
+		expect(current.changes).toMatchObject({ rolesAdmin: [StaffRole] });
 	});
 
 	test('GIVEN an administrator who picks only roles they do not hold THEN they would lock themselves out', async () => {
 		expect(await applySetup(manager(), choosing([OtherRole]))).toBe('lockout');
-		expect(await written()).toEqual({});
+		expect(current.changes).toBeUndefined();
+		expect(current.audited).toBeUndefined();
+		expect(current.disposed).toBe(1);
 	});
 
 	test('GIVEN an owner who demoted the administrator since the draft was made THEN the check reads the settings at write time', async () => {
 		current.settings = settings({ rolesAdmin: [OtherRole] });
 		expect(await applySetup(manager(), choosing([StaffRole]))).toBe('not-administrator');
-		expect(await written()).toEqual({});
+		expect(current.changes).toBeUndefined();
+		expect(current.audited).toBeUndefined();
+		expect(current.disposed).toBe(1);
 	});
 });
