@@ -40,6 +40,15 @@ describe('own message deletions', () => {
 				return clash ? 1 : 0;
 			}
 
+			// The script that takes the marks of a bulk deletion: all of them, or none when a message has no mark.
+			if (script.includes('-- take')) {
+				const keys = args.slice(0, keyCount);
+				if (!keys.every((key) => stored.has(key))) return [];
+				const values = keys.map((key) => stored.get(key)!.value);
+				for (const key of keys) stored.delete(key);
+				return values;
+			}
+
 			// The scripts that forget marks: every key that still holds the value given.
 			const keys = args.slice(0, keyCount);
 			const expected = args[keyCount];
@@ -204,6 +213,12 @@ describe('own message deletions', () => {
 		]);
 		expect(marks.map((mark) => mark.status).sort()).toEqual(['conflict', 'marked']);
 		await expect(takeOwnBulkDelete(channelId, ['3', '4'])).resolves.toBe('conflict');
+	});
+
+	test('GIVEN an event that lists a message the bulk deletion did not mark THEN another deletion made it, and the marks stay', async () => {
+		await markOwnBulkDelete(channelId, ['1', '2', '3'], { userId: '5' });
+		await expect(takeOwnBulkDelete(channelId, ['2', '3', '4'])).resolves.toBeNull();
+		await expect(takeOwnBulkDelete(channelId, ['1', '2', '3'])).resolves.toEqual({ userId: '5' });
 	});
 
 	test('GIVEN two bulk deletions that share a message THEN neither is named', async () => {

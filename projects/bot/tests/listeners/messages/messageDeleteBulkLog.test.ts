@@ -50,11 +50,19 @@ describe('the log of a bulk deletion', () => {
 	});
 
 	test('GIVEN a bulk deletion the bot kept in Redis THEN the log says who asked, without the context of the process', async () => {
-		const store = new Map([[`wolfstar:logs:own-bulk:${channelId}:1`, '5|autopurge']]);
+		const store = new Map([
+			[`wolfstar:logs:own-bulk:${channelId}:1`, '5|autopurge'],
+			[`wolfstar:logs:own-bulk:${channelId}:2`, '5|autopurge']
+		]);
 		(container as any).redis = {
 			status: 'ready',
-			mget: async (...names: string[]) => names.map((name) => store.get(name) ?? null),
-			del: async (...names: string[]) => names.filter((name) => store.delete(name)).length
+			eval: async (_script: string, keyCount: number, ...names: string[]) => {
+				const keys = names.slice(0, keyCount);
+				if (!keys.every((name) => store.has(name))) return [];
+				const values = keys.map((name) => store.get(name)!);
+				for (const name of keys) store.delete(name);
+				return values;
+			}
 		};
 		const text = await description();
 		expect(text).toContain('<@5>');
@@ -64,7 +72,10 @@ describe('the log of a bulk deletion', () => {
 	});
 
 	test('GIVEN two bulk deletions of the bot that could be this one THEN nobody is named', async () => {
-		(container as any).redis = { status: 'ready', mget: async (...names: string[]) => names.map(() => 'conflict'), del: async () => 1 };
+		(container as any).redis = {
+			status: 'ready',
+			eval: async (_script: string, keyCount: number) => Array.from({ length: keyCount }, () => 'conflict')
+		};
 		const text = await description();
 		expect(text).toContain('events/messages:messageDeleteBulkUnknown');
 		expect(prune.wait).not.toHaveBeenCalled();

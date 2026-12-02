@@ -256,6 +256,22 @@ function getBulkKey(channelId: Snowflake, messageId: Snowflake) {
 const BulkConflict = 'conflict';
 
 /**
+ * Takes the marks of the messages a bulk deletion lists, all of them in one step, or none when one of them has no mark
+ * (it was not the deletion of the bot that marked the others). It answers the marks taken.
+ */
+const TakeBulkScript = `
+-- take
+local values = {}
+for i = 1, #KEYS do
+	local value = redis.call('GET', KEYS[i])
+	if not value then return {} end
+	values[i] = value
+end
+redis.call('DEL', unpack(KEYS))
+return values
+`;
+
+/**
  * Marks the messages of a bulk deletion in one step: when any of them is marked already (another bulk deletion shares
  * it), every one is marked as a conflict instead, and the script answers 1.
  */
@@ -303,7 +319,8 @@ export async function markOwnBulkDelete(channelId: Snowflake, messageIds: readon
 
 /**
  * Who asked for a bulk deletion of the bot, from the marks of the messages its event lists, see
- * {@linkcode markOwnBulkDelete}; `conflict` when two could be this one. It answers once: the marks are taken.
+ * {@linkcode markOwnBulkDelete}; `conflict` when two could be this one, and `null` when a message the event lists has no
+ * mark, the deletion then being of somebody else. It answers once: the marks are taken.
  */
 export async function takeOwnBulkDelete(
 	channelId: Snowflake,
@@ -313,13 +330,13 @@ export async function takeOwnBulkDelete(
 	if (redis?.status !== 'ready' || messageIds.length === 0) return null;
 
 	try {
+		// Read and taken in one step, so a conflict another bulk deletion writes meanwhile is not lost, and only when every
+		// message the event lists was marked: a message of the event the bot did not mark means another deletion made it.
 		const keys = messageIds.map((id) => getBulkKey(channelId, id));
-		const values = await redis.mget(...keys);
-		const found = keys.filter((_, index) => values[index] !== null);
-		if (found.length === 0) return null;
-		await redis.del(...found);
+		const values = (await redis.eval(TakeBulkScript, keys.length, ...keys)) as string[];
+		if (values.length === 0) return null;
 
-		const marks = new Set(values.filter((value): value is string => value !== null));
+		const marks = new Set(values);
 		if (marks.size > 1 || marks.has(BulkConflict)) return BulkConflict;
 
 		const [userId, source = ''] = [...marks][0].split('|');
