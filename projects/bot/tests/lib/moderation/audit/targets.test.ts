@@ -29,6 +29,12 @@ describe('getAuditKeys', () => {
 		]);
 	});
 
+	test('GIVEN a thread update THEN it is keyed by the thread, which the channel update log waits on', () => {
+		expect(getAuditKeys({ action: AuditLogEvent.ThreadUpdate, targetId: '3', changes: [] })).toEqual([
+			{ action: AuditLogEvent.ThreadUpdate, targetId: '3' }
+		]);
+	});
+
 	test('GIVEN a member kick THEN nothing is kept', () => {
 		expect(getAuditKeys({ action: AuditLogEvent.MemberKick, targetId: '1', changes: [] })).toEqual([]);
 	});

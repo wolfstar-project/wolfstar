@@ -4,6 +4,8 @@ import { toPermissionsArray } from 'wolfstar-shared';
 import { seconds } from 'wolfstar-shared';
 import { differenceBitField, differenceMap } from 'wolfstar-shared';
 import { Colors, LongWidthSpace } from '#utils/constants';
+import { getChangedByLine } from '#lib/moderation/audit/executors';
+import type { AuditKey } from '#lib/moderation/audit/targets';
 import { getLogger } from '#utils/functions';
 import { EmbedBuilder } from '@discordjs/builders';
 import { isGuildBasedChannel, isNsfwChannel } from '@wolfstar/http-framework-utilities/gateway';
@@ -19,7 +21,22 @@ import type {
 	TextChannel,
 	VoiceChannel
 } from '@wolfstar/plugin-gateway';
-import { ChannelType, OverwriteType } from 'discord-api-types/v10';
+import { AuditLogEvent, ChannelType, OverwriteType } from 'discord-api-types/v10';
+
+/**
+ * The audit log entries an update of a channel may come from: a thread has its own, and a change of the permissions of
+ * a channel is an entry of its overwrites, not of the channel.
+ */
+function getChannelUpdateKeys(channel: GuildBasedChannel): AuditKey[] {
+	if (channel.isThread()) return [{ action: AuditLogEvent.ThreadUpdate, targetId: channel.id }];
+
+	return [
+		AuditLogEvent.ChannelUpdate,
+		AuditLogEvent.ChannelOverwriteCreate,
+		AuditLogEvent.ChannelOverwriteUpdate,
+		AuditLogEvent.ChannelOverwriteDelete
+	].map((action) => ({ action, targetId: channel.id }));
+}
 
 @RegisterAsDispatchListener('channelUpdate')
 export class UserListener extends EventGatewayListener<'channelUpdate'> {
@@ -40,6 +57,10 @@ export class UserListener extends EventGatewayListener<'channelUpdate'> {
 				const t = createTranslator(await fetchT(logger.guild));
 				const changes: string[] = [...this.differenceChannel(t, previous, next)];
 				if (changes.length === 0) return null;
+
+				// Who did it, when the audit log says so:
+				const changedBy = await getChangedByLine(t, logger, getChannelUpdateKeys(next));
+				if (changedBy !== null) changes.push(changedBy);
 
 				return new EmbedBuilder()
 					.setColor(Colors.Yellow)

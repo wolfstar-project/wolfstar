@@ -36,6 +36,7 @@ export const ChangedByAuditActions: ReadonlySet<AuditLogEvent> = new Set([
 	AuditLogEvent.WebhookUpdate,
 	AuditLogEvent.WebhookDelete,
 	AuditLogEvent.InviteDelete,
+	AuditLogEvent.ThreadUpdate,
 	AuditLogEvent.ThreadDelete,
 	AuditLogEvent.BotAdd,
 	AuditLogEvent.IntegrationCreate,

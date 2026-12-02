@@ -2,7 +2,9 @@ import { readSettings } from '#lib/database';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { differenceArray } from 'wolfstar-shared';
 import { Colors } from '#utils/constants';
+import { getChangedByLine } from '#lib/moderation/audit/executors';
 import { getLogger } from '#utils/functions';
+import { AuditLogEvent } from 'discord-api-types/v10';
 import { EmbedBuilder } from '@discordjs/builders';
 import { fetchT } from '@wolfstar/plugin-i18next';
 import { EventGatewayListener, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
@@ -20,6 +22,10 @@ export class UserListener extends EventGatewayListener<'emojiUpdate'> {
 				const t = createTranslator(await fetchT(logger.guild));
 				const changes: string[] = [...this.differenceEmoji(t, previous, next)];
 				if (changes.length === 0) return null;
+
+				// Who did it, when the audit log says so:
+				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.EmojiUpdate, targetId: next.id }]);
+				if (changedBy !== null) changes.push(changedBy);
 
 				return new EmbedBuilder()
 					.setColor(Colors.Yellow)

@@ -1,7 +1,9 @@
 import { readSettings } from '#lib/database';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { Colors } from '#utils/constants';
+import { getChangedByLine } from '#lib/moderation/audit/executors';
 import { getLogger } from '#utils/functions';
+import { AuditLogEvent } from 'discord-api-types/v10';
 import { EmbedBuilder } from '@discordjs/builders';
 import { isGuildBasedChannel, isThreadChannel } from '@wolfstar/http-framework-utilities/gateway';
 import { fetchT } from '@wolfstar/plugin-i18next';
@@ -23,15 +25,23 @@ export class UserListener extends EventGatewayListener<'channelDelete'> {
 			makeMessage: async () => {
 				const t = createTranslator(await fetchT(logger.guild));
 				const changes = [...this.getChannelInformation(t, channel)];
-				return new EmbedBuilder()
-					.setColor(Colors.Red)
-					.setAuthor({
-						name: `${channel.name} (${channel.id})`,
-						iconURL: logger.guild.iconURL({ size: 64, extension: 'png' }) ?? undefined
-					})
-					.setDescription(changes.join('\n'))
-					.setFooter({ text: t('events/guilds-logs:channelDelete') })
-					.setTimestamp();
+
+				// Who did it, when the audit log says so:
+				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.ChannelDelete, targetId: channel.id }]);
+				if (changedBy !== null) changes.push(changedBy);
+
+				return (
+					new EmbedBuilder()
+						.setColor(Colors.Red)
+						.setAuthor({
+							name: `${channel.name} (${channel.id})`,
+							iconURL: logger.guild.iconURL({ size: 64, extension: 'png' }) ?? undefined
+						})
+						// A channel with no category and no known executor has nothing to describe, and an embed takes no empty one:
+						.setDescription(changes.join('\n') || null)
+						.setFooter({ text: t('events/guilds-logs:channelDelete') })
+						.setTimestamp()
+				);
 			}
 		});
 	}

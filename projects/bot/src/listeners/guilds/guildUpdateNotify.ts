@@ -3,12 +3,13 @@ import { createTranslator, type Translator } from '#lib/structures/commands/util
 import { toChannelsArray } from 'wolfstar-shared';
 import { differenceArray, differenceBitField, seconds } from 'wolfstar-shared';
 import { Colors } from '#utils/constants';
+import { getChangedByLine } from '#lib/moderation/audit/executors';
 import { getLogger } from '#utils/functions';
 import { EmbedBuilder } from '@discordjs/builders';
 import { fetchT } from '@wolfstar/plugin-i18next';
 import { EventGatewayListener, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
 import type { Guild, SystemChannelFlagsBitField } from '@wolfstar/plugin-gateway';
-import { GuildMFALevel } from 'discord-api-types/v10';
+import { AuditLogEvent, GuildMFALevel } from 'discord-api-types/v10';
 import type {
 	GuildDefaultMessageNotifications,
 	GuildExplicitContentFilter,
@@ -35,6 +36,10 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 				const t = createTranslator(await fetchT(next));
 				const changes: string[] = [...this.differenceGuild(t, previous, next)];
 				if (changes.length === 0) return null;
+
+				// Who did it, when the audit log says so:
+				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.GuildUpdate, targetId: next.id }]);
+				if (changedBy !== null) changes.push(changedBy);
 
 				return new EmbedBuilder()
 					.setColor(Colors.Yellow)

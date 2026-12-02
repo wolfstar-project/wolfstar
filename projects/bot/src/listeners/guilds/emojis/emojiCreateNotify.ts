@@ -1,7 +1,9 @@
 import { readSettings } from '#lib/database';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { Colors } from '#utils/constants';
+import { getChangedByLine } from '#lib/moderation/audit/executors';
 import { getLogger } from '#utils/functions';
+import { AuditLogEvent } from 'discord-api-types/v10';
 import { EmbedBuilder } from '@discordjs/builders';
 import { roleMention } from '@discordjs/formatters';
 import { fetchT } from '@wolfstar/plugin-i18next';
@@ -19,11 +21,15 @@ export class UserListener extends EventGatewayListener<'emojiCreate'> {
 			makeMessage: async () => {
 				const t = createTranslator(await fetchT(logger.guild));
 				const changes: string[] = [...this.getEmojiInformation(t, next)];
+
+				// Who did it, when the audit log says so:
+				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.EmojiCreate, targetId: next.id }]);
+				if (changedBy !== null) changes.push(changedBy);
 				return new EmbedBuilder()
 					.setColor(Colors.Green)
 					.setThumbnail(next.imageURL({ size: 256 }))
 					.setAuthor({ name: `${next.name} (${next.id})`, iconURL: logger.guild.iconURL({ size: 64, extension: 'png' }) ?? undefined })
-					.setDescription(changes.join('\n'))
+					.setDescription(changes.join('\n') || null)
 					.setFooter({ text: t('events/guilds-logs:emojiCreate') })
 					.setTimestamp();
 			}
