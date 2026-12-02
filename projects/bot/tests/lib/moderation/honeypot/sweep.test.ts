@@ -23,7 +23,10 @@ test('a delayed sweep preserves messages older than the window chosen when caugh
 		{ id: 'recent', channelId: '2', createdAt: caughtAt - 899_000 }
 	] as never);
 	expect(await sweepHoneypotMessages({ guildId: '1', userId: '3', caughtAt, deleteSeconds: 900 })).toBe(1);
-	expect(bulkDeleteChannelMessages).toHaveBeenCalledWith('1', '2', [expect.objectContaining({ id: 'recent' })]);
+	expect(bulkDeleteChannelMessages).toHaveBeenCalledWith('1', '2', [expect.objectContaining({ id: 'recent' })], {
+		userId: process.env.CLIENT_ID,
+		source: { kind: 'honeypot' }
+	});
 });
 
 test('an old job without a deletion window leaves history alone', async () => {

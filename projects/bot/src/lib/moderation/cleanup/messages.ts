@@ -1,4 +1,5 @@
 import type { BooleanFn } from 'wolfstar-shared';
+import type { OwnDeleteSource } from '#lib/moderation/logs/ownDeletes';
 import { getLogger } from '#utils/functions';
 import { DiscordAPIError } from '@discordjs/rest';
 import { container } from '@wolfstar/http-framework';
@@ -59,20 +60,33 @@ export async function fetchChannelMessages(channelId: string, options: FetchChan
 }
 
 /**
+ * Who asked for a bulk deletion: the moderator of `/prune`, or the bot and the feature that did it.
+ */
+export interface BulkDeleter {
+	userId: string;
+	source?: OwnDeleteSource;
+}
+
+/**
  * Deletes messages of a channel in bulk, a hundred at a time, ignoring the ones that were deleted in the meantime.
  *
- * @remarks The prune logger is told the bot is who deletes, so the message delete logs are not written for each one.
+ * @remarks The prune logger is told who asked before each batch, since each batch is a bulk deletion of its own that
+ * its log waits for, so the log of every batch says who asked and why.
  * @returns How many messages were deleted.
  */
-export async function bulkDeleteChannelMessages(guildId: string, channelId: string, messages: readonly Pick<Message, 'id'>[]): Promise<number> {
+export async function bulkDeleteChannelMessages(
+	guildId: string,
+	channelId: string,
+	messages: readonly Pick<Message, 'id'>[],
+	deleter: BulkDeleter
+): Promise<number> {
 	const logger = await getLogger(guildId);
-	logger.prune.set(channelId, { userId: process.env.CLIENT_ID });
-
 	const { messages: manager } = container.gatewayClient;
 	const ids = messages.map((message) => message.id);
 	let deleted = 0;
 
 	for (let i = 0; i < ids.length; i += 100) {
+		logger.prune.set(channelId, { ...deleter });
 		try {
 			deleted += (await manager.bulkDelete(channelId, ids.slice(i, i + 100), true)).size;
 		} catch (error) {

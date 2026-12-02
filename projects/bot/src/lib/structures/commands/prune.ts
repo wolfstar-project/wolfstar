@@ -264,7 +264,7 @@ export abstract class PruneCommand extends Command {
 		if (messages.length === 0) return deferred.update(renderStatus('info', t('commands/moderation:pruneNoDeletes'), { ephemeral: false }));
 
 		// Perform a bulk delete, ignoring the messages that were deleted in the meantime, and log the deleted messages:
-		const deleted = await bulkDeleteChannelMessages(interaction.guildId, channelId, messages);
+		const deleted = await bulkDeleteChannelMessages(interaction.guildId, channelId, messages, { userId: interaction.user.id });
 
 		if (silent) {
 			await deferred.delete();
