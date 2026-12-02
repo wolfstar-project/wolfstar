@@ -31,7 +31,26 @@ describe('bulkDeleteChannelMessages', () => {
 			redis: {
 				status: 'ready',
 				set: async (key: string, value: string) => void store.set(key, value),
-				del: async (key: string) => Number(store.delete(key))
+				del: async (key: string) => Number(store.delete(key)),
+				mget: async (...keys: string[]) => keys.map((key) => store.get(key) ?? null),
+				pipeline: () => {
+					const queued: (() => void)[] = [];
+					const pipeline = {
+						set: (key: string, value: string) => {
+							queued.push(() => void store.set(key, value));
+							return pipeline;
+						},
+						del: (key: string) => {
+							queued.push(() => void store.delete(key));
+							return pipeline;
+						},
+						exec: async () => {
+							for (const run of queued) run();
+							return [];
+						}
+					};
+					return pipeline;
+				}
 			}
 		});
 	});
