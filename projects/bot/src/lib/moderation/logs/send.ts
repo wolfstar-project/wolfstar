@@ -1,4 +1,5 @@
 import { readSettings } from '#lib/database/settings/functions';
+import { toComponentsLog } from '#lib/moderation/logs/layout';
 import { canSendThroughWebhook, getLogWebhookTarget, isWebhookLogKey, sendThroughLogWebhook } from '#lib/moderation/logs/webhooks';
 import { container } from '@wolfstar/http-framework';
 import type { AnyChannel, MessageCreateOptions } from '@wolfstar/plugin-gateway';
@@ -37,6 +38,9 @@ export async function sendLogMessage(channel: LogChannel, key: string, message: 
 			container.logger.debug(`[Logs] ${key} of the guild ${channel.guildId}: not sent, the module is off`);
 			return;
 		}
+
+		// The components layout is an experiment of the logs of the events, the moderation ones stay as they are:
+		if (eventLog && settings.logsComponentsLayout) message = toComponentsLog(message, settings.timeFormat);
 
 		if (target !== null && settings.logsWebhooks && (await sendThroughLogWebhook(channel.guildId, target.channelId, message, target.threadId))) {
 			container.logger.debug(`[Logs] ${key} of the guild ${channel.guildId}: sent to ${channel.id} through its webhook`);
