@@ -28,7 +28,7 @@ describe('recordAuditEntry', () => {
 		reason?: string | null;
 		changes?: unknown[];
 	}) {
-		return { id: '1', guildId, executorId: '7', targetId: '1', reason: null, changes: [], ...data } as never;
+		return { id: '1', guildId, executorId: '7', targetId: '1', reason: null, changes: [], createdTimestamp: 1_000, ...data } as never;
 	}
 
 	beforeEach(() => vi.mocked(rememberAuditExecutor).mockClear());
@@ -50,7 +50,7 @@ describe('recordAuditEntry', () => {
 	test('GIVEN a channel delete with no manager THEN the executor is remembered under the channel', async () => {
 		const logger = createLogger();
 		await recordAuditEntry(logger as never, entry({ action: AuditLogEvent.ChannelDelete }));
-		expect(rememberAuditExecutor).toHaveBeenCalledWith(guildId, [{ action: AuditLogEvent.ChannelDelete, targetId: '1' }], '7');
+		expect(rememberAuditExecutor).toHaveBeenCalledWith(guildId, [{ action: AuditLogEvent.ChannelDelete, targetId: '1' }], '7', 1_000);
 	});
 
 	test('GIVEN a member prune, which has no target THEN it does not throw', async () => {

@@ -11,7 +11,7 @@ import type { AdderError } from '#lib/database/utils/Adder';
 import { ModerationActions } from '#lib/moderation/actions/index';
 import { applyMute } from '#lib/moderation/actions/mute';
 import { fetchGuildT } from '#lib/moderation/common';
-import { forgetOwnMessageDelete, markOwnMessageDelete } from '#lib/moderation/logs/ownDeletes';
+import { markOwnMessageDelete } from '#lib/moderation/logs/ownDeletes';
 import { AutoModerationOnInfraction } from '#lib/moderation/structures/AutoModerationOnInfraction';
 import { Events } from '#lib/types/Enums';
 import type { GuildMessage } from '#lib/types';
@@ -142,7 +142,8 @@ export abstract class ModerationMessageListener<T = unknown, Type extends AutoMo
 
 	/**
 	 * Deletes the message that infringed a rule, marked as a deletion of the auto-moderation first, so its log says who
-	 * deleted it. The mark is forgotten when the deletion fails.
+	 * deleted it. `onDelete` deletes it with `deleteMessage`, which forgets the mark when the deletion fails; what else
+	 * `onDelete` does (the direct message of a few rules) failing does not undo a deletion that was made.
 	 */
 	private async deleteInfringingMessage(
 		message: GuildMessage,
@@ -150,15 +151,8 @@ export abstract class ModerationMessageListener<T = unknown, Type extends AutoMo
 		preProcessed: T,
 		rule?: AutoModerationRule<Type>
 	) {
-		if (!rule) return this.onDelete(message, language, preProcessed);
-
-		await markOwnMessageDelete(message.channelId, message.id, { kind: 'automod', ruleId: rule.id });
-		try {
-			return await this.onDelete(message, language, preProcessed);
-		} catch (error) {
-			await forgetOwnMessageDelete(message.channelId, message.id);
-			throw error;
-		}
+		if (rule) await markOwnMessageDelete(message.channelId, message.id, { kind: 'automod', ruleId: rule.id });
+		return this.onDelete(message, language, preProcessed);
 	}
 
 	protected async processHardPunishment(

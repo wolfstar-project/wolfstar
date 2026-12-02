@@ -56,7 +56,8 @@ describe('own message deletions', () => {
 		{ kind: 'honeypot' },
 		{ kind: 'autodelete' },
 		{ kind: 'autopurge' },
-		{ kind: 'report', moderatorId: '5' }
+		{ kind: 'report', moderatorId: '5' },
+		{ kind: 'prune', moderatorId: '5' }
 	];
 
 	test.each(sources)('GIVEN the source $kind THEN it encodes and decodes to itself', (source) => {

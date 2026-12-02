@@ -2763,6 +2763,7 @@ declare module "i18next" {
         deleteSourceAutoDelete: "automatic deletion";
         deleteSourceAutoPurge: "automatic purge";
         deleteSourceReport: "report";
+        deleteSourcePrune: "prune";
         voiceActivityFooter: "Voice Activity";
       };
       "events/moderation": {

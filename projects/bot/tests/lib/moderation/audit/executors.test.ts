@@ -47,12 +47,12 @@ describe('audit executors', () => {
 	});
 
 	test('GIVEN an executor THEN it is kept for 30 seconds under the action and the target', async () => {
-		await rememberAuditExecutor(guildId, [key], '7');
-		expect(stored.get(storedKey)).toEqual({ value: '7', seconds: 30 });
+		await rememberAuditExecutor(guildId, [key], '7', Date.now());
+		expect(stored.get(storedKey)).toEqual({ value: `7:${Date.now()}`, seconds: 30 });
 	});
 
 	test('GIVEN an executor remembered before the wait THEN it is returned without waiting', async () => {
-		await rememberAuditExecutor(guildId, [key], '7');
+		await rememberAuditExecutor(guildId, [key], '7', Date.now());
 		await expect(waitForAuditExecutor(logger(), [key])).resolves.toBe('7');
 		expect(mget).toHaveBeenCalledTimes(1);
 	});
@@ -60,7 +60,7 @@ describe('audit executors', () => {
 	test('GIVEN an executor remembered 1 second into the wait THEN it is returned', async () => {
 		const promise = waitForAuditExecutor(logger(), [key]);
 		await vi.advanceTimersByTimeAsync(1000);
-		await rememberAuditExecutor(guildId, [key], '7');
+		await rememberAuditExecutor(guildId, [key], '7', Date.now());
 		await vi.advanceTimersByTimeAsync(250);
 		await expect(promise).resolves.toBe('7');
 	});
@@ -75,6 +75,20 @@ describe('audit executors', () => {
 		await expect(promise).resolves.toBeNull();
 	});
 
+	test('GIVEN an executor of an entry made more than 5 seconds before the wait THEN it is not taken for this change', async () => {
+		await rememberAuditExecutor(guildId, [key], '7', Date.now() - 10_000);
+		const promise = waitForAuditExecutor(logger(), [key]);
+		await vi.advanceTimersByTimeAsync(3000);
+		await expect(promise).resolves.toBeNull();
+	});
+
+	test('GIVEN an older entry and a newer one THEN the newer one is taken', async () => {
+		const other = { action: AuditLogEvent.ChannelOverwriteDelete, targetId: channelId };
+		await rememberAuditExecutor(guildId, [key], '7', Date.now() - 10_000);
+		await rememberAuditExecutor(guildId, [other], '8', Date.now());
+		await expect(waitForAuditExecutor(logger(), [key, other])).resolves.toBe('8');
+	});
+
 	test('GIVEN a bot without View Audit Log THEN it answers null without reading Redis', async () => {
 		await expect(waitForAuditExecutor(logger(false), [key])).resolves.toBeNull();
 		expect(mget).not.toHaveBeenCalled();
@@ -82,7 +96,7 @@ describe('audit executors', () => {
 
 	test('GIVEN no ready connection THEN remembering does nothing and waiting answers null', async () => {
 		redis.status = 'end';
-		await rememberAuditExecutor(guildId, [key], '7');
+		await rememberAuditExecutor(guildId, [key], '7', Date.now());
 		expect(stored.size).toBe(0);
 		await expect(waitForAuditExecutor(logger(), [key])).resolves.toBeNull();
 		expect(mget).not.toHaveBeenCalled();
@@ -95,12 +109,12 @@ describe('audit executors', () => {
 
 	test('GIVEN two keys THEN the one that is set wins', async () => {
 		const other = { action: AuditLogEvent.ChannelOverwriteDelete, targetId: channelId };
-		await rememberAuditExecutor(guildId, [other], '8');
+		await rememberAuditExecutor(guildId, [other], '8', Date.now());
 		await expect(waitForAuditExecutor(logger(), [key, other])).resolves.toBe('8');
 	});
 
 	test('GIVEN an executor THEN the line mentions them', async () => {
-		await rememberAuditExecutor(guildId, [key], '7');
+		await rememberAuditExecutor(guildId, [key], '7', Date.now());
 		const t = vi.fn((name: string, options?: Record<string, unknown>) => `${name} ${String(options?.moderator)}`);
 		await expect(getChangedByLine(t as never, logger(), [key])).resolves.toBe('events/guilds-logs:changedBy <@7>');
 	});

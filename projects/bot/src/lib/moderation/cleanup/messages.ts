@@ -1,5 +1,6 @@
 import type { BooleanFn } from 'wolfstar-shared';
-import type { OwnDeleteSource } from '#lib/moderation/logs/ownDeletes';
+import { deleteMarkedMessage, type OwnDeleteSource } from '#lib/moderation/logs/ownDeletes';
+import type { PruneLoggerTypeManager } from '#lib/moderation/managers/loggers/PruneLoggerTypeManager';
 import { getLogger } from '#utils/functions';
 import { DiscordAPIError } from '@discordjs/rest';
 import { container } from '@wolfstar/http-framework';
@@ -68,10 +69,18 @@ export interface BulkDeleter {
 }
 
 /**
+ * How long a batch waits for the log of the one before it to take who asked, see {@linkcode bulkDeleteChannelMessages}.
+ */
+const PruneContextWait = 2_000;
+
+/**
  * Deletes messages of a channel in bulk, a hundred at a time, ignoring the ones that were deleted in the meantime.
  *
- * @remarks The prune logger is told who asked before each batch, since each batch is a bulk deletion of its own that
- * its log waits for, so the log of every batch says who asked and why.
+ * @remarks The prune logger is told who asked before each batch, since each batch is a bulk deletion of its own whose
+ * log waits for it, and holds one per channel: a batch waits (2 seconds at most) for the log of the one before it to
+ * take it, so the log of every batch says who asked and why. A batch of one message is not a bulk deletion for
+ * Discord, which sends the event of a single deletion: that message is marked instead, as the bot marks every message
+ * of a member it deletes (`deleteMarkedMessage`).
  * @returns How many messages were deleted.
  */
 export async function bulkDeleteChannelMessages(
@@ -86,14 +95,31 @@ export async function bulkDeleteChannelMessages(
 	let deleted = 0;
 
 	for (let i = 0; i < ids.length; i += 100) {
-		logger.prune.set(channelId, { ...deleter });
+		const batch = ids.slice(i, i + 100);
 		try {
-			deleted += (await manager.bulkDelete(channelId, ids.slice(i, i + 100), true)).size;
+			if (batch.length === 1) {
+				await deleteMarkedMessage(channelId, batch[0], deleter.source ?? { kind: 'prune', moderatorId: deleter.userId });
+				deleted++;
+				continue;
+			}
+
+			if (i > 0) await waitForPruneContextTaken(logger.prune, channelId);
+			logger.prune.set(channelId, { ...deleter });
+			deleted += (await manager.bulkDelete(channelId, batch, true)).size;
 		} catch (error) {
-			logger.prune.unset(channelId);
+			if (batch.length > 1) logger.prune.unset(channelId);
 			if (!(error instanceof DiscordAPIError) || error.code !== RESTJSONErrorCodes.UnknownMessage) throw error;
 		}
 	}
 
 	return deleted;
+}
+
+/**
+ * Waits until the log of the bulk deletion before took who asked for it, 2 seconds at most: a log with no channel set,
+ * or handled by another process, never does.
+ */
+async function waitForPruneContextTaken(prune: Pick<PruneLoggerTypeManager, 'isSet'>, channelId: string) {
+	const deadline = Date.now() + PruneContextWait;
+	while (prune.isSet(channelId) && Date.now() < deadline) await sleep(50);
 }

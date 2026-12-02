@@ -22,6 +22,12 @@ export interface WaitForAuditExecutorOptions {
 	timeout?: number;
 	/** How often Redis is read meanwhile, every 250 milliseconds by default. */
 	interval?: number;
+	/**
+	 * How long before the wait an entry may have been made and still explain the change, 5 seconds by default. An entry
+	 * kept for an earlier change of the same thing (moderator A renames a channel, B renames it again a moment later and
+	 * the event of B comes before the entry of B) is older than that, and is not taken for this one.
+	 */
+	maxAge?: number;
 }
 
 function getKey(guildId: Snowflake, key: AuditKey) {
@@ -34,12 +40,12 @@ function getKey(guildId: Snowflake, key: AuditKey) {
  * @remarks It is in Redis: with the broker on, the entry and the event may reach different processes. Without a
  * connection nothing is remembered.
  */
-export async function rememberAuditExecutor(guildId: Snowflake, keys: readonly AuditKey[], executorId: Snowflake): Promise<void> {
+export async function rememberAuditExecutor(guildId: Snowflake, keys: readonly AuditKey[], executorId: Snowflake, createdAt: number): Promise<void> {
 	const { redis } = container;
 	if (redis?.status !== 'ready' || keys.length === 0) return;
 
 	const pipeline = redis.pipeline();
-	for (const key of keys) pipeline.set(getKey(guildId, key), executorId, 'EX', AuditExecutorSeconds);
+	for (const key of keys) pipeline.set(getKey(guildId, key), `${executorId}:${createdAt}`, 'EX', AuditExecutorSeconds);
 	await pipeline.exec();
 }
 
@@ -59,17 +65,35 @@ export async function waitForAuditExecutor(
 	if (redis?.status !== 'ready' || keys.length === 0) return null;
 	if (!(await logger.canViewAuditLogs())) return null;
 
-	const { timeout = seconds(3), interval = 250 } = options;
+	const { timeout = seconds(3), interval = 250, maxAge = seconds(5) } = options;
 	const names = keys.map((key) => getKey(logger.guild.id, key));
+	const oldest = Date.now() - maxAge;
 	const deadline = Date.now() + timeout;
 	while (true) {
-		const found = (await redis.mget(...names)).find((value) => value !== null);
+		const found = readNewestExecutor(await redis.mget(...names), oldest);
 		if (found) return found;
 
 		const left = deadline - Date.now();
 		if (left <= 0) return null;
 		await sleep(Math.min(interval, left));
 	}
+}
+
+/**
+ * The executor of the newest entry among the values read, of an entry made at `oldest` or later.
+ */
+function readNewestExecutor(values: readonly (string | null)[], oldest: number): Snowflake | null {
+	let newest: { executorId: Snowflake; createdAt: number } | null = null;
+	for (const value of values) {
+		if (value === null) continue;
+
+		const [executorId, createdAt] = value.split(':');
+		const time = Number(createdAt);
+		if (!executorId || !Number.isFinite(time) || time < oldest) continue;
+		if (newest === null || time > newest.createdAt) newest = { executorId, createdAt: time };
+	}
+
+	return newest?.executorId ?? null;
 }
 
 /**

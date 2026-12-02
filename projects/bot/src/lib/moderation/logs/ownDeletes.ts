@@ -9,21 +9,23 @@ import type { Snowflake } from 'discord-api-types/v10';
 const OwnDeleteSeconds = 30;
 
 /**
- * Why the bot deleted a message of a member: the feature that did, and for a report the moderator who asked.
+ * Why the bot deleted a message of a member: the feature that did, and for a report or `/prune` the moderator who asked.
  */
 export type OwnDeleteSource =
 	| { kind: 'automod'; ruleId: string }
 	| { kind: 'honeypot' }
 	| { kind: 'autodelete' }
 	| { kind: 'autopurge' }
-	| { kind: 'report'; moderatorId: Snowflake };
+	| { kind: 'report'; moderatorId: Snowflake }
+	| { kind: 'prune'; moderatorId: Snowflake };
 
 const DeleteSourceKeys = {
 	automod: 'events/messages:deleteSourceAutomod',
 	honeypot: 'events/messages:deleteSourceHoneypot',
 	autodelete: 'events/messages:deleteSourceAutoDelete',
 	autopurge: 'events/messages:deleteSourceAutoPurge',
-	report: 'events/messages:deleteSourceReport'
+	report: 'events/messages:deleteSourceReport',
+	prune: 'events/messages:deleteSourcePrune'
 } as const satisfies Record<OwnDeleteSource['kind'], string>;
 
 function getKey(channelId: Snowflake, messageId: Snowflake) {
@@ -38,7 +40,8 @@ export function encodeOwnDeleteSource(source: OwnDeleteSource): string {
 		case 'automod':
 			return `automod:${source.ruleId}`;
 		case 'report':
-			return `report:${source.moderatorId}`;
+		case 'prune':
+			return `${source.kind}:${source.moderatorId}`;
 		default:
 			return source.kind;
 	}
@@ -55,6 +58,7 @@ export function decodeOwnDeleteSource(value: string): OwnDeleteSource | null {
 		case 'automod':
 			return argument ? { kind, ruleId: argument } : null;
 		case 'report':
+		case 'prune':
 			return argument ? { kind, moderatorId: argument } : null;
 		case 'honeypot':
 		case 'autodelete':
@@ -124,7 +128,7 @@ export async function deleteMarkedMessage(channelId: Snowflake, messageId: Snowf
  * the feature that deleted it.
  */
 export function getOwnDeleteLine(t: Translator, source: OwnDeleteSource): string {
-	const userId = source.kind === 'report' ? source.moderatorId : process.env.CLIENT_ID;
+	const userId = source.kind === 'report' || source.kind === 'prune' ? source.moderatorId : process.env.CLIENT_ID;
 	return t('events/messages:logDeletedBy', { user: userMention(userId), source: t(DeleteSourceKeys[source.kind]) });
 }
 

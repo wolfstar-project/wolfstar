@@ -31,7 +31,7 @@ export async function recordAuditEntry(logger: AuditEntryLogger, entry: GuildAud
 	container.logger.debug(
 		`[AuditTrail] ${logger.guild.id}: entry ${entry.id} action ${entry.action} by ${executorId} for ${keys.map((key) => key.targetId).join(', ')}`
 	);
-	await rememberAuditExecutor(logger.guild.id, keys, executorId);
+	await rememberAuditExecutor(logger.guild.id, keys, executorId, entry.createdTimestamp);
 }
 
 function handToLoggerManager(logger: AuditEntryLogger, entry: GuildAuditLogsEntry, targetId: Snowflake, context: LoggerTypeContext) {

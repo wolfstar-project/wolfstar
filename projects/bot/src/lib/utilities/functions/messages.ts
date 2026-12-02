@@ -1,4 +1,6 @@
-import { floatPromise, resolveOnErrorCodes } from '#common';
+import { floatPromise } from '#common';
+import { forgetOwnMessageDelete } from '#lib/moderation/logs/ownDeletes';
+import { DiscordAPIError } from '@discordjs/rest';
 import { minutes } from 'wolfstar-shared';
 import type { MessageResponseOptions, PartialMessage } from '@wolfstar/http-framework';
 import type { Message } from '@wolfstar/plugin-gateway';
@@ -55,7 +57,14 @@ async function deleteMessageImmediately<T extends Message | PartialMessage>(mess
 		return message;
 	}
 
-	await resolveOnErrorCodes(message.delete(), RESTJSONErrorCodes.UnknownMessage);
+	try {
+		await message.delete();
+	} catch (error) {
+		// A deletion the auto-moderation marked was not made by the bot after all, see `markOwnMessageDelete`:
+		await forgetOwnMessageDelete(message.channelId, message.id);
+		if (!(error instanceof DiscordAPIError) || error.code !== RESTJSONErrorCodes.UnknownMessage) throw error;
+	}
+
 	return message;
 }
 
