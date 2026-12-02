@@ -127,9 +127,14 @@ export interface EventLogMessageOptions {
 	title: string;
 
 	/**
-	 * Who did it and where, under the title: `From: @member In: #channel`.
+	 * Who did it and where, under the title: `From: @member In: #channel`. It can be empty, then there is no line.
 	 */
 	details: string;
+
+	/**
+	 * A small image next to the title and the details, such as the emoji or the icon the log is about.
+	 */
+	thumbnail?: string;
 
 	/**
 	 * The text of the log, see {@linkcode LogMessageOptions.content}.
@@ -142,7 +147,8 @@ export interface EventLogMessageOptions {
 	images?: readonly string[];
 
 	/**
-	 * The line at the bottom of the message, together with the time of the log: the IDs a moderator copies.
+	 * The line at the bottom of the message, together with the time of the log: the IDs a moderator copies. It can be
+	 * empty, then only the time is shown.
 	 */
 	footer: string;
 
@@ -179,7 +185,8 @@ const MaximumLogImages = 10;
  */
 export function createEventLogMessage(options: EventLogMessageOptions) {
 	const title = `### ${options.title}`;
-	const footer = `-# ${options.footer} • ${formatGuildTimestamp(options.timestamp ?? new Date(), options.timeFormat)}`;
+	const time = formatGuildTimestamp(options.timestamp ?? new Date(), options.timeFormat);
+	const footer = options.footer === '' ? `-# ${time}` : `-# ${options.footer} • ${time}`;
 
 	// The title, the details and the footer count against the limit too:
 	const available = Math.max(0, MaximumLogMessageLength - title.length - options.details.length - footer.length);
@@ -189,12 +196,19 @@ export function createEventLogMessage(options: EventLogMessageOptions) {
 	const gallery: APIComponentInContainer[] =
 		images.length === 0 ? [] : [{ type: ComponentType.MediaGallery, items: images.map((url) => ({ media: { url } })) }];
 
+	const heading: APITextDisplayComponent[] = [{ type: ComponentType.TextDisplay, content: title }];
+	if (options.details !== '') heading.push({ type: ComponentType.TextDisplay, content: options.details });
+	// The thumbnail is the accessory of a section, which holds the title and the details next to it:
+	const head: APIComponentInContainer[] =
+		options.thumbnail === undefined
+			? heading
+			: [{ type: ComponentType.Section, components: heading, accessory: { type: ComponentType.Thumbnail, media: { url: options.thumbnail } } }];
+
 	const container: APIContainerComponent = {
 		type: ComponentType.Container,
 		accent_color: options.color,
 		components: [
-			{ type: ComponentType.TextDisplay, content: title },
-			{ type: ComponentType.TextDisplay, content: options.details },
+			...head,
 			{ type: ComponentType.Separator },
 			...blocks,
 			...gallery,
