@@ -2657,6 +2657,8 @@ declare module "i18next" {
         roleUpdatePermissionsRemoved_other: "• **Removed Permissions**: {{values, list(conjunction)}}";
         roleUpdatePosition: "• **Position**: `{{previous, number}}` → `{{next, number}}`";
         serverUpdate: "Server Updated";
+        serverUpdateDetails: "Server: {{name}}";
+        serverUpdateFooter: "Server ID: {{guildId}}";
         serverUpdateAfkChannelAdded: "• **AFK Channel**: Not Set → {{value}}";
         serverUpdateAfkChannelRemoved: "• **AFK Channel**: {{value}} → Not Set";
         serverUpdateAfkChannel: "• **AFK Channel**: {{previous}} → {{next}}";
