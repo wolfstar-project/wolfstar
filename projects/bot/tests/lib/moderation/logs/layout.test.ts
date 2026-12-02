@@ -3,7 +3,9 @@ import { EmbedBuilder } from '@discordjs/builders';
 import { ComponentType, MessageFlags } from 'discord-api-types/v10';
 
 function texts(message: ReturnType<typeof toComponentsLog>) {
-	const container = (message.components as { components: { type: number; content?: string; components?: { content?: string }[] }[] }[])[0]!;
+	const container = (
+		message.components as unknown as { components: { type: number; content?: string; components?: { content?: string }[] }[] }[]
+	)[0]!;
 	return container.components.flatMap((component) => [component.content, ...(component.components ?? []).map((inner) => inner.content)]);
 }
 
@@ -37,7 +39,7 @@ describe('toComponentsLog', () => {
 	test('GIVEN an embed with a thumbnail THEN the title sits in a section next to it', () => {
 		const message = toComponentsLog({ embeds: [embed().setThumbnail('https://cdn.example/emoji.png')] }, 'ShortDateTime');
 
-		const [container] = message.components as { components: { type: number; accessory?: { media: { url: string } } }[] }[];
+		const [container] = message.components as unknown as { components: { type: number; accessory?: { media: { url: string } } }[] }[];
 		const section = container!.components.find((component) => component.type === ComponentType.Section);
 		expect(section?.accessory?.media.url).toBe('https://cdn.example/emoji.png');
 	});
@@ -45,7 +47,7 @@ describe('toComponentsLog', () => {
 	test('GIVEN an embed with an image THEN it is shown in a gallery', () => {
 		const message = toComponentsLog({ embeds: [embed().setImage('https://cdn.example/big.png')] }, 'ShortDateTime');
 
-		const [container] = message.components as { components: { type: number; items?: unknown[] }[] }[];
+		const [container] = message.components as unknown as { components: { type: number; items?: unknown[] }[] }[];
 		expect(container!.components.find((component) => component.type === ComponentType.MediaGallery)?.items).toEqual([
 			{ media: { url: 'https://cdn.example/big.png' } }
 		]);
