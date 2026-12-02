@@ -17,6 +17,14 @@ import type {
 	GuildVerificationLevel
 } from 'discord-api-types/v10';
 
+/**
+ * Makes a text an administrator chose safe to put between backticks: a backtick in it would close the code span and
+ * leave the rest to be read as Markdown, a link included.
+ */
+function toCodeSpanText(value: string): string {
+	return value.replaceAll('`', '\u02CB');
+}
+
 function emptyToNull(value: string | null | undefined): string | null {
 	return value === null || value === undefined || value.trim() === '' ? null : value;
 }
@@ -208,9 +216,9 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 	}
 
 	private displayDescription(t: Translator, previous: string | null, next: string | null): string {
-		if (previous === null) return t('events/guilds-logs:serverUpdateDescriptionAdded', { value: next! });
-		if (next === null) return t('events/guilds-logs:serverUpdateDescriptionRemoved', { value: previous });
-		return t('events/guilds-logs:serverUpdateDescription', { previous, next });
+		if (previous === null) return t('events/guilds-logs:serverUpdateDescriptionAdded', { value: toCodeSpanText(next!) });
+		if (next === null) return t('events/guilds-logs:serverUpdateDescriptionRemoved', { value: toCodeSpanText(previous) });
+		return t('events/guilds-logs:serverUpdateDescription', { previous: toCodeSpanText(previous), next: toCodeSpanText(next) });
 	}
 
 	private displayDiscoverySplash(t: Translator, previous: string | null, next: string | null): string {
@@ -253,7 +261,7 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 	}
 
 	private displayName(t: Translator, previous: string, next: string): string {
-		return t('events/guilds-logs:serverUpdateName', { previous, next });
+		return t('events/guilds-logs:serverUpdateName', { previous: toCodeSpanText(previous), next: toCodeSpanText(next) });
 	}
 
 	private displayOwner(t: Translator, previous: string, next: string): string {

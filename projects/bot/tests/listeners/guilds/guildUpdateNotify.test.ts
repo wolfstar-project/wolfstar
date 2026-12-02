@@ -102,4 +102,9 @@ describe('guildUpdateNotify', () => {
 		const log = await render(createGuild({ name: '*Old*', icon: 'old' }), createGuild({ name: '*Old*', icon: 'new' }));
 		expect(textOf(log)).toContain('\\\\*Old\\\\*');
 	});
+
+	test('GIVEN a description with a backtick and a link THEN it cannot leave the code span', async () => {
+		const log = await render(createGuild({ description: 'old' }), createGuild({ description: 'x` [phish](https://example.com)' }));
+		expect(textOf(log)).not.toContain('x`');
+	});
 });
