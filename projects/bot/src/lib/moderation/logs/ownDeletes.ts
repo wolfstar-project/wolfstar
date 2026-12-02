@@ -73,13 +73,18 @@ export function decodeOwnDeleteSource(value: string): OwnDeleteSource | null {
  * Remembers that the bot is about to delete a message of a member, and why, so the log of the deleted message says so.
  *
  * @remarks It is in Redis: the deletion and its event may be handled by different processes. Without a connection
- * nothing is remembered.
+ * nothing is remembered, and an error of Redis is only logged: the mark only feeds a line of a log, and must never
+ * keep the bot from deleting what it has to.
  */
 export async function markOwnMessageDelete(channelId: Snowflake, messageId: Snowflake, source: OwnDeleteSource): Promise<void> {
 	const { redis } = container;
 	if (redis?.status !== 'ready') return;
 
-	await redis.set(getKey(channelId, messageId), encodeOwnDeleteSource(source), 'EX', OwnDeleteSeconds);
+	try {
+		await redis.set(getKey(channelId, messageId), encodeOwnDeleteSource(source), 'EX', OwnDeleteSeconds);
+	} catch (error) {
+		container.logger.error(`[Logs] Could not mark the deletion of ${messageId} in ${channelId}:`, error);
+	}
 }
 
 /**
@@ -89,8 +94,13 @@ export async function takeOwnMessageDelete(channelId: Snowflake, messageId: Snow
 	const { redis } = container;
 	if (redis?.status !== 'ready') return null;
 
-	const value = await redis.getdel(getKey(channelId, messageId));
-	return value === null ? null : decodeOwnDeleteSource(value);
+	try {
+		const value = await redis.getdel(getKey(channelId, messageId));
+		return value === null ? null : decodeOwnDeleteSource(value);
+	} catch (error) {
+		container.logger.error(`[Logs] Could not read the mark of the deletion of ${messageId} in ${channelId}:`, error);
+		return null;
+	}
 }
 
 /**
@@ -100,7 +110,11 @@ export async function forgetOwnMessageDelete(channelId: Snowflake, messageId: Sn
 	const { redis } = container;
 	if (redis?.status !== 'ready') return;
 
-	await redis.del(getKey(channelId, messageId));
+	try {
+		await redis.del(getKey(channelId, messageId));
+	} catch (error) {
+		container.logger.error(`[Logs] Could not forget the mark of the deletion of ${messageId} in ${channelId}:`, error);
+	}
 }
 
 /**

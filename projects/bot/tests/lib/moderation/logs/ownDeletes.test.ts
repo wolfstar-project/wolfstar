@@ -123,3 +123,34 @@ describe('own message deletions', () => {
 		);
 	});
 });
+
+describe('own message deletions when Redis fails', () => {
+	const channelId = '254360814063058945';
+	const messageId = '254360814063058946';
+	const remove = vi.fn(async () => undefined);
+	const failure = async () => Promise.reject(new Error('OOM command not allowed'));
+	let previousRedis: unknown;
+	let previousGateway: unknown;
+
+	beforeEach(() => {
+		previousRedis = (container as any).redis;
+		previousGateway = container.gatewayClient;
+		(container as any).redis = { status: 'ready', set: vi.fn(failure), getdel: vi.fn(failure), del: vi.fn(failure) };
+		container.gatewayClient = { messages: { delete: remove } } as never;
+		remove.mockClear();
+	});
+
+	afterEach(() => {
+		(container as any).redis = previousRedis;
+		container.gatewayClient = previousGateway as never;
+	});
+
+	test('GIVEN a mark Redis refuses THEN the message is deleted anyway', async () => {
+		await expect(deleteMarkedMessage(channelId, messageId, { kind: 'honeypot' })).resolves.toBe(true);
+		expect(remove).toHaveBeenCalledWith(channelId, messageId, undefined);
+	});
+
+	test('GIVEN a read Redis refuses THEN nobody is named', async () => {
+		await expect(takeOwnMessageDelete(channelId, messageId)).resolves.toBeNull();
+	});
+});

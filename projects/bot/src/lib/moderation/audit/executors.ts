@@ -46,12 +46,18 @@ export async function rememberAuditExecutor(guildId: Snowflake, keys: readonly A
 
 	const pipeline = redis.pipeline();
 	for (const key of keys) pipeline.set(getKey(guildId, key), `${executorId}:${createdAt}`, 'EX', AuditExecutorSeconds);
-	await pipeline.exec();
+	try {
+		await pipeline.exec();
+	} catch (error) {
+		container.logger.error(`[AuditTrail] ${guildId}: could not remember the executor ${executorId}:`, error);
+	}
 }
 
 /**
  * Waits for who made the audit log entry of one of the keys, see {@linkcode rememberAuditExecutor}. The entry may come
- * before the event or after it, so the keys are read at once and then again until one is set or the time is up.
+ * before the event or after it, so the keys are read at once and then again until one is set or the time is up. The
+ * entry that is taken is deleted, so two changes of the same thing a moment apart do not both name who made the first.
+ * An error of Redis names nobody.
  *
  * @returns The ID of the executor, or `null` when none came, the bot cannot view the audit log or there is no
  * connection: then nothing is waited for.
@@ -70,8 +76,20 @@ export async function waitForAuditExecutor(
 	const oldest = Date.now() - maxAge;
 	const deadline = Date.now() + timeout;
 	while (true) {
-		const found = readNewestExecutor(await redis.mget(...names), oldest);
-		if (found) return found;
+		let values: (string | null)[];
+		try {
+			values = await redis.mget(...names);
+		} catch (error) {
+			container.logger.error(`[AuditTrail] ${logger.guild.id}: could not read the executors:`, error);
+			return null;
+		}
+
+		const found = readNewestExecutor(values, oldest);
+		if (found) {
+			// The entry explains this change and no other: a later change of the same thing waits for its own entry.
+			await redis.del(names[found.index]).catch(() => null);
+			return found.executorId;
+		}
 
 		const left = deadline - Date.now();
 		if (left <= 0) return null;
@@ -80,20 +98,21 @@ export async function waitForAuditExecutor(
 }
 
 /**
- * The executor of the newest entry among the values read, of an entry made at `oldest` or later.
+ * The executor of the newest entry among the values read, of an entry made at `oldest` or later, and the index of its
+ * key.
  */
-function readNewestExecutor(values: readonly (string | null)[], oldest: number): Snowflake | null {
-	let newest: { executorId: Snowflake; createdAt: number } | null = null;
-	for (const value of values) {
+function readNewestExecutor(values: readonly (string | null)[], oldest: number): { executorId: Snowflake; index: number } | null {
+	let newest: { executorId: Snowflake; createdAt: number; index: number } | null = null;
+	for (const [index, value] of values.entries()) {
 		if (value === null) continue;
 
 		const [executorId, createdAt] = value.split(':');
 		const time = Number(createdAt);
 		if (!executorId || !Number.isFinite(time) || time < oldest) continue;
-		if (newest === null || time > newest.createdAt) newest = { executorId, createdAt: time };
+		if (newest === null || time > newest.createdAt) newest = { executorId, createdAt: time, index };
 	}
 
-	return newest?.executorId ?? null;
+	return newest;
 }
 
 /**

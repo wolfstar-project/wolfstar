@@ -13,6 +13,7 @@ describe('audit executors', () => {
 	const redis = {
 		status: 'ready',
 		mget,
+		del: async (name: string) => Number(stored.delete(name)),
 		pipeline: () => {
 			const queued: [string, string, number][] = [];
 			const pipeline = {
@@ -123,5 +124,49 @@ describe('audit executors', () => {
 		const t = vi.fn();
 		await expect(getChangedByLine(t as never, logger(false), [key])).resolves.toBeNull();
 		expect(t).not.toHaveBeenCalled();
+	});
+});
+
+describe('audit executors when Redis fails or a log already took the entry', () => {
+	const guildId = '254360814063058944';
+	const key = { action: AuditLogEvent.ChannelUpdate, targetId: '254360814063058945' };
+	const logger = { guild: { id: guildId }, canViewAuditLogs: async () => true } as never;
+	let previous: unknown;
+
+	beforeEach(() => {
+		previous = (container as any).redis;
+	});
+
+	afterEach(() => {
+		(container as any).redis = previous;
+	});
+
+	test('GIVEN Redis refusing the write THEN remembering does not throw', async () => {
+		(container as any).redis = {
+			status: 'ready',
+			pipeline: () => ({
+				set() {
+					return this;
+				},
+				exec: async () => Promise.reject(new Error('OOM'))
+			})
+		};
+		await expect(rememberAuditExecutor(guildId, [key], '7', Date.now())).resolves.toBeUndefined();
+	});
+
+	test('GIVEN Redis refusing the read THEN nobody is named', async () => {
+		(container as any).redis = { status: 'ready', mget: async () => Promise.reject(new Error('timeout')) };
+		await expect(waitForAuditExecutor(logger, [key])).resolves.toBeNull();
+	});
+
+	test('GIVEN an entry a log already took THEN the next change of the same channel does not take it again', async () => {
+		const stored = new Map<string, string>([[`wolfstar:audit:executor:${guildId}:${key.action}:${key.targetId}`, `7:${Date.now()}`]]);
+		(container as any).redis = {
+			status: 'ready',
+			mget: async (...names: string[]) => names.map((name) => stored.get(name) ?? null),
+			del: async (...names: string[]) => names.filter((name) => stored.delete(name)).length
+		};
+		await expect(waitForAuditExecutor(logger, [key])).resolves.toBe('7');
+		await expect(waitForAuditExecutor(logger, [key], { timeout: 0 })).resolves.toBeNull();
 	});
 });
