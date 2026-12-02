@@ -119,16 +119,22 @@ export async function waitForAuditExecutor(
 
 		if (candidates.length > 0) {
 			// The entries explain this change and no other: a later change of the same thing waits for its own entry. They
-			// are deleted by their ID, so an entry written since stays, and only the log that deletes one takes it: another
-			// log that read it at the same moment names nobody.
-			// One entry of each key, the oldest: the same person who changed the same thing twice before any log read made
-			// two entries, one for the log of each change.
+			// are deleted by their ID, so an entry written since stays, and only the log that deletes one takes it. One entry
+			// of each key, the oldest: the same person who changed the same thing twice before any log read made two
+			// entries, one for the log of each change.
 			let consumed = false;
 			for (const { index, entryId } of getOldestOfEachKey(candidates)) {
-				if ((await redis.hdel(names[index], entryId).catch(() => 0)) === 1) consumed = true;
+				const deleted = await redis.hdel(names[index], entryId).catch(() => null);
+				// An error of Redis names nobody:
+				if (deleted === null) return null;
+				if (deleted === 1) consumed = true;
 			}
 
-			return consumed ? candidates[0].executorId : null;
+			if (consumed) return candidates[0].executorId;
+
+			// Another log took these entries first: read again at once, for an entry that is left, then wait for this
+			// change's own as before. The entries it took are gone, so this does not loop on them.
+			continue;
 		}
 
 		const left = deadline - Date.now();

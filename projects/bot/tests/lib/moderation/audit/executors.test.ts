@@ -189,6 +189,17 @@ describe('audit executors', () => {
 		await expect(waitForAuditExecutor(logger(), [update], { timeout: 0 })).resolves.toBe('7');
 	});
 
+	test('GIVEN two logs reading two entries of the same moderator at once THEN the one that loses the first claims the second', async () => {
+		await rememberAuditExecutor(guildId, [update], '7', Date.now() - 100, 'first');
+		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'second');
+		const results = await Promise.all([
+			waitForAuditExecutor(logger(), [update], { timeout: 0 }),
+			waitForAuditExecutor(logger(), [update], { timeout: 0 })
+		]);
+		expect(results).toEqual(['7', '7']);
+		expect(redis.hashes.get(hashName(update))?.size).toBe(0);
+	});
+
 	test('GIVEN entries nobody took for more than 30 seconds THEN writing a new one removes them', async () => {
 		await rememberAuditExecutor(guildId, [update], '7', Date.now() - 40_000, 'old');
 		await rememberAuditExecutor(guildId, [update], '8', Date.now(), 'new');
