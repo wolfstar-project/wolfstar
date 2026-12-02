@@ -290,8 +290,8 @@ importers:
         specifier: ^1.2.4
         version: 1.2.4
       '@sapphire/pieces':
-        specifier: ^4.4.1
-        version: 4.4.1
+        specifier: ^5.0.1
+        version: 5.0.1
       '@sapphire/ratelimits':
         specifier: ^3.0.0
         version: 3.0.0
@@ -3151,6 +3151,10 @@ packages:
 
   '@sapphire/pieces@4.4.1':
     resolution: {integrity: sha512-2v49P++RzHGb23bdjSa9u7flkdvhrq94IUO9PneY538TILN5QiMxfaXVK+pDR2YR7jpQYBy9APwtFDes2Svykg==}
+    engines: {node: '>=v14.0.0', npm: '>=7.0.0'}
+
+  '@sapphire/pieces@5.0.1':
+    resolution: {integrity: sha512-1trHwNMjWcWk156SLhsNAzmQMCXd+K+TWMAlt8tlvWxgklMCESW4AiCJ1ytQzFsIUdUUYaEmsXp678DBJrDQAw==}
     engines: {node: '>=v14.0.0', npm: '>=7.0.0'}
 
   '@sapphire/ratelimits@3.0.0':
@@ -9010,6 +9014,11 @@ snapshots:
       '@discordjs/collection': 2.1.1
       '@sapphire/utilities': 3.18.3
       tslib: 2.9.1
+
+  '@sapphire/pieces@5.0.1':
+    dependencies:
+      '@discordjs/collection': 2.1.1
+      '@sapphire/utilities': 3.18.3
 
   '@sapphire/ratelimits@3.0.0': {}
 
