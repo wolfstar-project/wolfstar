@@ -24,8 +24,14 @@ describe('toComponentsLog', () => {
 		expect(message.allowed_mentions).toEqual({ parse: [] });
 		const lines = texts(message);
 		expect(lines).toContain('### Role Created');
-		expect(lines).toContain('\\*Staff\\* (123)');
+		expect(lines).toContain('`*Staff* (123)`');
 		expect(lines).toContain('• **Color**: `#fff`');
+	});
+
+	test('GIVEN an author named with a link THEN the name is in a code span it cannot leave', () => {
+		const message = toComponentsLog({ embeds: [embed().setAuthor({ name: '`[phish](https://example.com)' })] }, 'ShortDateTime');
+
+		expect(texts(message)).toContain('`\u02CB[phish](https://example.com)`');
 	});
 
 	test('GIVEN an embed with a thumbnail THEN the title sits in a section next to it', () => {

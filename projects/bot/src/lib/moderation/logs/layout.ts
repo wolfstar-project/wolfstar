@@ -1,6 +1,5 @@
 import { Colors } from '#utils/constants';
 import { createEventLogMessage } from '#utils/functions/logs';
-import { escapeMarkdown } from 'wolfstar-shared';
 import type { MessageCreateOptions } from '@wolfstar/plugin-gateway';
 import type { APIEmbed } from 'discord-api-types/v10';
 
@@ -8,6 +7,14 @@ import type { APIEmbed } from 'discord-api-types/v10';
  * The embed of a log as the API holds it, which an {@linkcode EmbedBuilder} gives with `toJSON()`.
  */
 type LogEmbed = APIEmbed;
+
+/**
+ * Makes a text a member or an administrator chose safe to put between backticks: a backtick in it would close the code
+ * span and leave the rest to be read as Markdown, a link included.
+ */
+export function toCodeSpanText(value: string): string {
+	return value.replaceAll('`', '\u02CB');
+}
 
 /**
  * Makes the components layout of a log out of its embed, for the servers that turned `logs.components-layout` on.
@@ -40,7 +47,8 @@ export function toComponentsLog(message: MessageCreateOptions, timeFormat: strin
 	const log = createEventLogMessage({
 		color: embed.color ?? Colors.Amber,
 		title,
-		details: embed.author === undefined ? '' : escapeMarkdown(embed.author.name),
+		// The name is a member's or a role's: in a code span no link or heading in it is rendered.
+		details: embed.author === undefined ? '' : `\`${toCodeSpanText(embed.author.name)}\``,
 		thumbnail: embed.thumbnail?.url,
 		content: content.join('\n'),
 		images: embed.image === undefined ? undefined : [embed.image.url],

@@ -98,9 +98,10 @@ describe('guildUpdateNotify', () => {
 		expect(log?.components).toBeUndefined();
 	});
 
-	test('GIVEN a server named with Markdown THEN the name is shown as typed', async () => {
-		const log = await render(createGuild({ name: '*Old*', icon: 'old' }), createGuild({ name: '*Old*', icon: 'new' }));
-		expect(textOf(log)).toContain('\\\\*Old\\\\*');
+	test('GIVEN a server named with a link THEN the name is in a code span it cannot leave', async () => {
+		const name = '`[phish](https://example.com)';
+		const log = await render(createGuild({ name, icon: 'old' }), createGuild({ name, icon: 'new' }));
+		expect(textOf(log)).toContain('"name":"\u02CB[phish](https://example.com)"');
 	});
 
 	test('GIVEN a description with a backtick and a link THEN it cannot leave the code span', async () => {

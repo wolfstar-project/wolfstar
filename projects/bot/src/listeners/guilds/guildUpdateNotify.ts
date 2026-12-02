@@ -1,7 +1,8 @@
 import { readSettings } from '#lib/database';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { toChannelsArray } from 'wolfstar-shared';
-import { differenceArray, differenceBitField, escapeMarkdown, seconds } from 'wolfstar-shared';
+import { differenceArray, differenceBitField, seconds } from 'wolfstar-shared';
+import { toCodeSpanText } from '#lib/moderation/logs/layout';
 import { Colors } from '#utils/constants';
 import { createEventLogMessage, getLogger } from '#utils/functions';
 import { EmbedBuilder } from '@discordjs/builders';
@@ -16,14 +17,6 @@ import type {
 	GuildPremiumTier,
 	GuildVerificationLevel
 } from 'discord-api-types/v10';
-
-/**
- * Makes a text an administrator chose safe to put between backticks: a backtick in it would close the code span and
- * leave the rest to be read as Markdown, a link included.
- */
-function toCodeSpanText(value: string): string {
-	return value.replaceAll('`', '\u02CB');
-}
 
 function emptyToNull(value: string | null | undefined): string | null {
 	return value === null || value === undefined || value.trim() === '' ? null : value;
@@ -61,7 +54,7 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 				const log = createEventLogMessage({
 					color: Colors.Amber,
 					title: t('events/guilds-logs:serverUpdate'),
-					details: t('events/guilds-logs:serverUpdateDetails', { name: escapeMarkdown(next.name) }),
+					details: t('events/guilds-logs:serverUpdateDetails', { name: toCodeSpanText(next.name) }),
 					content: changes.join('\n'),
 					images: this.getChangedImages(previous, next),
 					footer: t('events/guilds-logs:serverUpdateFooter', { guildId: next.id }),
