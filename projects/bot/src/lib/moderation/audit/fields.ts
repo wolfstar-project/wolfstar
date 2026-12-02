@@ -20,11 +20,13 @@ export function getChangedFields<T>(previous: T, next: T, map: AuditFieldMap<T>)
  * whatever its order (the roles of an emoji), or the text of anything else, as it is.
  */
 function normalizeAuditValue(value: unknown): string {
-	if (value === null || value === undefined || value === '') return 'null';
+	// Each kind of value has its own prefix, so the text `null` is never nothing and a text is never a list:
+	if (value === null || value === undefined || value === '') return 'n:';
 	// A list is the same whatever its order, and an empty one is nothing; a text is kept as it is, commas included:
-	if (Array.isArray(value)) return value.length === 0 ? 'null' : JSON.stringify(value.map(String).sort());
-	if (typeof value === 'object') return JSON.stringify(value);
-	return String(value);
+	if (Array.isArray(value)) return value.length === 0 ? 'n:' : `l:${JSON.stringify(value.map(String).sort())}`;
+	if (typeof value === 'string') return `s:${value}`;
+	if (typeof value === 'object') return `o:${JSON.stringify(value)}`;
+	return `v:${String(value)}`;
 }
 
 /**

@@ -41,6 +41,11 @@ describe('hashAuditValue', () => {
 		expect(hashAuditValue('a')).not.toBe(hashAuditValue('b'));
 	});
 
+	test('GIVEN the text null THEN it is not nothing', () => {
+		expect(hashAuditValue('null')).not.toBe(hashAuditValue(null));
+		expect(getChangedValues({ topic: null }, { topic: 'null' }, [['topic', 'topic']])).toEqual({ topic: hashAuditValue('null') });
+	});
+
 	test('GIVEN two texts with the same words in another order THEN the hashes differ, a text is not a list', () => {
 		expect(hashAuditValue('alpha,beta')).not.toBe(hashAuditValue('beta,alpha'));
 	});
