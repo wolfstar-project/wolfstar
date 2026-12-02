@@ -313,7 +313,7 @@ export function renderSetupStep(context: SetupContext): APIInteractionResponseCa
 				disabled: draft.step <= 1
 			},
 			last
-				? { type: ComponentType.Button, style: ButtonStyle.Success, label: t(`${Root}:finish`), custom_id: id(ownerId, 'finish') }
+				? { type: ComponentType.Button, style: ButtonStyle.Success, label: t(`${Root}:finish`), custom_id: id(ownerId, 'finish', draft.id) }
 				: { type: ComponentType.Button, style: ButtonStyle.Primary, label: t(`${Root}:next`), custom_id: id(ownerId, 'next') },
 			{ type: ComponentType.Button, style: ButtonStyle.Secondary, label: t(`${Root}:cancel`), custom_id: id(ownerId, 'cancel') }
 		)

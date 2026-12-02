@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { container } from '@wolfstar/http-framework';
 import type { Snowflake } from 'discord-api-types/v10';
 import type { GuildData, ReadonlyGuildData } from 'wolfstar-database';
@@ -48,6 +49,11 @@ const SetupDraftSeconds = hours(1) / 1000;
  * What an administrator has chosen so far. Nothing is written until the last step.
  */
 export interface SetupDraft {
+	/**
+	 * Tells this draft from the ones before it. The Finish button carries it, so a panel left from a draft that was
+	 * finished or cancelled cannot write the choices of the one that followed.
+	 */
+	id: string;
 	/** The step on screen, from 1. */
 	step: number;
 	modules: Record<SetupModule, boolean>;
@@ -67,9 +73,9 @@ export interface SetupDraft {
 }
 
 /**
- * The choices of a draft, without the step and the seed.
+ * The choices of a draft, without its id, the step and the seed.
  */
-export type SetupChoices = Omit<SetupDraft, 'step' | 'seed'>;
+export type SetupChoices = Omit<SetupDraft, 'id' | 'step' | 'seed'>;
 
 /**
  * Starts a draft. A server that was never set up starts from the recommended modules, as the dashboard does; one that
@@ -93,7 +99,7 @@ export function createSetupDraft(settings: ReadonlyGuildData, configured: boolea
 		language: settings.language
 	};
 
-	return { step: 1, ...choices, seed: configured ? structuredClone(choices) : null };
+	return { id: randomUUID().slice(0, 8), step: 1, ...choices, seed: configured ? structuredClone(choices) : null };
 }
 
 /**

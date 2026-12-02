@@ -274,9 +274,10 @@ describe('the steps', () => {
 	});
 
 	test('GIVEN the review THEN it can go back to each step and Finish replaces Continue', () => {
-		const actions = ids(draft({ step: 5 }));
+		const review = draft({ step: 5 });
+		const actions = ids(review);
 		expect(actions.filter((action) => action.verb === 'goto').map((action) => action.extra)).toEqual(['1', '2', '3', '4']);
-		expect(actions.some((action) => action.verb === 'finish')).toBe(true);
+		expect(actions.find((action) => action.verb === 'finish')?.extra).toBe(review.id);
 		expect(actions.some((action) => action.verb === 'next')).toBe(false);
 	});
 

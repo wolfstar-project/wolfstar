@@ -176,7 +176,7 @@ describe('guildSetup interaction handler', () => {
 
 	test('GIVEN Finish THEN the settings are written once, as the administrator, and the draft is gone', async () => {
 		await start();
-		const finish = click('finish');
+		const finish = click('finish', (await loadSetupDraft(guildId, ownerId))!.id);
 		await create().run(finish.interaction, finish.content);
 
 		expect(applySetup).toHaveBeenCalledTimes(1);
@@ -189,7 +189,7 @@ describe('guildSetup interaction handler', () => {
 	test('GIVEN a channel the bot cannot post in THEN nothing is saved and the channels step says which', async () => {
 		await start();
 		vi.mocked(findSetupChannelProblem).mockResolvedValue({ channelId, problem: { code: 'MissingPermissions', missing: ['SendMessages'] } });
-		const finish = click('finish');
+		const finish = click('finish', (await loadSetupDraft(guildId, ownerId))!.id);
 		await create().run(finish.interaction, finish.content);
 
 		expect(applySetup).not.toHaveBeenCalled();
@@ -197,10 +197,20 @@ describe('guildSetup interaction handler', () => {
 		expect((await loadSetupDraft(guildId, ownerId))!.step).toBe(2);
 	});
 
+	test('GIVEN the Finish of a panel from an earlier draft THEN nothing is written', async () => {
+		await start();
+		const stale = click('finish', 'older');
+		await create().run(stale.interaction, stale.content);
+
+		expect(applySetup).not.toHaveBeenCalled();
+		expect(messageText(stale.answers[1]![1])).toContain('commands/setup:expired');
+		expect(await loadSetupDraft(guildId, ownerId)).not.toBeNull();
+	});
+
 	test('GIVEN administrator roles the dashboard would refuse THEN nothing is saved and the roles step says why', async () => {
 		await start();
 		vi.mocked(findSetupAccessProblem).mockResolvedValue('not-administrator');
-		const finish = click('finish');
+		const finish = click('finish', (await loadSetupDraft(guildId, ownerId))!.id);
 		await create().run(finish.interaction, finish.content);
 
 		expect(applySetup).not.toHaveBeenCalled();
@@ -208,7 +218,7 @@ describe('guildSetup interaction handler', () => {
 		expect((await loadSetupDraft(guildId, ownerId))!.step).toBe(3);
 
 		vi.mocked(findSetupAccessProblem).mockResolvedValue('lockout');
-		const again = click('finish');
+		const again = click('finish', (await loadSetupDraft(guildId, ownerId))!.id);
 		await create().run(again.interaction, again.content);
 		expect(messageText(again.answers[1]![1])).toContain('commands/setup:accessLockout');
 	});
