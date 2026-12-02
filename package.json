@@ -8,7 +8,7 @@
 	"type": "module",
 	"scripts": {
 		"build": "pnpm -r run build",
-		"dev": "pnpm --filter wolfstar-bot dev",
+		"dev": "pnpm prisma:generate && pnpm --filter wolfstar-database --filter wolfstar-shared build && pnpm --filter wolfstar-bot dev",
 		"watch": "pnpm --filter wolfstar-bot watch",
 		"stars": "pnpm --filter wolfstar-bot exec stars",
 		"prisma:generate": "pnpm --filter wolfstar-database prisma:generate",
