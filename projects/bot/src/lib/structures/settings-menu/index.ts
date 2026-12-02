@@ -22,8 +22,10 @@ export * from '#lib/structures/settings-menu/values';
  */
 export async function createSettingsMenuContext(interaction: Target, guildId: Snowflake, ownerId: Snowflake): Promise<SettingsMenuContext> {
 	const guild = await container.gatewayClient.guilds.fetch(guildId);
+	const t = getSupportedUserLanguageT(interaction);
 	return {
-		t: createTranslator(getSupportedUserLanguageT(interaction)),
+		t: createTranslator(t),
+		locale: t.lng,
 		ownerId,
 		guild,
 		settings: await readSettings(guildId),

@@ -774,6 +774,11 @@ declare module "i18next" {
         menuSelectRole: "Select the roles";
         menuSelectChannel: "Select the channels";
         menuSelectLanguage: "Select a language";
+        menuModalTitle: "Edit {{name}}";
+        menuPickLanguage: "The language I use in this server. It may not be available in the one you want.";
+        menuPickTimeFormat: "How I write dates and times. Each reader sees them in their own language and time zone.";
+        menuPickChoice: "Pick one of the options.";
+        menuChoiceExample: "e.g., {{example}}";
         menuModalLabel: "New value, leave empty to reset";
         menuModalLabelList: "One value per line, leave empty to reset";
         menuTimezoneGroupAmericas: "Americas";

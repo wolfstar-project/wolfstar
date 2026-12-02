@@ -9,6 +9,7 @@ import {
 	claimSettingsExpiredNotice,
 	renderSettingsExpired,
 	SettingsMenuLifetime,
+	getLanguageFlag,
 	getSettingKind,
 	getVisibleGroups,
 	getVisibleKeys,
@@ -32,6 +33,20 @@ import { UserSerializer as StringSerializer } from '#root/serializers/string';
 import { container } from '@wolfstar/http-framework';
 import type { Guild } from '@wolfstar/plugin-gateway';
 import { ComponentType, MessageFlags } from 'discord-api-types/v10';
+
+/**
+ * The label of a modal that holds a select menu, as the language, the time format and the choices have it.
+ */
+interface ChoiceLabel {
+	label: string;
+	description?: string;
+	component: {
+		type: ComponentType;
+		custom_id: string;
+		required: boolean;
+		options: { value: string; label: string; description?: string; default?: boolean; emoji?: { name: string } }[];
+	};
+}
 
 const ownerId = '266624760782258186';
 const guildId = '254360814063058944';
@@ -356,19 +371,15 @@ describe('settings menu', () => {
 			expect(countComponents(message.components!)).toBeLessThanOrEqual(40);
 		});
 
-		test('GIVEN a key with a few options THEN its editor has a select menu with each one, the stored one picked', () => {
+		test('GIVEN a key with a few options THEN its modal has a select menu with each one, the stored one picked', () => {
 			const context = createContext({ logsMessageUpdateStyle: 'Separate' });
 			const key = getConfigurableKeys().get('logsMessageUpdateStyle')!;
-			const message = renderSettingsEditor(context, key, 0);
-			const container = message.components![0] as {
-				components: { components?: { type: ComponentType; options?: { value: string; label: string; default: boolean }[] }[] }[];
-			};
-			const select = container.components
-				.flatMap((component) => component.components ?? [])
-				.find((component) => component.type === ComponentType.StringSelect);
+			const [label] = renderSettingsModal(context, key, 0).components as unknown as ChoiceLabel[];
 
 			expect(getSettingKind(key)).toBe('choice');
-			expect(select?.options?.map((option) => [option.value, option.label, option.default])).toEqual([
+			expect(label.component.type).toBe(ComponentType.StringSelect);
+			expect(label.component.required).toBe(true);
+			expect(label.component.options.map((option) => [option.value, option.label, option.default])).toEqual([
 				['Difference', 'serializers:messageUpdateStyleDifference', false],
 				['Separate', 'serializers:messageUpdateStyleSeparate', true]
 			]);
@@ -383,18 +394,14 @@ describe('settings menu', () => {
 			);
 		});
 
-		test('GIVEN the time format THEN its editor offers each format and its value shows the time the way the format writes it', () => {
+		test('GIVEN the time format THEN its modal offers each format with an example and an icon, the stored one picked', () => {
 			const key = getConfigurableKeys().get('timeFormat')!;
-			const message = renderSettingsEditor(createContext({ timeFormat: 'LongDate' }), key, 0);
-			const container = message.components![0] as {
-				components: { components?: { type: ComponentType; options?: { value: string; default: boolean }[] }[] }[];
-			};
-			const select = container.components
-				.flatMap((component) => component.components ?? [])
-				.find((component) => component.type === ComponentType.StringSelect);
+			const modal = renderSettingsModal(createContext({ timeFormat: 'LongDate' }), key, 0);
+			const [label] = modal.components as unknown as ChoiceLabel[];
 
 			expect(getSettingKind(key)).toBe('choice');
-			expect(select?.options?.map((option) => [option.value, option.default])).toEqual([
+			expect(modal.title.length).toBeLessThanOrEqual(45);
+			expect(label.component.options.map((option) => [option.value, option.default])).toEqual([
 				['ShortDateTime', false],
 				['LongDateTime', false],
 				['ShortDate', false],
@@ -402,6 +409,36 @@ describe('settings menu', () => {
 				['ShortTime', false],
 				['LongTime', false]
 			]);
+			expect(label.component.options.map((option) => option.description)).toEqual([
+				'commands/conf:menuChoiceExample {"example":"April 20, 2021 04:20 PM"}',
+				'commands/conf:menuChoiceExample {"example":"Tuesday, April 20, 2021 04:20 PM"}',
+				'commands/conf:menuChoiceExample {"example":"04/20/2021"}',
+				'commands/conf:menuChoiceExample {"example":"April 20, 2021"}',
+				'commands/conf:menuChoiceExample {"example":"04:20 PM"}',
+				'commands/conf:menuChoiceExample {"example":"04:20:30 PM"}'
+			]);
+			// A clock for what is a time, a calendar for the rest:
+			expect(label.component.options.map((option) => option.emoji?.name)).toEqual([
+				'calendar_icon',
+				'calendar_icon',
+				'calendar_icon',
+				'calendar_icon',
+				'timer',
+				'timer'
+			]);
+		});
+
+		test('GIVEN the language of the menu THEN the examples of the time format are written in it', () => {
+			const key = getConfigurableKeys().get('timeFormat')!;
+			const [label] = renderSettingsModal({ ...createContext(), locale: 'it' }, key, 0).components as unknown as ChoiceLabel[];
+
+			expect(label.component.options.find((option) => option.value === 'LongDate')?.description).toContain('20 aprile 2021');
+			expect(label.component.options.find((option) => option.value === 'ShortTime')?.description).toContain('16:20');
+		});
+
+		test('GIVEN the time format THEN its value shows the time the way the format writes it', () => {
+			const key = getConfigurableKeys().get('timeFormat')!;
+
 			expect(displaySettingValue(t, key, createContext().settings)).toMatch(/^serializers:timeFormatShortDateTime \(<t:\d+:f>\)$/);
 			expect(displaySettingValue(t, key, createContext({ timeFormat: 'LongTime' }).settings)).toMatch(
 				/^serializers:timeFormatLongTime \(<t:\d+:T>\)$/
@@ -516,6 +553,46 @@ describe('settings menu', () => {
 		test('GIVEN nothing, or only blanks THEN there is nothing to import', () => {
 			expect(readSettingsImportSubmission(submit({}))).toBeNull();
 			expect(readSettingsImportSubmission(submit({ text: '   ' }))).toBeNull();
+		});
+	});
+
+	describe('language', () => {
+		const original = container.i18n;
+		beforeAll(() => {
+			container.i18n = {
+				languages: new Map([
+					['en-US', {}],
+					['it', {}],
+					['pt-BR', {}],
+					['eo', {}]
+				])
+			} as never;
+		});
+		afterAll(() => {
+			container.i18n = original;
+		});
+
+		test('GIVEN the language key THEN it is picked in a modal with a flag on each language and the current one selected', () => {
+			const key = getConfigurableKeys().get('language')!;
+			const modal = renderSettingsModal(createContext({ language: 'it' }), key, 0);
+			const [label] = modal.components as unknown as ChoiceLabel[];
+
+			expect(getSettingKind(key)).toBe('language');
+			expect(modal.title.length).toBeLessThanOrEqual(45);
+			expect(label.component.required).toBe(true);
+			expect(label.component.options.map((option) => [option.value, option.emoji?.name, option.default])).toEqual([
+				['en-US', '🇺🇸', false],
+				['eo', '🌐', false],
+				['it', '🇮🇹', true],
+				['pt-BR', '🇧🇷', false]
+			]);
+			expect(label.component.options.every((option) => option.description === option.value)).toBe(true);
+		});
+
+		test('GIVEN a language THEN its flag is the one of the country it is mostly spoken in', () => {
+			expect(getLanguageFlag('en-GB')).toBe('🇬🇧');
+			expect(getLanguageFlag('ja')).toBe('🇯🇵');
+			expect(getLanguageFlag('not a language')).toBe('🌐');
 		});
 	});
 

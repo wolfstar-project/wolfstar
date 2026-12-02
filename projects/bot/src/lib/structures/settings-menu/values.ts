@@ -11,7 +11,7 @@ import {
 	type SchemaDataKey,
 	type Serializer
 } from '#lib/database';
-import { AppealThreadModes, isTimeFormat, MessageUpdateStyles, TimeFormats, type ReadonlyGuildData } from 'wolfstar-database';
+import { AppealThreadModes, isTimeFormat, MessageUpdateStyles, TimeFormats, type ReadonlyGuildData, type TimeFormat } from 'wolfstar-database';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
 import { channelMention, inlineCode, roleMention, time, TimestampStyles } from '@discordjs/formatters';
 import { isNullish, isNullishOrEmpty, toTitleCase } from '@sapphire/utilities';
@@ -41,7 +41,8 @@ export function getOwnTableModuleSwitches(): SchemaKey[] {
  * How a key is displayed and edited:
  *
  * - `boolean`: toggled with its button.
- * - `role`, `channel`, `language` and `choice`: picked from a select menu.
+ * - `role` and `channel`: picked from a select menu under the description of the key.
+ * - `language` and `choice`: picked from the select menu of a modal, with the current value selected.
  * - `timezone`: picked from the select menus of a modal, one for each group of zones.
  * - `number` and `text`: written in a modal, one value per line for the keys that hold a list.
  * - `readonly`: displayed only, the menu has no editor for its type.
@@ -281,6 +282,60 @@ export function getLanguageName(code: string) {
 	} catch {
 		return code;
 	}
+}
+
+/**
+ * The flag of the country a language is mostly spoken in, for its option in a select menu: `it` is Italy, `en-GB` the
+ * United Kingdom. A globe when the runtime does not know the region, which a language like Esperanto has none of.
+ */
+export function getLanguageFlag(code: string) {
+	try {
+		const { region } = new Intl.Locale(code).maximize();
+		if (region === undefined || !/^[A-Z]{2}$/.test(region)) return '🌐';
+		// A flag is the two regional indicator letters of its country code:
+		return String.fromCodePoint(...[...region].map((letter) => 0x1f1e6 + letter.charCodeAt(0) - 65));
+	} catch {
+		return '🌐';
+	}
+}
+
+/**
+ * The moment every example of a time format shows, which is not today so the examples do not change from a day to the
+ * next: the 20th of April 2021, 16:20:30 UTC.
+ */
+const TimeFormatExampleDate = new Date(Date.UTC(2021, 3, 20, 16, 20, 30));
+
+const TimeFormatExampleOptions: Record<TimeFormat, { date?: Intl.DateTimeFormatOptions; time?: Intl.DateTimeFormatOptions }> = {
+	ShortTime: { time: { hour: '2-digit', minute: '2-digit' } },
+	LongTime: { time: { hour: '2-digit', minute: '2-digit', second: '2-digit' } },
+	ShortDate: { date: { day: '2-digit', month: '2-digit', year: 'numeric' } },
+	LongDate: { date: { dateStyle: 'long' } },
+	ShortDateTime: { date: { dateStyle: 'long' }, time: { hour: '2-digit', minute: '2-digit' } },
+	LongDateTime: { date: { dateStyle: 'full' }, time: { hour: '2-digit', minute: '2-digit' } }
+};
+
+/**
+ * Writes a time format as Discord draws it, for the example next to it in a select menu, where a timestamp cannot be
+ * shown: `LongDate` is `20 April 2021`. It is written in the language the user reads the menu in, with the date of
+ * {@linkcode TimeFormatExampleDate} in UTC.
+ *
+ * @param format - The time format.
+ * @param locale - The language to write it in, `en-US` when the runtime does not know it.
+ */
+export function getTimeFormatExample(format: TimeFormat, locale = 'en-US') {
+	const { date, time: timeOptions } = TimeFormatExampleOptions[format];
+	const write = (options: Intl.DateTimeFormatOptions) => {
+		try {
+			return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(TimeFormatExampleDate);
+		} catch {
+			return new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(TimeFormatExampleDate);
+		}
+	};
+
+	return [date, timeOptions]
+		.filter((options): options is Intl.DateTimeFormatOptions => options !== undefined)
+		.map(write)
+		.join(' ');
 }
 
 /**
