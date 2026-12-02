@@ -1,7 +1,6 @@
 import { readSettings } from '#lib/database';
 import { UserListener } from '#root/listeners/guilds/guildUpdateNotify';
 import { getLogger } from '#utils/functions';
-import type { EmbedBuilder } from '@discordjs/builders';
 
 vi.mock('#lib/database', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/database')>()),
@@ -18,10 +17,22 @@ vi.mock('@wolfstar/plugin-i18next', async (importOriginal) => ({
 	fetchT: vi.fn(async () => (key: string, options?: Record<string, unknown>) => `${key} ${JSON.stringify(options ?? {})}`)
 }));
 
+interface LogMessage {
+	components: { type: number; components: { type: number; content?: string; items?: unknown[] }[] }[];
+}
+
+function textOf(message: LogMessage | null): string {
+	return (message?.components[0]?.components ?? []).map((component) => component.content ?? '').join('\n');
+}
+
 function createGuild(overrides: Record<string, unknown> = {}) {
 	return {
 		id: '254360814063058944',
 		name: 'Wolfstar HQ',
+		icon: null,
+		banner: null,
+		splash: null,
+		discoverySplash: null,
 		iconURL: () => null,
 		bannerURL: () => null,
 		discoverySplashURL: () => null,
@@ -34,11 +45,11 @@ function createGuild(overrides: Record<string, unknown> = {}) {
 	};
 }
 
-async function render(previous: ReturnType<typeof createGuild>, next: ReturnType<typeof createGuild>): Promise<EmbedBuilder | null> {
-	let message: EmbedBuilder | null = null;
+async function render(previous: ReturnType<typeof createGuild>, next: ReturnType<typeof createGuild>): Promise<LogMessage | null> {
+	let message: LogMessage | null = null;
 	vi.mocked(readSettings).mockResolvedValue({ logsServerUpdate: '1' } as never);
 	vi.mocked(getLogger).mockResolvedValue({
-		send: async ({ makeMessage }: { makeMessage: () => Promise<EmbedBuilder | null> }) => {
+		send: async ({ makeMessage }: { makeMessage: () => Promise<LogMessage | null> }) => {
 			message = await makeMessage();
 		}
 	} as never);
@@ -61,8 +72,15 @@ describe('guildUpdateNotify', () => {
 	});
 
 	test('GIVEN a description that is cleared to an empty string THEN it is logged as removed, not as an empty value', async () => {
-		const embed = await render(createGuild({ description: 'Hello' }), createGuild({ description: '' }));
-		expect(embed?.data.description).toContain('serverUpdateDescriptionRemoved');
+		const log = await render(createGuild({ description: 'Hello' }), createGuild({ description: '' }));
+		expect(textOf(log)).toContain('serverUpdateDescriptionRemoved');
+	});
+
+	test('GIVEN a new icon THEN the log is made of components and shows the new icon', async () => {
+		const log = await render(createGuild({ icon: 'old' }), createGuild({ icon: 'new', iconURL: () => 'https://cdn.example/icons/new.png' }));
+		expect(textOf(log)).toContain('serverUpdateIcon');
+		const gallery = log?.components[0]?.components.find((component) => component.type === 12);
+		expect(gallery?.items).toEqual([{ media: { url: 'https://cdn.example/icons/new.png' } }]);
 	});
 
 	test('GIVEN two equal feature lists in different arrays THEN nothing is logged', async () => {
