@@ -10,6 +10,7 @@ import { downloadConfigurationFile } from '#lib/database/settings/transfer/attac
 import { MaximumConfigurationFileSize } from '#lib/database/settings/transfer/format';
 import { createConfigurationExportMessage, createConfigurationImportMessage } from '#lib/database/settings/transfer/messages';
 import {
+	ResetChoiceValue,
 	RootModuleValue,
 	SettingsModalInputId,
 	getTimeZoneInputId,
@@ -165,17 +166,17 @@ export class UserInteractionHandler extends InteractionHandler {
 	}
 
 	/**
-	 * Opens the editor of a key: a view with a select menu for the keys that are picked, a modal for the ones that are
-	 * written.
+	 * Opens the editor of a key: a view with a select menu for the roles and the channels, a modal for everything else, a
+	 * text input for what is written and a select menu for what is chosen from a list.
 	 */
 	private async edit(interaction: ComponentInteraction, guildId: Snowflake, action: SettingsMenuAction, key: SchemaKey) {
 		const context = await createSettingsMenuContext(interaction, guildId, action.ownerId);
 		switch (getSettingKind(key)) {
 			case 'role':
 			case 'channel':
+				return interaction.update(renderSettingsEditor(context, key, action.page));
 			case 'language':
 			case 'choice':
-				return interaction.update(renderSettingsEditor(context, key, action.page));
 			case 'number':
 			case 'text':
 			case 'timezone':
@@ -187,8 +188,23 @@ export class UserInteractionHandler extends InteractionHandler {
 
 	private async submit(interaction: ModalInteraction, guildId: Snowflake, action: SettingsMenuAction, key: SchemaKey) {
 		const context = await createSettingsMenuContext(interaction, guildId, action.ownerId);
+		const kind = getSettingKind(key);
+		// A language or a word of a list is picked in the select menu of the modal, and checked as a pick is:
+		if (kind === 'language' || kind === 'choice') {
+			const picked = getModalValues(interaction.data.components, SettingsModalInputId);
+			// The first option of the select menu puts the key back to its default:
+			if (picked[0] === ResetChoiceValue) {
+				return this.commit(interaction, guildId, action, key, () => ({ [key.property]: key.default }), context.t);
+			}
+
+			const parsed = await validateSettingPick(this.getSerializerContext(context, key), picked);
+			if (!parsed.ok) return interaction.reply(renderStatus('error', parsed.error));
+
+			return this.commit(interaction, guildId, action, key, () => ({ [key.property]: parsed.value }), context.t);
+		}
+
 		let input: string;
-		if (getSettingKind(key) === 'timezone') {
+		if (kind === 'timezone') {
 			// A select menu for each group of zones, of which the user picks one:
 			const picked = (Object.keys(TimeZoneGroups) as TimeZoneGroup[]).flatMap((group) =>
 				getModalValues(interaction.data.components, getTimeZoneInputId(group))
