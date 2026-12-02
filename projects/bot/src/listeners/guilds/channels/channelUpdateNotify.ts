@@ -5,7 +5,7 @@ import { seconds } from 'wolfstar-shared';
 import { differenceBitField, differenceMap } from 'wolfstar-shared';
 import { Colors, LongWidthSpace } from '#utils/constants';
 import { getChangedByLine } from '#lib/moderation/audit/executors';
-import type { AuditKey } from '#lib/moderation/audit/targets';
+import { getChannelUpdateAuditKeys, type OverwriteBits } from '#lib/moderation/audit/channels';
 import { getLogger } from '#utils/functions';
 import { EmbedBuilder } from '@discordjs/builders';
 import { isGuildBasedChannel, isNsfwChannel } from '@wolfstar/http-framework-utilities/gateway';
@@ -21,21 +21,16 @@ import type {
 	TextChannel,
 	VoiceChannel
 } from '@wolfstar/plugin-gateway';
-import { AuditLogEvent, ChannelType, OverwriteType } from 'discord-api-types/v10';
+import { ChannelType, OverwriteType } from 'discord-api-types/v10';
 
 /**
- * The audit log entries an update of a channel may come from: a thread has its own, and a change of the permissions of
- * a channel is an entry of its overwrites, not of the channel.
+ * The overwrites of a channel, by the ID of the role or member they are for; a thread has none of its own.
  */
-function getChannelUpdateKeys(channel: GuildBasedChannel): AuditKey[] {
-	if (channel.isThread()) return [{ action: AuditLogEvent.ThreadUpdate, targetId: channel.id }];
+function getOverwriteBits(channel: GuildBasedChannel): Map<string, OverwriteBits> {
+	if (channel.isThread()) return new Map();
 
-	return [
-		AuditLogEvent.ChannelUpdate,
-		AuditLogEvent.ChannelOverwriteCreate,
-		AuditLogEvent.ChannelOverwriteUpdate,
-		AuditLogEvent.ChannelOverwriteDelete
-	].map((action) => ({ action, targetId: channel.id }));
+	const { cache } = (channel as NonThreadGuildBasedChannel).permissionOverwrites;
+	return new Map(cache.map((overwrite) => [overwrite.id, { allow: overwrite.allow.bitField, deny: overwrite.deny.bitField }]));
 }
 
 @RegisterAsDispatchListener('channelUpdate')
@@ -55,11 +50,18 @@ export class UserListener extends EventGatewayListener<'channelUpdate'> {
 			channelId: settings.logsChannelUpdate,
 			makeMessage: async () => {
 				const t = createTranslator(await fetchT(logger.guild));
-				const changes: string[] = [...this.differenceChannel(t, previous, next)];
+				const propertyChanges = [...this.differenceChannelProperties(t, previous, next)];
+				const changes: string[] = [...propertyChanges, ...this.differenceChannelOverwrites(t, previous, next)];
 				if (changes.length === 0) return null;
 
-				// Who did it, when the audit log says so:
-				const changedBy = await getChangedByLine(t, logger, getChannelUpdateKeys(next));
+				// Who did it, when the audit log says so, from the entries of what the log found changed and no other:
+				const keys = getChannelUpdateAuditKeys(next.id, {
+					thread: next.isThread(),
+					propertiesChanged: propertyChanges.length > 0,
+					previousOverwrites: getOverwriteBits(previous),
+					nextOverwrites: getOverwriteBits(next)
+				});
+				const changedBy = await getChangedByLine(t, logger, keys);
 				if (changedBy !== null) changes.push(changedBy);
 
 				return new EmbedBuilder()
@@ -72,7 +74,12 @@ export class UserListener extends EventGatewayListener<'channelUpdate'> {
 		});
 	}
 
-	private *differenceChannel(t: Translator, previous: GuildBasedChannel, next: GuildBasedChannel) {
+	private *differenceChannelOverwrites(t: Translator, previous: GuildBasedChannel, next: GuildBasedChannel) {
+		if (previous.type !== next.type || next.isThread()) return;
+		yield* this.differencePermissionOverwrites(t, previous as NonThreadGuildBasedChannel, next as NonThreadGuildBasedChannel);
+	}
+
+	private *differenceChannelProperties(t: Translator, previous: GuildBasedChannel, next: GuildBasedChannel) {
 		yield* this.differenceGuildChannel(t, previous, next);
 
 		const isThread = next.isThread();
@@ -95,10 +102,6 @@ export class UserListener extends EventGatewayListener<'channelUpdate'> {
 				break;
 			default:
 			// No Op
-		}
-
-		if (!isThread) {
-			yield* this.differencePermissionOverwrites(t, previous as NonThreadGuildBasedChannel, next as NonThreadGuildBasedChannel);
 		}
 	}
 
