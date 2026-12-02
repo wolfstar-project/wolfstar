@@ -1,4 +1,5 @@
 import { isWebhookMessage, resolveOnErrorCodes } from '#common';
+import { deleteMarkedMessage } from '#lib/moderation/logs/ownDeletes';
 import { readSettings } from '#lib/database';
 import { shouldAutoDelete } from '#lib/moderation/cleanup/filters';
 import { readAutoDeletes } from '#lib/moderation/cleanup/store';
@@ -57,7 +58,7 @@ export class UserListener extends EventGatewayListener<'messageCreate'> {
 		}
 
 		await resolveOnErrorCodes(
-			this.container.gatewayClient.messages.delete(message.channelId, message.id, 'Auto delete'),
+			deleteMarkedMessage(message.channelId, message.id, { kind: 'autodelete' }, 'Auto delete'),
 			RESTJSONErrorCodes.UnknownMessage,
 			RESTJSONErrorCodes.MissingAccess,
 			RESTJSONErrorCodes.MissingPermissions

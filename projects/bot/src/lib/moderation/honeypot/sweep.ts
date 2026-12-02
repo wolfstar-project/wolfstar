@@ -62,7 +62,7 @@ export async function sweepHoneypotMessages({ guildId, userId, caughtAt, deleteS
 	let deleted = 0;
 	for (const [channelId, list] of byChannel) {
 		try {
-			deleted += await bulkDeleteChannelMessages(guildId, channelId, list);
+			deleted += await bulkDeleteChannelMessages(guildId, channelId, list, { userId: process.env.CLIENT_ID, source: { kind: 'honeypot' } });
 		} catch (error) {
 			container.logger.error(`[Honeypot] Could not delete what ${userId} left in ${channelId} of the guild ${guildId}:`, error);
 		}

@@ -1,16 +1,30 @@
+import { getChangedFields, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
 import { readSettings } from '#lib/database';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { differenceArray } from 'wolfstar-shared';
 import { Colors } from '#utils/constants';
+import { getChangedByLine } from '#lib/moderation/audit/executors';
 import { getLogger } from '#utils/functions';
+import { AuditLogEvent } from 'discord-api-types/v10';
 import { EmbedBuilder } from '@discordjs/builders';
 import { fetchT } from '@wolfstar/plugin-i18next';
 import { EventGatewayListener, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
 import type { GuildEmoji } from '@wolfstar/plugin-gateway';
 
+/**
+ * What a member can change of an emoji and the log shows, named as the entries of the audit log name it: its name and
+ * the roles that can use it. The other changes the log shows (availability...) have no entry.
+ */
+const EmojiFields: AuditFieldMap<GuildEmoji> = [
+	['name', 'name'],
+	['roleIds', 'roles', (roleIds: readonly string[]) => [...roleIds].sort().join(',')]
+];
+
 @RegisterAsDispatchListener('emojiUpdate')
 export class UserListener extends EventGatewayListener<'emojiUpdate'> {
 	public async run(previous: GuildEmoji, next: GuildEmoji) {
+		// When the event came: the entry of the audit log that explains it is not much older.
+		const receivedAt = Date.now();
 		const settings = await readSettings(next);
 		const logger = await getLogger(next);
 		await logger.send({
@@ -20,6 +34,15 @@ export class UserListener extends EventGatewayListener<'emojiUpdate'> {
 				const t = createTranslator(await fetchT(logger.guild));
 				const changes: string[] = [...this.differenceEmoji(t, previous, next)];
 				if (changes.length === 0) return null;
+
+				// Who did it, when the audit log says so, from an entry of a change the log shows:
+				const changedBy = await getChangedByLine(
+					t,
+					logger,
+					getUpdateAuditKeys(AuditLogEvent.EmojiUpdate, next.id, getChangedFields(previous, next, EmojiFields)),
+					{ since: receivedAt }
+				);
+				if (changedBy !== null) changes.push(changedBy);
 
 				return new EmbedBuilder()
 					.setColor(Colors.Yellow)

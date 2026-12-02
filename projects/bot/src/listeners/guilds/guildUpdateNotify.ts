@@ -1,15 +1,17 @@
+import { getChangedFields, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
 import { readSettings } from '#lib/database';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { toChannelsArray } from 'wolfstar-shared';
 import { differenceArray, differenceBitField, seconds } from 'wolfstar-shared';
 import { toCodeSpanText } from '#lib/moderation/logs/layout';
 import { Colors } from '#utils/constants';
+import { getChangedByLine } from '#lib/moderation/audit/executors';
 import { createEventLogMessage, getLogger } from '#utils/functions';
 import { EmbedBuilder } from '@discordjs/builders';
 import { fetchT } from '@wolfstar/plugin-i18next';
 import { EventGatewayListener, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
 import type { Guild, SystemChannelFlagsBitField } from '@wolfstar/plugin-gateway';
-import { GuildMFALevel } from 'discord-api-types/v10';
+import { AuditLogEvent, GuildMFALevel } from 'discord-api-types/v10';
 import type {
 	GuildDefaultMessageNotifications,
 	GuildExplicitContentFilter,
@@ -23,11 +25,41 @@ function emptyToNull(value: string | null | undefined): string | null {
 }
 
 type ChannelFlags = Readonly<SystemChannelFlagsBitField>;
+
+/**
+ * What the log shows of the server that a member can change, named as the entries of the audit log name it (the boost
+ * tier and count are not changed by anybody, and have no entry).
+ */
+const GuildFields: AuditFieldMap<Guild> = [
+	['afkChannelId', 'afk_channel_id'],
+	['afkTimeout', 'afk_timeout'],
+	['banner', 'banner_hash'],
+	['defaultMessageNotifications', 'default_message_notifications'],
+	['description', 'description', (value: string | null | undefined) => emptyToNull(value)],
+	['discoverySplash', 'discovery_splash_hash'],
+	['explicitContentFilter', 'explicit_content_filter'],
+	['icon', 'icon_hash'],
+	['mfaLevel', 'mfa_level'],
+	['name', 'name'],
+	['ownerId', 'owner_id'],
+	['preferredLocale', 'preferred_locale'],
+	['publicUpdatesChannelId', 'public_updates_channel_id'],
+	['rulesChannelId', 'rules_channel_id'],
+	['splash', 'splash_hash'],
+	['systemChannelFlags', 'system_channel_flags', (value: ChannelFlags | null) => value?.bitField ?? null],
+	['systemChannelId', 'system_channel_id'],
+	['vanityURLCode', 'vanity_url_code', (value: string | null | undefined) => emptyToNull(value)],
+	['verificationLevel', 'verification_level'],
+	['widgetChannelId', 'widget_channel_id'],
+	['widgetEnabled', 'widget_enabled']
+];
 type Features = readonly `${GuildFeature}`[];
 
 @RegisterAsDispatchListener('guildUpdate')
 export class UserListener extends EventGatewayListener<'guildUpdate'> {
 	public async run(previous: Guild | null, next: Guild) {
+		// When the event came: the entry of the audit log that explains it is not much older.
+		const receivedAt = Date.now();
 		// The guild was not cached, there is nothing to compare it with:
 		if (previous === null) return;
 
@@ -40,6 +72,15 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 				const t = createTranslator(await fetchT(next));
 				const changes: string[] = [...this.differenceGuild(t, previous, next)];
 				if (changes.length === 0) return null;
+
+				// Who did it, when the audit log says so:
+				const changedBy = await getChangedByLine(
+					t,
+					logger,
+					getUpdateAuditKeys(AuditLogEvent.GuildUpdate, next.id, getChangedFields(previous, next, GuildFields)),
+					{ since: receivedAt }
+				);
+				if (changedBy !== null) changes.push(changedBy);
 
 				// The components layout is an experiment, a server turns it on with `logs.components-layout`:
 				if (!settings.logsComponentsLayout) {

@@ -3,6 +3,7 @@ import { createTranslator, type TranslationKey, type Translator } from '#lib/str
 import { toPermissionsArray } from 'wolfstar-shared';
 import { seconds } from 'wolfstar-shared';
 import { Colors, LongWidthSpace } from '#utils/constants';
+import { getChangedByLine } from '#lib/moderation/audit/executors';
 import { getLogger } from '#utils/functions';
 import { EmbedBuilder } from '@discordjs/builders';
 import { isGuildBasedChannel, isNsfwChannel, isThreadChannel } from '@wolfstar/http-framework-utilities/gateway';
@@ -17,11 +18,13 @@ import type {
 	TextChannel,
 	VoiceChannel
 } from '@wolfstar/plugin-gateway';
-import { ChannelType, OverwriteType } from 'discord-api-types/v10';
+import { AuditLogEvent, ChannelType, OverwriteType } from 'discord-api-types/v10';
 
 @RegisterAsDispatchListener('channelCreate')
 export class UserListener extends EventGatewayListener<'channelCreate'> {
 	public async run(created: AnyChannel) {
+		// When the event came: the entry of the audit log that explains it is not much older.
+		const receivedAt = Date.now();
 		// The event is also emitted for the channels that are not of a guild, the threads have their own event:
 		if (!isGuildBasedChannel(created) || isThreadChannel(created)) return;
 
@@ -34,13 +37,19 @@ export class UserListener extends EventGatewayListener<'channelCreate'> {
 			makeMessage: async () => {
 				const t = createTranslator(await fetchT(logger.guild));
 				const changes: string[] = [...this.getChannelInformation(t, channel)];
+
+				// Who did it, when the audit log says so:
+				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.ChannelCreate, targetId: channel.id }], {
+					since: receivedAt
+				});
+				if (changedBy !== null) changes.push(changedBy);
 				return new EmbedBuilder()
 					.setColor(Colors.Green)
 					.setAuthor({
 						name: `${channel.name} (${channel.id})`,
 						iconURL: logger.guild.iconURL({ size: 64, extension: 'png' }) ?? undefined
 					})
-					.setDescription(changes.join('\n'))
+					.setDescription(changes.join('\n') || null)
 					.setFooter({ text: t('events/guilds-logs:channelCreate') })
 					.setTimestamp();
 			}

@@ -1,4 +1,5 @@
 import { floatPromise, resolveGuild, resolveOnErrorCodes } from '#common';
+import { deleteMarkedMessage } from '#lib/moderation/logs/ownDeletes';
 import { seconds } from 'wolfstar-shared';
 import { fetchUserReportEnabled } from '#lib/database';
 import { ModerationActions } from '#lib/moderation/actions/index';
@@ -210,7 +211,7 @@ async function tellModeratorSpared(message: GuildMessage, action: HoneypotAction
  */
 async function deleteCaughtMessage(message: GuildMessage, subject: string): Promise<void> {
 	const deleted = await resolveOnErrorCodes(
-		container.gatewayClient.messages.delete(message.channelId, message.id, 'Honeypot'),
+		deleteMarkedMessage(message.channelId, message.id, { kind: 'honeypot' }, 'Honeypot'),
 		...IgnoredDeleteCodes
 	);
 	container.logger.debug(`[Honeypot] ${subject}: ${deleted === null ? 'the message could not be deleted' : 'the message was deleted'}`);

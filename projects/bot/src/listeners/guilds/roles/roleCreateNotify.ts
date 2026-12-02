@@ -2,7 +2,9 @@ import { readSettings } from '#lib/database';
 import { createTranslator, type TranslationKey, type Translator } from '#lib/structures/commands/utils';
 import { toPermissionsArray } from 'wolfstar-shared';
 import { Colors } from '#utils/constants';
+import { getChangedByLine } from '#lib/moderation/audit/executors';
 import { getLogger } from '#utils/functions';
+import { AuditLogEvent } from 'discord-api-types/v10';
 import { EmbedBuilder } from '@discordjs/builders';
 import { fetchT } from '@wolfstar/plugin-i18next';
 import { EventGatewayListener, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
@@ -11,6 +13,8 @@ import type { Role } from '@wolfstar/plugin-gateway';
 @RegisterAsDispatchListener('guildRoleCreate')
 export class UserListener extends EventGatewayListener<'guildRoleCreate'> {
 	public async run(next: Role) {
+		// When the event came: the entry of the audit log that explains it is not much older.
+		const receivedAt = Date.now();
 		const settings = await readSettings(next);
 		const logger = await getLogger(next);
 		await logger.send({
@@ -19,10 +23,14 @@ export class UserListener extends EventGatewayListener<'guildRoleCreate'> {
 			makeMessage: async () => {
 				const t = createTranslator(await fetchT(logger.guild));
 				const changes: string[] = [...this.getRoleInformation(t, next)];
+
+				// Who did it, when the audit log says so:
+				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.RoleCreate, targetId: next.id }], { since: receivedAt });
+				if (changedBy !== null) changes.push(changedBy);
 				return new EmbedBuilder()
 					.setColor(Colors.Green)
 					.setAuthor({ name: `${next.name} (${next.id})`, iconURL: logger.guild.iconURL({ size: 64, extension: 'png' }) ?? undefined })
-					.setDescription(changes.join('\n'))
+					.setDescription(changes.join('\n') || null)
 					.setFooter({ text: t('events/guilds-logs:roleCreate') })
 					.setTimestamp();
 			}

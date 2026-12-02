@@ -1,6 +1,8 @@
 import { readSettings } from '#lib/database';
 import type { GuildTextBasedChannel } from '#lib/moderation/managers';
 import { fetchGuildT } from '#lib/moderation/common';
+import { getOwnDeleteSourceName, takeOwnBulkDelete } from '#lib/moderation/logs/ownDeletes';
+import { createTranslator } from '#lib/structures/commands/utils';
 import type { GuildMessage } from '#lib/types';
 import { Colors } from '#utils/constants';
 import { formatMessage, formatTimestamp } from '#utils/formatters';
@@ -9,7 +11,7 @@ import { EmbedBuilder } from '@discordjs/builders';
 import { channelMention, messageLink, userMention } from '@discordjs/formatters';
 import { EventGatewayListener, snowflakeTimestamp, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
 import type { AttachmentPayload, Message } from '@wolfstar/plugin-gateway';
-import type { AnyNamespace, TFunction } from '@wolfstar/plugin-i18next';
+import { fetchT, type AnyNamespace, type TFunction } from '@wolfstar/plugin-i18next';
 import type { GatewayMessageDeleteBulkDispatchData, Snowflake } from 'discord-api-types/v10';
 
 @RegisterAsDispatchListener('messageDeleteBulk')
@@ -26,7 +28,11 @@ export class UserListener extends EventGatewayListener<'messageDeleteBulk'> {
 		if (!channel) return logger.prune.unset(data.channel_id);
 
 		const messages = data.ids.map((id) => ({ id, message: cachedMessages.find((message) => message.id === id) ?? null }) as BulkMessageEntry);
-		const contextPromise = logger.prune.wait(data.channel_id);
+		// A bulk deletion of the bot is kept in Redis, so the process that made it need not be this one; any other is
+		// looked up in the context of this process, then in the audit log:
+		const own = await takeOwnBulkDelete(data.channel_id, data.ids);
+		// Two bulk deletions of the bot that could be this one name nobody:
+		const contextPromise = own === null ? logger.prune.wait(data.channel_id) : Promise.resolve(own === 'conflict' ? null : own);
 
 		const settings = await readSettings(guild);
 		await logger.send({
@@ -48,10 +54,16 @@ export class UserListener extends EventGatewayListener<'messageDeleteBulk'> {
 							channel: channelMention(channel.id),
 							count: messages.length
 						});
+				// A feature of the bot that deleted them says which, a moderator is named by the line above:
+				const source = context?.source
+					? t('events/messages:messageDeleteBulkSource', {
+							source: getOwnDeleteSourceName(createTranslator(await fetchT(guild)), context.source)
+						})
+					: null;
 
 				const embed = new EmbedBuilder()
 					.setFooter({ text: t('events/messages:messageDeleteBulkFooter') })
-					.setDescription(description)
+					.setDescription(source === null ? description : `${description}\n${source}`)
 					.setColor(Colors.Brown)
 					.setTimestamp();
 
