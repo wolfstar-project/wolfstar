@@ -1,3 +1,4 @@
+import { hashAuditValue } from '#lib/moderation/audit/fields';
 import { rememberAuditExecutor } from '#lib/moderation/audit/executors';
 import { recordAuditEntry } from '#lib/moderation/audit/record';
 import { AuditLogEvent } from 'discord-api-types/v10';
@@ -58,7 +59,7 @@ describe('recordAuditEntry', () => {
 	test('GIVEN a channel delete with no manager THEN the executor is remembered under the channel, with when the bot learned of it', async () => {
 		const logger = createLogger();
 		await recordAuditEntry(logger as never, entry({ action: AuditLogEvent.ChannelDelete }));
-		expect(rememberAuditExecutor).toHaveBeenCalledWith(guildId, [{ action: AuditLogEvent.ChannelDelete, targetId: '1' }], '7', now, '1', []);
+		expect(rememberAuditExecutor).toHaveBeenCalledWith(guildId, [{ action: AuditLogEvent.ChannelDelete, targetId: '1' }], '7', now, '1', {});
 	});
 
 	test('GIVEN a channel update THEN the fields it changed are kept with its executor', async () => {
@@ -73,10 +74,10 @@ describe('recordAuditEntry', () => {
 				]
 			})
 		);
-		expect(rememberAuditExecutor).toHaveBeenCalledWith(guildId, [{ action: AuditLogEvent.ChannelUpdate, targetId: '1' }], '7', now, '1', [
-			'name',
-			'topic'
-		]);
+		expect(rememberAuditExecutor).toHaveBeenCalledWith(guildId, [{ action: AuditLogEvent.ChannelUpdate, targetId: '1' }], '7', now, '1', {
+			name: hashAuditValue('b'),
+			topic: hashAuditValue('c')
+		});
 	});
 
 	test('GIVEN a member prune, which has no target THEN it does not throw', async () => {

@@ -1,3 +1,4 @@
+import { hashAuditValue } from '#lib/moderation/audit/fields';
 import { readSettings } from '#lib/database';
 import { getChangedByLine } from '#lib/moderation/audit/executors';
 import { UserListener } from '#root/listeners/guilds/channels/channelUpdateNotify';
@@ -55,7 +56,7 @@ describe('channelUpdateNotify', () => {
 		expect(getChangedByLine).toHaveBeenCalledWith(
 			expect.any(Function),
 			logger,
-			[{ action: AuditLogEvent.ChannelUpdate, targetId: channelId, fields: ['name'] }],
+			[{ action: AuditLogEvent.ChannelUpdate, targetId: channelId, fields: ['name'], values: { name: hashAuditValue('b') } }],
 			{ since: expect.any(Number) }
 		);
 	});

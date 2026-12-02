@@ -1,4 +1,4 @@
-import { getChangedFields, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
+import { getChangedValues, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
 import { readSettings } from '#lib/database';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { differenceArray } from 'wolfstar-shared';
@@ -39,7 +39,7 @@ export class UserListener extends EventGatewayListener<'emojiUpdate'> {
 				const changedBy = await getChangedByLine(
 					t,
 					logger,
-					getUpdateAuditKeys(AuditLogEvent.EmojiUpdate, next.id, getChangedFields(previous, next, EmojiFields)),
+					getUpdateAuditKeys(AuditLogEvent.EmojiUpdate, next.id, getChangedValues(previous, next, EmojiFields)),
 					{ since: receivedAt }
 				);
 				if (changedBy !== null) changes.push(changedBy);

@@ -1,4 +1,4 @@
-import { getChangedFields, getUpdateAuditKeys } from '#lib/moderation/audit/fields';
+import { getChangedFields, getChangedValues, getUpdateAuditKeys, hashAuditValue } from '#lib/moderation/audit/fields';
 import { AuditLogEvent } from 'discord-api-types/v10';
 
 describe('getChangedFields', () => {
@@ -25,5 +25,30 @@ describe('getUpdateAuditKeys', () => {
 
 	test('GIVEN no field a member can change THEN nothing is awaited', () => {
 		expect(getUpdateAuditKeys(AuditLogEvent.GuildUpdate, '1', [])).toEqual([]);
+	});
+});
+
+describe('hashAuditValue', () => {
+	test('GIVEN the same value as the audit log and the bot read it THEN the hashes are the same', () => {
+		expect(hashAuditValue(['2', '1'])).toBe(hashAuditValue('1,2'));
+		expect(hashAuditValue('')).toBe(hashAuditValue(null));
+		expect(hashAuditValue(undefined)).toBe(hashAuditValue(null));
+		expect(hashAuditValue(5n)).toBe(hashAuditValue(5));
+	});
+
+	test('GIVEN two different values THEN the hashes differ', () => {
+		expect(hashAuditValue('a')).not.toBe(hashAuditValue('b'));
+	});
+});
+
+describe('getChangedValues', () => {
+	test('GIVEN a rename THEN the field is keyed to the hash of the new name', () => {
+		expect(getChangedValues({ name: 'a' }, { name: 'b' }, [['name', 'name']])).toEqual({ name: hashAuditValue('b') });
+	});
+
+	test('GIVEN keys of values THEN they carry the fields and the values', () => {
+		expect(getUpdateAuditKeys(AuditLogEvent.StickerUpdate, '3', { name: 'h' })).toEqual([
+			{ action: AuditLogEvent.StickerUpdate, targetId: '3', fields: ['name'], values: { name: 'h' } }
+		]);
 	});
 });
