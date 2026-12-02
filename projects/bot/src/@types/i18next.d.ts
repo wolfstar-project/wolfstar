@@ -2742,6 +2742,7 @@ declare module "i18next" {
         logTitleDelete: "Message Deleted";
         logTitleUpdate: "Message Edited";
         logDetails: "From: {{user}}   In: {{channel}}";
+        logDeletedBy: "**Deleted by**: {{user}} ({{source}})";
         logFooter: "Author: {{userId}} | Message ID: {{messageId}}";
         logGetUserId: "Get User ID";
         logJumpToMessage: "Jump to Message";
@@ -2756,6 +2757,12 @@ declare module "i18next" {
         messageDeleteBulkUnknown_one: "{{count}} message deleted in {{channel}}";
         messageDeleteBulkUnknown_other: "{{count}} messages deleted in {{channel}}";
         messageDeleteBulkFooter: "Multiple Messages Deleted";
+        messageDeleteBulkSource: "**Source**: {{source}}";
+        deleteSourceAutomod: "auto-moderation";
+        deleteSourceHoneypot: "honeypot";
+        deleteSourceAutoDelete: "automatic deletion";
+        deleteSourceAutoPurge: "automatic purge";
+        deleteSourceReport: "report";
         voiceActivityFooter: "Voice Activity";
       };
       "events/moderation": {

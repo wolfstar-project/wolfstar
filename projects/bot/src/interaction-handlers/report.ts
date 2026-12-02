@@ -1,4 +1,5 @@
 import { fetchUserReportEnabled, readSettings, writeSettings } from '#lib/database';
+import { deleteMarkedMessage } from '#lib/moderation/logs/ownDeletes';
 import { getAction } from '#lib/moderation/actions';
 import type { ModerationAction } from '#lib/moderation/actions/base/ModerationAction';
 import { checkTargetCanBeModerated } from '#lib/moderation/common/checks';
@@ -281,7 +282,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		try {
 			// A message that is already gone is what the moderator wanted:
 			await resolveOnErrorCodes(
-				container.gatewayClient.api.channels.deleteMessage(report.channelId, report.messageId),
+				deleteMarkedMessage(report.channelId, report.messageId, { kind: 'report', moderatorId: interaction.user.id }),
 				RESTJSONErrorCodes.UnknownMessage,
 				RESTJSONErrorCodes.UnknownChannel
 			);

@@ -11,6 +11,7 @@ import type { AdderError } from '#lib/database/utils/Adder';
 import { ModerationActions } from '#lib/moderation/actions/index';
 import { applyMute } from '#lib/moderation/actions/mute';
 import { fetchGuildT } from '#lib/moderation/common';
+import { forgetOwnMessageDelete, markOwnMessageDelete } from '#lib/moderation/logs/ownDeletes';
 import { AutoModerationOnInfraction } from '#lib/moderation/structures/AutoModerationOnInfraction';
 import { Events } from '#lib/types/Enums';
 import type { GuildMessage } from '#lib/types';
@@ -122,7 +123,7 @@ export abstract class ModerationMessageListener<T = unknown, Type extends AutoMo
 		rule?: AutoModerationRule<Type>
 	) {
 		if (AutoModerationOnInfraction.has(bitfield, AutoModerationOnInfraction.flags.Delete) && (await message.deletable)) {
-			floatPromise(this.onDelete(message, language, preProcessed));
+			floatPromise(this.deleteInfringingMessage(message, language, preProcessed, rule));
 		}
 
 		if (
@@ -136,6 +137,27 @@ export abstract class ModerationMessageListener<T = unknown, Type extends AutoMo
 			floatPromise(
 				rule?.logChannelId ? this.onRuleLog(message, rule, language, preProcessed) : this.onLog(message, logChannelId, language, preProcessed)
 			);
+		}
+	}
+
+	/**
+	 * Deletes the message that infringed a rule, marked as a deletion of the auto-moderation first, so its log says who
+	 * deleted it. The mark is forgotten when the deletion fails.
+	 */
+	private async deleteInfringingMessage(
+		message: GuildMessage,
+		language: TFunction<AnyNamespace>,
+		preProcessed: T,
+		rule?: AutoModerationRule<Type>
+	) {
+		if (!rule) return this.onDelete(message, language, preProcessed);
+
+		await markOwnMessageDelete(message.channelId, message.id, { kind: 'automod', ruleId: rule.id });
+		try {
+			return await this.onDelete(message, language, preProcessed);
+		} catch (error) {
+			await forgetOwnMessageDelete(message.channelId, message.id);
+			throw error;
 		}
 	}
 
