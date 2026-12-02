@@ -43,6 +43,7 @@ const PortableTypes = new Set<SchemaKeyType>([
 	'messageUpdateStyle',
 	'number',
 	'string',
+	'timeFormat',
 	'timespan',
 	'timezone',
 	'url'

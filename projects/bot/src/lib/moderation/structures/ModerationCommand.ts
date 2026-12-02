@@ -8,7 +8,8 @@ import { getModeration } from '#utils/functions';
 import { archiveMemberMessages, linkMessageHistory } from '#lib/moderation/histories';
 import { renderStatus, type StatusMessage } from '#utils/status';
 import { addCaseDetails, MaximumCaseStaffNoteLength } from '#lib/moderation/caseEdits';
-import { getCaseTypeEmojiKey, getModerationDoneSentence } from '#lib/moderation/common/wording';
+import type { DirectMessageFailure } from '#lib/moderation/common/directMessage';
+import { describeDirectMessageFailure, getCaseTypeEmojiKey, getModerationDoneSentence, quoteLines } from '#lib/moderation/common/wording';
 import { Emojis } from '#utils/emojis';
 import { deleteForwardedCaseMessage, forwardCaseMessage } from '#lib/moderation/common/util';
 import type { ModerationAction } from '#lib/moderation/actions/base/ModerationAction';
@@ -181,7 +182,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 			await this.inhibit(interaction, parameters);
 			if (!options.confirmed) await this.confirmRecentCase(interaction, parameters);
 			const preHandled = await this.preHandle(interaction, parameters);
-			const handled = { ...parameters, preHandled, directMessageUndelivered: false };
+			const handled = { ...parameters, preHandled, directMessageFailure: null };
 
 			try {
 				await this.checkTargetCanBeModerated(interaction, handled);
@@ -198,7 +199,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 					if (history !== null) await linkMessageHistory(guild.id, history.id, log.id).catch(() => null);
 					// The note and the proof are kept next to the case, so it has to exist first:
 					const warnings = await addCaseDetails(log, { staffNote: args.note, proof: args.proof }, t);
-					answer = this.formatOutput(t, settings, target, log, handled.directMessageUndelivered, warnings);
+					answer = this.formatOutput(t, settings, target, log, handled.directMessageFailure, warnings);
 				} catch (error) {
 					// No case was made for the copy to stand under:
 					if (forwardedId !== null) await deleteForwardedCaseMessage(guild, forwardedId);
@@ -310,7 +311,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 
 			// @ts-expect-error mismatching types due to unions
 			const entry = await this.action.undo(context.guild, options, data);
-			context.directMessageUndelivered = data.directMessageUndelivered === true;
+			context.directMessageFailure = data.directMessageFailure ?? null;
 			return entry;
 		}
 
@@ -321,7 +322,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 
 		// @ts-expect-error mismatching types due to unions
 		const entry = await this.action.apply(context.guild, options, data);
-		context.directMessageUndelivered = data.directMessageUndelivered === true;
+		context.directMessageFailure = data.directMessageFailure ?? null;
 		return entry;
 	}
 
@@ -514,6 +515,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 			moderationDm: settings.messagesModerationDm,
 			reasonDisplay: settings.messagesModerationReasonDisplay,
 			messageDisplay: settings.messagesModerationMessageDisplay,
+			ephemeralResponses: settings.ephemeralResponses,
 			moderatorNameDisplay: settings.messagesModeratorNameDisplay,
 			responses: {
 				messagesResponseBan: settings.messagesResponseBan,
@@ -531,7 +533,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 		settings: ModerationCommand.MessageSettings,
 		target: User,
 		log: ModerationManager.Entry,
-		undelivered: boolean,
+		failure: DirectMessageFailure | null,
 		warnings: readonly string[] = []
 	): ModerationCommand.Answer {
 		// The custom response of the action, when the server wrote one, takes the place of the sentence of the bot. A
@@ -560,7 +562,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 			userId: target.id,
 			duration: log.duration,
 			reason: settings.reasonDisplay ? log.reason : null,
-			undelivered,
+			directMessageFailure: failure,
 			response,
 			warnings
 		});
@@ -761,16 +763,17 @@ function applyModerationOptions(builder: ModerationBuilder, options: ModerationB
 
 /**
  * Whether the response of a moderation command is shown to the channel. An action that is never told to the
- * member (a note) is answered in private whatever the guild displays, since the response has its reason.
+ * member (a note) is answered in private whatever the guild displays, since the response has its reason, and so is
+ * every action in a guild whose responses are ephemeral (`ephemeral-responses`).
  *
  * @param settings - The message settings of the guild.
  * @param action - The action the command applies.
  */
 export function isModerationReplyPublic(
-	settings: Pick<ModerationCommand.MessageSettings, 'messageDisplay'>,
+	settings: Pick<ModerationCommand.MessageSettings, 'messageDisplay' | 'ephemeralResponses'>,
 	action: { readonly isDirectMessageAvailable: boolean }
 ) {
-	return settings.messageDisplay && action.isDirectMessageAvailable;
+	return settings.messageDisplay && !settings.ephemeralResponses && action.isDirectMessageAvailable;
 }
 
 /**
@@ -800,7 +803,10 @@ export function renderModerationOutput(t: Translator, output: ModerationCommand.
 	}
 
 	if (output.reason) lines.push(t('commands/moderation:moderationOutputReason', { reason: output.reason }));
-	const warnings = [...(output.undelivered ? [t('commands/moderation:moderationOutputUndelivered')] : []), ...(output.warnings ?? [])];
+	const warnings = [
+		...(output.directMessageFailure ? [quoteLines(describeDirectMessageFailure(t, output.directMessageFailure))] : []),
+		...(output.warnings ?? [])
+	];
 	lines.push(...warnings, t('commands/moderation:moderationOutputCase', { range: output.id }));
 
 	// The undo of an action reads as the check of Flamey, the action itself as the emoji of its type:
@@ -910,8 +916,8 @@ export declare namespace ModerationCommand {
 		duration: number | null;
 		/** The reason to show, `null` when the server hides it. */
 		reason: string | null;
-		/** Whether the user could not be sent the direct message. */
-		undelivered?: boolean;
+		/** Why the user could not be sent the direct message, `null` when they were or were not to be. */
+		directMessageFailure?: DirectMessageFailure | null;
 		/** The custom response of the server, already written out. */
 		response?: string | null;
 		/** What else could not be done, already translated. */
@@ -925,6 +931,8 @@ export declare namespace ModerationCommand {
 		moderationDm: boolean;
 		reasonDisplay: boolean;
 		messageDisplay: boolean;
+		/** Whether every response is only seen by who ran the command, `ephemeral-responses`. */
+		ephemeralResponses: boolean;
 		moderatorNameDisplay: boolean;
 		/** The custom responses of the server, see `getModerationResponseKey`. */
 		responses: ModerationResponses;
@@ -978,7 +986,7 @@ export declare namespace ModerationCommand {
 		/**
 		 * Set by the handler when the case was made but the user could not be sent the direct message.
 		 */
-		directMessageUndelivered?: boolean;
+		directMessageFailure?: DirectMessageFailure | null;
 	}
 
 	type PostHandleParameters<ValueType> = HandlerParameters<ValueType>;

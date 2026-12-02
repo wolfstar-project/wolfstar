@@ -2,8 +2,10 @@ import { renderStatus } from '#utils/status';
 import { CommandPermissionLevel, getCommandPermissionDenial } from '#lib/structures/commands/permissions';
 import { translateKey, type GuildChatInputInteraction, type TranslationKey } from '#lib/structures/commands/utils';
 import { PermissionsBits } from 'wolfstar-shared';
+import { escapeWhoisText, readWhoisPreferences } from '#lib/structures/whois/profile';
 import { BrandingColors } from '#utils/constants';
-import { EmbedBuilder } from '@discordjs/builders';
+import { renderWhoisRole } from '#lib/structures/whois/render';
+import { roleMention } from '@discordjs/builders';
 import { container, type TransformedArguments } from '@wolfstar/http-framework';
 import { applyLocalizedBuilder, getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
 import { Command, RegisterAsSubcommand } from '@wolfstar/plugin-subcommands-advanced';
@@ -39,26 +41,39 @@ export class UserCommand extends Command {
 		const t = getSupportedUserLanguageT(interaction);
 		const role = options.role === undefined ? await this.getHighestRole(interaction) : this.fromApi(options.role);
 
-		const permissionsString = PermissionsBits.has(role.permissions, PermissionFlagsBits.Administrator)
-			? translateKey(t, 'commands/management:roleInfoAll')
+		const permissions = PermissionsBits.has(role.permissions, PermissionFlagsBits.Administrator)
+			? [translateKey(t, 'commands/management:roleInfoAll')]
 			: role.permissions > 0n
-				? PermissionsBits.toArray(role.permissions)
-						.map((name) => `+ ${translateKey(t, `permissions:${name}` as TranslationKey)}`)
-						.join('\n')
-				: translateKey(t, 'commands/management:roleInfoNoPermissions');
+				? PermissionsBits.toArray(role.permissions).map((name) => `• ${translateKey(t, `permissions:${name}` as TranslationKey)}`)
+				: [];
 
 		const description = translateKey(t, 'commands/management:roleInfoData', {
-			role: { id: role.id, name: role.name, hexColor: `#${role.color.toString(16).padStart(6, '0')}`, rawPosition: role.position },
+			role: {
+				id: role.id,
+				name: escapeWhoisText(role.name),
+				hexColor: `#${role.color.toString(16).padStart(6, '0')}`,
+				rawPosition: role.position
+			},
 			hoisted: translateKey(t, role.hoist ? 'globals:yes' : 'globals:no'),
 			mentionable: translateKey(t, role.mentionable ? 'globals:yes' : 'globals:no')
 		});
 
-		const embed = new EmbedBuilder()
-			.setColor(role.color || BrandingColors.Secondary)
-			.setTitle(`${role.name} [${role.id}]`)
-			.setDescription(description)
-			.addFields({ name: translateKey(t, 'commands/management:roleInfoTitles.PERMISSIONS' as TranslationKey), value: permissionsString });
-		return interaction.reply({ embeds: [embed.toJSON()] });
+		return interaction.reply(
+			renderWhoisRole({
+				title: escapeWhoisText(role.name),
+				ephemeral: (await readWhoisPreferences(interaction.guildId)).ephemeral,
+				subtitle: roleMention(role.id),
+				footer: translateKey(t, 'commands/tools:whoisIdFooter', { id: role.id }),
+				accentColor: role.color || BrandingColors.Secondary,
+				facts: description,
+				permissions: {
+					title: translateKey(t, 'commands/management:roleInfoTitles.PERMISSIONS'),
+					entries: permissions,
+					empty: translateKey(t, 'commands/management:roleInfoNoPermissions'),
+					more: (count) => translateKey(t, 'commands/tools:whoisListMore', { count })
+				}
+			})
+		);
 	}
 
 	private fromApi(role: TransformedArguments.Role): RoleData {

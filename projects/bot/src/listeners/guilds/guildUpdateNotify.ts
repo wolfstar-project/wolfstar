@@ -3,8 +3,7 @@ import { createTranslator, type Translator } from '#lib/structures/commands/util
 import { toChannelsArray } from 'wolfstar-shared';
 import { differenceArray, differenceBitField, seconds } from 'wolfstar-shared';
 import { Colors } from '#utils/constants';
-import { getLogger } from '#utils/functions';
-import { EmbedBuilder } from '@discordjs/builders';
+import { createEventLogMessage, getLogger } from '#utils/functions';
 import { fetchT } from '@wolfstar/plugin-i18next';
 import { EventGatewayListener, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
 import type { Guild, SystemChannelFlagsBitField } from '@wolfstar/plugin-gateway';
@@ -16,6 +15,10 @@ import type {
 	GuildPremiumTier,
 	GuildVerificationLevel
 } from 'discord-api-types/v10';
+
+function emptyToNull(value: string | null | undefined): string | null {
+	return value === null || value === undefined || value.trim() === '' ? null : value;
+}
 
 type ChannelFlags = Readonly<SystemChannelFlagsBitField>;
 type Features = readonly `${GuildFeature}`[];
@@ -36,14 +39,31 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 				const changes: string[] = [...this.differenceGuild(t, previous, next)];
 				if (changes.length === 0) return null;
 
-				return new EmbedBuilder()
-					.setColor(Colors.Yellow)
-					.setAuthor({ name: `${next.name} (${next.id})`, iconURL: next.iconURL({ size: 64, extension: 'png' }) ?? undefined })
-					.setDescription(changes.join('\n'))
-					.setFooter({ text: t('events/guilds-logs:serverUpdate') })
-					.setTimestamp();
+				const log = createEventLogMessage({
+					color: Colors.Amber,
+					title: t('events/guilds-logs:serverUpdate'),
+					details: t('events/guilds-logs:serverUpdateDetails', { name: next.name }),
+					content: changes.join('\n'),
+					images: this.getChangedImages(previous, next),
+					footer: t('events/guilds-logs:serverUpdateFooter', { guildId: next.id }),
+					timeFormat: settings.timeFormat
+				});
+				// The log is typed as a constant, whose allowed mentions are read-only:
+				return { ...log, allowed_mentions: { parse: [] } };
 			}
 		});
+	}
+
+	/**
+	 * The new images of the server, shown under the changes so a moderator sees what the icon or the banner became.
+	 */
+	private getChangedImages(previous: Guild, next: Guild): string[] {
+		const images: (string | null)[] = [];
+		if (previous.icon !== next.icon) images.push(next.iconURL({ size: 512, extension: 'png' }));
+		if (previous.banner !== next.banner) images.push(next.bannerURL({ size: 1024, extension: 'png' }));
+		if (previous.splash !== next.splash) images.push(next.splashURL({ size: 1024, extension: 'png' }));
+		if (previous.discoverySplash !== next.discoverySplash) images.push(next.discoverySplashURL({ size: 1024, extension: 'png' }));
+		return images.filter((url): url is string => url !== null);
 	}
 
 	private *differenceGuild(t: Translator, previous: Guild, next: Guild) {
@@ -63,8 +83,12 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 			yield this.displayDefaultMessageNotifications(t, previous.defaultMessageNotifications, next.defaultMessageNotifications);
 		}
 
-		if (previous.description !== next.description) {
-			yield this.displayDescription(t, previous.description, next.description);
+		// Discord reports a cleared description as `null` or as an empty string depending on the payload, so both
+		// mean "not set" and moving between them is not a change:
+		const previousDescription = emptyToNull(previous.description);
+		const nextDescription = emptyToNull(next.description);
+		if (previousDescription !== nextDescription) {
+			yield this.displayDescription(t, previousDescription, nextDescription);
 		}
 
 		if (previous.discoverySplash !== next.discoverySplash) {
@@ -75,9 +99,7 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 			yield this.displayExplicitContentFilter(t, previous.explicitContentFilter, next.explicitContentFilter);
 		}
 
-		if (previous.features !== next.features) {
-			yield* this.displayFeatures(t, previous.features, next.features);
-		}
+		yield* this.displayFeatures(t, previous.features, next.features);
 
 		if (previous.icon !== next.icon) {
 			yield this.displayIcon(t, previous.iconURL(), next.iconURL());
@@ -131,8 +153,10 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 			yield this.displaySystemChannel(t, previous.systemChannelId, next.systemChannelId);
 		}
 
-		if (previous.vanityURLCode !== next.vanityURLCode) {
-			yield this.displayVanityURLCode(t, previous.vanityURLCode, next.vanityURLCode);
+		const previousVanityURLCode = emptyToNull(previous.vanityURLCode);
+		const nextVanityURLCode = emptyToNull(next.vanityURLCode);
+		if (previousVanityURLCode !== nextVanityURLCode) {
+			yield this.displayVanityURLCode(t, previousVanityURLCode, nextVanityURLCode);
 		}
 
 		if (previous.verificationLevel !== next.verificationLevel) {

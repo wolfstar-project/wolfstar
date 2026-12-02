@@ -1346,15 +1346,9 @@ declare module "i18next" {
         commandHandlerAborted: "Aborted";
         permissionNodesNodeNotExists: "The selected permission node does not exist.";
         permissionNodesCommandNotExists: "The selected command does not exist in the permision node.";
-        guildInfoTitles: {
-          CHANNELS: "Channels";
-          MEMBERS: "Members";
-          OTHER: "Other";
-        };
         guildInfoChannels: "• **{{text}}** Text, **{{voice}}** Voice, **{{categories}}** categories.\n• AFK: {{afkChannelText}}";
         guildInfoChannelsAfkChannelText: "**<#{{afkChannel}}>** after **{{afkTime}}**min";
         guildInfoMembers: "• **{{memberCount, number}}** member(s)\n• Owner: **{{ownerTag}}**\n  (ID: **{{ownerId}}**)";
-        guildInfoOther: "• Roles: **{{size}}**\n• Created: **{{createdAt}}**\n• Verification Level: **{{verificationLevel, humanLevels}}**";
         guildInfoBanner: "Banner Image";
         guildInfoIcon: "Icon Image";
         guildInfoSplash: "Splash Image";
@@ -1513,7 +1507,9 @@ declare module "i18next" {
         unmuteMissingPermission: "I will need the **{{MANAGE_ROLES, permissions}}** permission to be able to unmute.";
         vmuteMissingPermission: "I will need the **{{MUTE_MEMBERS, permissions}}** permission to be able to voice unmute.";
         vmuteUserNotMuted: "This user is not voice muted.";
-        moderationOutputUndelivered: "I could not send them a direct message, they may have them closed.";
+        moderationOutputUndeliveredClosed: "Their direct messages are closed, or they blocked me, so I could not send them one.";
+        moderationOutputUndeliveredNoMutualGuilds: "They share no server with me, so I could not send them a direct message.";
+        moderationOutputUndeliveredFailed: "I could not send them a direct message.";
         moderationOutputCase: "-# Case #{{range}}";
         moderationOutputReason: "**Reason:** {{reason}}";
         moderationOutputPermanent: "permanent";
@@ -2323,7 +2319,10 @@ declare module "i18next" {
         whoisMemberPermissionsAll: "All Permissions";
         whoisMemberRoles_one: "Role [1]";
         whoisMemberRoles_other: "Roles [{{count}}]";
-        whoisMemberRoleListAndMore: "{{count}} more.";
+        whoisListMore: "{{count}} more.";
+        whoisIdFooter: "ID {{id}}";
+        whoisServerMembersUnknown: "• Member count unavailable\n• Owner: **{{ownerTag}}**\n  (ID: **{{ownerId}}**)";
+        whoisServerOther: "• Created: **{{createdAt}}**\n• Verification Level: **{{verificationLevel, humanLevels}}**";
         whoisMemberTitles: {
           createdAt: "Created At";
           joined: "Joined";
@@ -2389,7 +2388,6 @@ declare module "i18next" {
         whoisEmojiMention: "**Mention:** {{value}}";
         whoisEmojiServer: "**Belongs to this server**";
         whoisEmojiAddedBy: "**Added by:** {{user}}";
-        whoisEmojiRoles: "**Only for:** {{roles}}";
         whoisEmojiManaged: "**Managed by an integration**";
         whoisEmojiUnavailable: "**Unavailable**, the server lost the boost level it needs";
       };
@@ -2454,7 +2452,12 @@ declare module "i18next" {
       "events/errors": {
         string: "{{REDCROSS}} Dear {{mention}}, {{message}}";
         unexpectedError: "I found an unexpected error, please report the steps you have taken to my developers!";
-        unexpectedErrorWithContext: "$t(events/errors:unexpectedError)\nYou may add `{{report}}` to the report so they can look what error was triggered.";
+        unexpectedTitle: "Something went wrong";
+        unexpectedBody: "I couldn't complete `{{command}}`.";
+        unexpectedRetryReadOnly: "Try again in a moment. If this keeps happening, contact the bot developers.";
+        unexpectedRetry: "Check whether the command took effect before trying again. If this keeps happening, contact the bot developers.";
+        unexpectedReport: "Report ID";
+        unexpectedDetails: "Technical details · bot owners only";
       };
       "events/guilds-logs": {
         changedBy: "**Changed by**: {{moderator}}";
@@ -2584,6 +2587,8 @@ declare module "i18next" {
         roleUpdatePermissionsRemoved_other: "• **Removed Permissions**: {{values, list(conjunction)}}";
         roleUpdatePosition: "• **Position**: `{{previous, number}}` → `{{next, number}}`";
         serverUpdate: "Server Updated";
+        serverUpdateDetails: "Server: {{name}}";
+        serverUpdateFooter: "Server ID: {{guildId}}";
         serverUpdateAfkChannelAdded: "• **AFK Channel**: Not Set → {{value}}";
         serverUpdateAfkChannelRemoved: "• **AFK Channel**: {{value}} → Not Set";
         serverUpdateAfkChannel: "• **AFK Channel**: {{previous}} → {{next}}";
@@ -3283,6 +3288,9 @@ declare module "i18next" {
         ViewCreatorMonetizationAnalytics: "View Creator Monetization Analytics";
         ViewGuildInsights: "View Server Insights";
         UseExternalApps: "Use External Apps";
+        SetVoiceChannelStatus: "Set Voice Channel Status";
+        PinMessages: "Pin Messages";
+        BypassSlowmode: "Bypass Slowmode";
       };
       preconditions: {
         clientPermissions: "I don't have sufficient permissions! I'm missing: {{missing, permissions, list(conjunction)}}";
@@ -3382,6 +3390,7 @@ declare module "i18next" {
         invalidMessageUpdateStyle: "{{name}} must be one of the following: {{possibles, orList}}.";
         invalidRole: "{{name}} must be a role mention or role id.";
         invalidSnowflake: "{{name}} must be a valid snowflake.";
+        invalidTimeFormat: "{{name}} must be one of the following: {{possibles, orList}}.";
         invalidTimezone: "{{name}} must be the name of a time zone of the IANA database, such as `Europe/Rome`, `America/New_York` or `UTC`.";
         invalidUrl: "{{name}} must be a valid url.";
         invalidUser: "{{name}} must be a mention or valid user id.";
@@ -3407,6 +3416,12 @@ declare module "i18next" {
         reactionRoleInvalid: "Invalid reaction role data.";
         roleNotManageable: "{{name}} must be a role I can give and take: not `@everyone` nor the role of an app, and below my highest role. I also need the Manage Roles permission.";
         stickyRoleInvalid: "Invalid sticky role data.";
+        timeFormatLongDate: "Long Date";
+        timeFormatLongDateTime: "Long Date/Time";
+        timeFormatLongTime: "Long Time";
+        timeFormatShortDate: "Short Date";
+        timeFormatShortDateTime: "Short Date/Time";
+        timeFormatShortTime: "Short Time";
         twitchSubscriptionInvalid: "Invalid data.";
         twitchSubscriptionInvalidStreamer: "Invalid data streamer.";
         uniqueRoleSetInvalid: "Invalid unique role set data.";
@@ -3500,6 +3515,8 @@ declare module "i18next" {
         onboardingEnabled: "Whether new members pass the stages of the onboarding before they are in. Set the stages up with /settings onboarding or on the dashboard.";
         language: "The language I will use for your server. It may not be available in the language you want.";
         timezone: "The time zone of your server, by its name in the IANA database, such as `Europe/Rome` or `America/New_York`. It is `UTC` until you set one.";
+        timeFormat: "How I write the dates and times: the moment a log or a case was made, when a member joined and the like. Whoever reads them sees them in their own language and time zone. `ShortDateTime` is `December 1, 2026 8:34 PM`, `LongDateTime` adds the day of the week, `ShortDate` and `LongDate` leave the time out, `ShortTime` and `LongTime` the date. A time that is about to come (`in 3 days`) is always relative.";
+        ephemeralResponses: "Whether the answers of my commands that the channel would see, such as the ones of the moderation actions, `/whois`, `/slowmode` and `/prune`, are only seen by who ran the command. It is off until you turn it on: they are public. A command that is private already, and the ones with a `show` or `silent` option, which you choose each time, are left as they are.";
         updatesChannel: "The channel where the announcements of the WolfStar support server are posted: updates, new features and maintenance notices. I make it follow the announcement channel, so I need the **Manage Webhooks** permission in it.";
         logsMessageUpdateStyle: "How the log of an edited message shows the change. `Difference` is one text with what was removed struck through and what was added in bold, `Separate` shows the content before and the content after, each in a block of its own.";
         logsWebhooks: "Whether I send the logs through a webhook of their channel, which I create the first time I have something to send there. You can then change its name and its avatar in the settings of the channel. Without the **Manage Webhooks** permission in a channel I send its logs as I do now. The moderation log and the reports are always sent as my own messages.";
@@ -3568,6 +3585,8 @@ declare module "i18next" {
         names: {
           language: "Language";
           timezone: "Time Zone";
+          timeFormat: "Time Format";
+          ephemeralResponses: "Ephemeral Responses";
           updatesChannel: "Updates Channel";
           modulesAutomod: "Auto-moderation Module";
           modulesModeration: "Moderation Module";

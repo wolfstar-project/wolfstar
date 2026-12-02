@@ -3,8 +3,9 @@ import { getTitle, getTranslationKey } from '#lib/moderation/common/util';
 import { encodeCaseMenuId, type CaseMenuVerb } from '#lib/structures/case-menu/ids';
 import { getCaseTypeEmojiKey } from '#lib/moderation/common/wording';
 import { Emojis, getEmojiComponent, type EmojiComponent } from '#utils/emojis';
+import { formatGuildTimestamp } from '#utils/functions';
 import { TypeVariation } from '#utils/moderationConstants';
-import { time, TimestampStyles, userMention } from '@discordjs/formatters';
+import { userMention } from '@discordjs/formatters';
 import { cutText, isNullishOrZero } from '@sapphire/utilities';
 import type { AnyNamespace, TFunction } from '@wolfstar/plugin-i18next';
 import {
@@ -139,6 +140,10 @@ export interface CaseListContext {
 	 * Whether only the moderator sees the list.
 	 */
 	ephemeral: boolean;
+	/**
+	 * How the dates are written, the `time-format` of the guild: `ShortDateTime` when it is left out.
+	 */
+	timeFormat?: string;
 }
 
 /**
@@ -201,7 +206,7 @@ export function renderCaseList(context: CaseListContext, state: CaseListState, e
 	for (const entry of shown.slice(first, first + CasesPerPage)) {
 		body.push({
 			type: ComponentType.Section,
-			components: [{ type: ComponentType.TextDisplay, content: renderCaseListRow(t, entry) }],
+			components: [{ type: ComponentType.TextDisplay, content: renderCaseListRow(t, entry, context.timeFormat) }],
 			accessory: caseMenuButton(id('view', entry.id.toString(), 0), { emoji: getEmojiComponent('ArrowRight') })
 		});
 	}
@@ -238,13 +243,13 @@ export function renderCaseList(context: CaseListContext, state: CaseListState, e
 /**
  * The two lines of a case in the list: its emoji, its ID and its user, then what was done, by whom and when.
  */
-function renderCaseListRow(t: TFunction<AnyNamespace>, entry: ModerationManager.Entry): string {
+function renderCaseListRow(t: TFunction<AnyNamespace>, entry: ModerationManager.Entry, timeFormat?: string): string {
 	const lines = [
 		`${Emojis[getCaseTypeEmojiKey(entry.type)]} **#${entry.id}** ${userMention(entry.userId)}`,
 		`-# ${t('commands/case:listRow', {
 			type: getTitle(t, entry),
 			moderator: userMention(entry.moderatorId),
-			time: time(seconds.fromMilliseconds(entry.createdAt), TimestampStyles.LongDateTime)
+			time: formatGuildTimestamp(seconds.fromMilliseconds(entry.createdAt), timeFormat)
 		})}`
 	];
 	if (entry.isArchived()) lines[1] += ` • ${t('commands/case:statusClosed')}`;

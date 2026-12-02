@@ -1,17 +1,21 @@
 import type { GuildChatInputInteraction, TranslationKey } from '#lib/structures/commands/utils';
 import { translateKey } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
+import { fetchModerationMember } from '#lib/moderation/common/members';
 import { months, seconds } from 'wolfstar-shared';
+import { escapeWhoisText, readWhoisPreferences, type WhoisPreferences } from '#lib/structures/whois/profile';
 import { Colors } from '#utils/constants';
 import { Emojis } from '#utils/emojis';
-import { addAutomaticFields, getUserBadgesString } from '#utils/functions';
+import { formatGuildTimestamp, getUserBadgesString } from '#utils/functions';
+import { renderWhoisUser } from '#lib/structures/whois/render';
+import type { WhoisIdentity, WhoisSection } from '#lib/structures/whois/profile';
 import { PermissionsBits } from 'wolfstar-shared';
 import { getTag } from '#utils/util';
-import { EmbedBuilder, time, TimestampStyles, userMention, roleMention } from '@discordjs/builders';
+import { time, TimestampStyles, userMention, roleMention } from '@discordjs/builders';
 import type { GuildMember, User } from '@wolfstar/plugin-gateway';
 import { applyLocalizedBuilder, getSupportedUserLanguageT, type TFunction } from '@wolfstar/plugin-i18next';
 import { Command, RegisterAsSubcommand } from '@wolfstar/plugin-subcommands-advanced';
-import { PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
+import { MessageFlags, PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
 
 const KeyPermissions = [
 	'BanMembers',
@@ -37,99 +41,97 @@ const Root = 'commands/tools';
 )
 export class UserCommand extends Command {
 	public override async chatInputRun(interaction: GuildChatInputInteraction, options: Command.OptionsOf<'whois user'>) {
-		const deferred = await interaction.defer();
+		const { timeFormat, ephemeral } = await readWhoisPreferences(interaction.guildId);
+		const deferred = await interaction.defer(ephemeral ? { flags: MessageFlags.Ephemeral } : undefined);
 
 		const t = getSupportedUserLanguageT(interaction);
 		const { gatewayClient } = this.container;
 		const userId = options.user?.user.id ?? interaction.user.id;
-		const user = await gatewayClient.users.fetch(userId);
-		const member = await resolveOnErrorCodes(gatewayClient.members.fetch(interaction.guildId, userId), RESTJSONErrorCodes.UnknownMember);
+		let user = await gatewayClient.users.fetch(userId);
+		// Interaction/cache users can omit the global banner. Fetch a full user once for optional profile media.
+		let banner: string | null = null;
+		try {
+			user = await gatewayClient.users.fetch(userId, { force: true });
+			banner = user.bannerURL({ size: 1024 }) ?? null;
+		} catch {
+			this.container.logger.debug(`[Commands] whois user banner unavailable user=${userId}`);
+		}
+		// Resolved interaction options can cache a member without its user. Recover it before reading member getters.
+		const member = await resolveOnErrorCodes(fetchModerationMember(interaction.guildId, userId), RESTJSONErrorCodes.UnknownMember);
 
-		const embed = member ? await this.member(t, interaction.guildId, user, member) : this.user(t, user);
-		return deferred.update({ embeds: [embed.toJSON()] });
+		const profile = member
+			? await this.member(t, interaction.guildId, user, member, banner, { timeFormat, ephemeral })
+			: this.user(t, user, banner, { timeFormat, ephemeral });
+		return deferred.update(profile);
 	}
 
-	private user(t: TFunction, user: User) {
+	private user(t: TFunction, user: User, banner: string | null, preferences: WhoisPreferences) {
 		const createdAt = seconds.fromMilliseconds(user.createdTimestamp);
 		const key = (name: string) => `${Root}:whoisUser${name}` as TranslationKey;
 
-		return new EmbedBuilder()
-			.setColor(Colors.White)
-			.setThumbnail(user.displayAvatarURL({ size: 256, extension: 'png' }))
-			.setDescription(this.getUserInformation(user))
-			.addFields({
-				name: translateKey(t, key('Titles.createdAt')),
-				value: translateKey(t, key('Fields.createdAt'), {
-					userCreatedAt: time(createdAt, TimestampStyles.ShortDateTime),
-					userCreatedAtOffset: time(createdAt, TimestampStyles.RelativeTime)
-				})
-			})
-			.setFooter({ text: translateKey(t, key('Fields.footer'), { user: { id: user.id } }), iconURL: this.getClientAvatar() })
-			.setTimestamp();
+		return renderWhoisUser({
+			...this.identity(user, banner),
+			ephemeral: preferences.ephemeral,
+			kind: 'user',
+			account: `**${translateKey(t, key('Titles.createdAt'))}**\n${translateKey(t, key('Fields.createdAt'), {
+				userCreatedAt: formatGuildTimestamp(createdAt, preferences.timeFormat),
+				userCreatedAtOffset: time(createdAt, TimestampStyles.RelativeTime)
+			})}`,
+			footer: translateKey(t, key('Fields.footer'), { user: { id: user.id } })
+		});
 	}
 
-	private async member(t: TFunction, guildId: string, user: User, member: GuildMember) {
+	private async member(t: TFunction, guildId: string, user: User, member: GuildMember, banner: string | null, preferences: WhoisPreferences) {
 		const createdAt = seconds.fromMilliseconds(user.createdTimestamp);
 		const joinedAt = member.joinedTimestamp === null ? null : seconds.fromMilliseconds(member.joinedTimestamp);
 		const key = (name: string) => `${Root}:whoisMember${name}` as TranslationKey;
 
 		const fields = {
-			memberCreatedAt: time(createdAt, TimestampStyles.ShortDateTime),
+			memberCreatedAt: formatGuildTimestamp(createdAt, preferences.timeFormat),
 			memberCreatedAtOffset: time(createdAt, TimestampStyles.RelativeTime),
-			memberJoinedAt: joinedAt === null ? '' : time(joinedAt, TimestampStyles.ShortDateTime),
+			memberJoinedAt: joinedAt === null ? '' : formatGuildTimestamp(joinedAt, preferences.timeFormat),
 			memberJoinedAtOffset: joinedAt === null ? '' : time(joinedAt, TimestampStyles.RelativeTime)
 		};
 
-		const embed = new EmbedBuilder()
-			.setColor((await member.displayColor) || Colors.White)
-			.setThumbnail(member.displayAvatarURL({ size: 256, extension: 'png' }) ?? user.displayAvatarURL({ size: 256, extension: 'png' }))
-			.setDescription(this.getUserInformation(user, this.getBoostIcon(member.premiumSinceTimestamp)))
-			.addFields(
-				{
-					name: translateKey(t, key('Titles.joined')),
-					value: translateKey(t, key(joinedAt === null ? 'Fields.joinedUnknown' : 'Fields.joinedWithTimestamp'), fields),
-					inline: true
-				},
-				{ name: translateKey(t, key('Titles.createdAt')), value: translateKey(t, key('Fields.createdAt'), fields), inline: true }
-			)
-			.setFooter({ text: translateKey(t, key('Fields.footer'), { member: { id: user.id } }), iconURL: this.getClientAvatar() })
-			.setTimestamp();
-
-		await this.applyMemberRoles(t, guildId, member, embed);
-		await this.applyMemberKeyPermissions(t, member, embed);
-		return embed;
+		const roles = (await member.roles.fetch()).filter((role) => role.id !== guildId).sort((a, b) => b.position - a.position);
+		const identity = this.identity(user, banner, this.getBoostIcon(member.premiumSinceTimestamp));
+		return renderWhoisUser({
+			...identity,
+			ephemeral: preferences.ephemeral,
+			kind: 'member',
+			title: escapeWhoisText(member.nickname ?? user.displayName ?? user.username),
+			accentColor: (await member.displayColor) || Colors.White,
+			thumbnail: { url: member.displayAvatarURL({ size: 256 }) ?? identity.thumbnail!.url, description: user.username },
+			account: `**${translateKey(t, key('Titles.createdAt'))}**\n${translateKey(t, key('Fields.createdAt'), fields)}`,
+			joined: `**${translateKey(t, key('Titles.joined'))}**\n${translateKey(t, key(joinedAt === null ? 'Fields.joinedUnknown' : 'Fields.joinedWithTimestamp'), fields)}`,
+			roles: {
+				title: translateKey(t, `${Root}:whoisMemberRoles`, { count: roles.length }),
+				entries: roles.map((role) => roleMention(role.id)),
+				more: (count) => translateKey(t, `${Root}:whoisListMore`, { count })
+			},
+			permissions: await this.memberKeyPermissions(t, member),
+			footer: translateKey(t, key('Fields.footer'), { member: { id: user.id } })
+		});
 	}
 
-	private getClientAvatar() {
-		return this.container.gatewayClient.user?.displayAvatarURL({ size: 128 });
-	}
-
-	private getUserInformation(user: User, extras = ''): string {
+	private identity(user: User, banner: string | null, extras = ''): WhoisIdentity {
 		const bot = user.bot ? ` ${Emojis.Bot}` : '';
 		const avatar = `[Avatar ${Emojis.Frame}](${user.displayAvatarURL({ size: 4096, extension: 'png' })})`;
 		const badges = getUserBadgesString(Number(user.flags.bitField));
-		const information = `**${getTag(user)}**${bot} - ${userMention(user.id)}${extras} - ${avatar}`;
-		return badges === '' ? information : `${information}\n${badges}`;
+		return {
+			title: escapeWhoisText(user.displayName ?? user.username),
+			subtitle: [`${escapeWhoisText(getTag(user))}${bot} · ${userMention(user.id)}${extras}`, badges, avatar].filter(Boolean).join('\n'),
+			thumbnail: { url: user.displayAvatarURL({ size: 256 }), description: user.username },
+			hero: banner ? { url: banner, description: user.username } : undefined,
+			footer: `ID ${user.id}`
+		};
 	}
 
-	private async applyMemberRoles(t: TFunction, guildId: string, member: GuildMember, embed: EmbedBuilder) {
-		// `@everyone` is not part of the roles of the member:
-		const roles = (await member.roles.fetch()).filter((role) => role.id !== guildId).sort((x, y) => y.position - x.position);
-		if (roles.length === 0) return;
-
-		addAutomaticFields(
-			embed,
-			translateKey(t, `${Root}:whoisMemberRoles`, { count: roles.length }),
-			roles.map((role) => roleMention(role.id)).join(' ')
-		);
-	}
-
-	private async applyMemberKeyPermissions(t: TFunction, member: GuildMember, embed: EmbedBuilder) {
+	private async memberKeyPermissions(t: TFunction, member: GuildMember): Promise<WhoisSection | undefined> {
 		const name = translateKey(t, `${Root}:whoisMemberPermissions`);
 		const bits = BigInt((await member.permissions).bitField);
 		if (PermissionsBits.has(bits, PermissionFlagsBits.Administrator)) {
-			embed.addFields({ name, value: translateKey(t, `${Root}:whoisMemberPermissionsAll`) });
-			return;
+			return { kind: 'text', title: name, text: translateKey(t, `${Root}:whoisMemberPermissionsAll`) };
 		}
 
 		const permissions: string[] = [];
@@ -137,7 +139,15 @@ export class UserCommand extends Command {
 			if (PermissionsBits.has(bits, PermissionFlagsBits[permission])) permissions.push(translateKey(t, `permissions:${permission}`));
 		}
 
-		if (permissions.length > 0) embed.addFields({ name, value: permissions.join(', ') });
+		return permissions.length
+			? {
+					kind: 'list',
+					title: name,
+					entries: permissions,
+					separator: ', ',
+					more: (count) => translateKey(t, `${Root}:whoisListMore`, { count })
+				}
+			: undefined;
 	}
 
 	private getBoostIcon(boostingSince: number | null): string {

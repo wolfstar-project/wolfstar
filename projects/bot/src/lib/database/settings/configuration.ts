@@ -38,6 +38,18 @@ export function getConfiguration() {
 			description: 'settings:timezone',
 			default: 'UTC'
 		},
+		timeFormat: {
+			type: 'timeFormat',
+			name: 'time-format',
+			description: 'settings:timeFormat',
+			default: 'ShortDateTime'
+		},
+		ephemeralResponses: {
+			type: 'boolean',
+			name: 'ephemeral-responses',
+			description: 'settings:ephemeralResponses',
+			default: false
+		},
 		updatesChannel: { type: 'guildTextChannel', name: 'updates-channel', description: 'settings:updatesChannel' },
 
 		// Modules

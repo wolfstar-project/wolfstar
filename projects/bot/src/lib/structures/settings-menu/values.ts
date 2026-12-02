@@ -11,9 +11,9 @@ import {
 	type SchemaDataKey,
 	type Serializer
 } from '#lib/database';
-import { AppealThreadModes, MessageUpdateStyles, type ReadonlyGuildData } from 'wolfstar-database';
+import { AppealThreadModes, isTimeFormat, MessageUpdateStyles, TimeFormats, type ReadonlyGuildData } from 'wolfstar-database';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
-import { channelMention, inlineCode, roleMention } from '@discordjs/formatters';
+import { channelMention, inlineCode, roleMention, time, TimestampStyles } from '@discordjs/formatters';
 import { isNullish, isNullishOrEmpty, toTitleCase } from '@sapphire/utilities';
 import { container } from '@wolfstar/http-framework';
 import type { ChannelType } from 'discord-api-types/v10';
@@ -66,6 +66,7 @@ export function getSettingKind(key: SchemaKey): SettingKind {
 			return 'language';
 		case 'appealThread':
 		case 'messageUpdateStyle':
+		case 'timeFormat':
 			return 'choice';
 		case 'timezone':
 			return 'timezone';
@@ -100,6 +101,8 @@ export function getSettingChoices(key: SchemaKey): readonly string[] {
 			return AppealThreadModes;
 		case 'messageUpdateStyle':
 			return MessageUpdateStyles;
+		case 'timeFormat':
+			return TimeFormats;
 		default:
 			return [];
 	}
@@ -114,6 +117,8 @@ export function getSettingChoiceLabel(t: Translator, key: SchemaKey, value: unkn
 			return t(`serializers:appealThread${String(value)}` as TranslationKey);
 		case 'messageUpdateStyle':
 			return t(`serializers:messageUpdateStyle${String(value)}` as TranslationKey);
+		case 'timeFormat':
+			return t(`serializers:timeFormat${String(value)}` as TranslationKey);
 		default:
 			return String(value);
 	}
@@ -255,7 +260,10 @@ function displaySingleValue(t: Translator, key: SchemaKey, value: unknown): stri
 		case 'language':
 			return `${getLanguageName(String(value))} (${inlineCode(String(value))})`;
 		case 'choice':
-			return getSettingChoiceLabel(t, key, value);
+			// The time is shown the way the format writes it, as Discord draws it for whoever reads the menu:
+			return key.type === 'timeFormat' && isTimeFormat(value)
+				? `${getSettingChoiceLabel(t, key, value)} (${time(new Date(), TimestampStyles[value])})`
+				: getSettingChoiceLabel(t, key, value);
 		case 'number':
 			return String(value);
 		default:

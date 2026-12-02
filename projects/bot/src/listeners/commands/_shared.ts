@@ -1,8 +1,6 @@
 import { translate } from '#lib/i18n/translate';
 import { translateKey, type TranslationKey } from '#lib/structures/commands/utils';
-import { OWNERS } from '#root/config';
 import { getCodeStyle, getLogPrefix } from '#utils/functions';
-import { codeBlock } from '@discordjs/builders';
 import { DiscordAPIError, HTTPError } from '@discordjs/rest';
 import { ResultError } from '@sapphire/result';
 import { cutText, isObject } from '@sapphire/utilities';
@@ -10,7 +8,7 @@ import { ArgumentError, UserError, container } from '@wolfstar/http-framework';
 import type { Command } from '@wolfstar/http-framework';
 import type { TFunction } from '@wolfstar/plugin-i18next';
 import { isSentryInitialized, Sentry } from '@wolfstar/shared-http-pieces';
-import { RESTJSONErrorCodes, type Snowflake } from 'discord-api-types/v10';
+import { RESTJSONErrorCodes } from 'discord-api-types/v10';
 import { exists } from 'i18next';
 
 export function resolveError(t: TFunction, error: UserError | string) {
@@ -66,15 +64,14 @@ export function flattenError(command: Command, error: unknown): UserError | stri
 	return null;
 }
 
-export function generateUnexpectedErrorMessage(userId: Snowflake, command: Command, t: TFunction, error: unknown) {
-	if (OWNERS.includes(userId)) return codeBlock('js', String(error));
-	if (!isSentryInitialized()) return translateKey(t, 'events/errors:unexpectedError');
+export function getUnexpectedErrorReport(command: Command, error: unknown): string | undefined {
+	if (!isSentryInitialized()) return undefined;
 
 	try {
-		const report = reportError(command, error);
-		return translateKey(t, 'events/errors:unexpectedErrorWithContext', { report });
+		return reportError(command, error) || undefined;
 	} catch {
-		return translateKey(t, 'events/errors:unexpectedError');
+		container.logger.warn('[Commands] Could not obtain an error report reference');
+		return undefined;
 	}
 }
 

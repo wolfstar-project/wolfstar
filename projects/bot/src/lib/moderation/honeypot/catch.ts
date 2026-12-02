@@ -163,16 +163,20 @@ export async function catchHoneypotMessage(message: GuildMessage, settings: Read
 
 	container.logger.debug(`[Honeypot] ${subject}: reporting it to the channel ${settings.honeypotLogChannel}`);
 	container.client.emit(Events.GuildMessageLog, guild, settings.honeypotLogChannel, 'honeypotLogChannel', () =>
-		renderHoneypotLog(t, {
-			action,
-			user: message.author.toJSON(),
-			channelId: message.channelId,
-			content: message.content,
-			attachments: message.attachments.size,
-			caseId,
-			error,
-			...(timeoutFailed ? { timeoutFailed: true } : {})
-		})
+		renderHoneypotLog(
+			t,
+			{
+				action,
+				user: message.author.toJSON(),
+				channelId: message.channelId,
+				content: message.content,
+				attachments: message.attachments.size,
+				caseId,
+				error,
+				...(timeoutFailed ? { timeoutFailed: true } : {})
+			},
+			settings.timeFormat
+		)
 	);
 }
 

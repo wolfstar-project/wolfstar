@@ -2,15 +2,17 @@ import { renderStatus } from '#utils/status';
 import { translateKey, type GuildChatInputInteraction, type TranslationKey } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
 import { seconds } from 'wolfstar-shared';
-import { Colors } from '#utils/constants';
-import { channelMention, EmbedBuilder, time, TimestampStyles } from '@discordjs/builders';
+import { escapeWhoisText, readWhoisPreferences } from '#lib/structures/whois/profile';
+import { renderWhoisChannel } from '#lib/structures/whois/render';
+import { formatGuildTimestamp } from '#utils/functions';
+import { channelMention, time, TimestampStyles } from '@discordjs/builders';
 import { DiscordSnowflake } from '@sapphire/snowflake';
 import { cutText } from '@sapphire/utilities';
 import { container } from '@wolfstar/http-framework';
 import type { AnyChannel } from '@wolfstar/plugin-gateway';
 import { applyLocalizedBuilder, getSupportedUserLanguageT, type TFunction } from '@wolfstar/plugin-i18next';
 import { Command, RegisterAsSubcommand } from '@wolfstar/plugin-subcommands-advanced';
-import { ChannelType, MessageFlags, PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
+import { ChannelType, PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
 
 const Root = 'commands/tools';
 
@@ -58,17 +60,17 @@ export class UserCommand extends Command {
 		);
 		if (fetched === null || !('guildId' in fetched) || fetched.guildId !== interaction.guildId) return fail(`${Root}:whoisChannelUnknown`);
 
-		return interaction.reply({ embeds: [this.getEmbed(t, fetched).toJSON()], flags: MessageFlags.Ephemeral, allowed_mentions: { parse: [] } });
+		return interaction.reply(this.getProfile(t, fetched, (await readWhoisPreferences(interaction.guildId)).timeFormat));
 	}
 
-	private getEmbed(t: TFunction, channel: AnyChannel) {
+	private getProfile(t: TFunction, channel: AnyChannel, timeFormat: string) {
 		const created = seconds.fromMilliseconds(Number(DiscordSnowflake.timestampFrom(channel.id)));
 		const lines = [
 			translateKey(t, `${Root}:whoisChannelType`, {
 				type: translateKey(t, `${Root}:whoisChannelTypes.${TypeNames[channel.type] ?? 'Unknown'}` as TranslationKey)
 			}),
 			translateKey(t, `${Root}:whoisChannelCreated`, {
-				date: time(created, TimestampStyles.ShortDateTime),
+				date: formatGuildTimestamp(created, timeFormat),
 				relative: time(created, TimestampStyles.RelativeTime)
 			})
 		];
@@ -97,14 +99,15 @@ export class UserCommand extends Command {
 		}
 
 		const name = 'name' in channel && channel.name ? channel.name : channel.id;
-		const embed = new EmbedBuilder()
-			.setColor(Colors.White)
-			.setTitle(cutText(name, 256))
-			.setDescription(`${channelMention(channel.id)}\n${lines.join('\n')}`)
-			.setFooter({ text: translateKey(t, `${Root}:whoisChannelFooter`, { id: channel.id }) });
-
-		if ('topic' in channel && channel.topic)
-			embed.addFields({ name: translateKey(t, `${Root}:whoisChannelTopic`), value: cutText(channel.topic, 1024) });
-		return embed;
+		return renderWhoisChannel({
+			title: escapeWhoisText(cutText(name, 120)),
+			subtitle: channelMention(channel.id),
+			facts: lines,
+			footer: translateKey(t, `${Root}:whoisChannelFooter`, { id: channel.id }),
+			topic:
+				'topic' in channel && channel.topic
+					? { title: translateKey(t, `${Root}:whoisChannelTopic`), text: escapeWhoisText(cutText(channel.topic, 1024)) }
+					: undefined
+		});
 	}
 }

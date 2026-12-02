@@ -60,8 +60,9 @@ export interface HoneypotCatch {
  *
  * @param t - The function to translate with, in the language of the guild.
  * @param caught - Who was caught, and what became of them.
+ * @param timeFormat - The `time-format` of the guild.
  */
-export function renderHoneypotLog(t: TFunction<AnyNamespace>, caught: HoneypotCatch) {
+export function renderHoneypotLog(t: TFunction<AnyNamespace>, caught: HoneypotCatch, timeFormat?: string) {
 	const values = {
 		user: `${userMention(caught.user.id)} (${caught.user.id})`,
 		channel: channelMention(caught.channelId),
@@ -85,6 +86,7 @@ export function renderHoneypotLog(t: TFunction<AnyNamespace>, caught: HoneypotCa
 		color: caught.caseId === null ? Colors.Amber : Colors.Red,
 		author: caught.user,
 		content: { blocks: content },
-		footer: t('events/moderation:honeypotLogFooter')
+		footer: t('events/moderation:honeypotLogFooter'),
+		timeFormat
 	});
 }

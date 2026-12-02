@@ -1,3 +1,4 @@
+import type { DirectMessageFailure } from '#lib/moderation/common/directMessage';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
 import type { EmojiKey } from '#utils/emojis';
 import { TypeVariation } from '#utils/moderationConstants';
@@ -117,4 +118,18 @@ export function quoteLines(text: string): string {
 		.split('\n')
 		.map((line) => `> ${line}`)
 		.join('\n');
+}
+
+/**
+ * Says why the user could not be sent the direct message of a case.
+ */
+export function describeDirectMessageFailure(t: Translator, failure: DirectMessageFailure): string {
+	switch (failure) {
+		case 'closed':
+			return t('commands/moderation:moderationOutputUndeliveredClosed');
+		case 'noMutualGuilds':
+			return t('commands/moderation:moderationOutputUndeliveredNoMutualGuilds');
+		case 'failed':
+			return t('commands/moderation:moderationOutputUndeliveredFailed');
+	}
 }

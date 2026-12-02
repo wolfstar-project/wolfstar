@@ -1,7 +1,7 @@
 import { fetchUserReportEnabled } from '#lib/database';
 import { ModerationActions } from '#lib/moderation/actions/index';
 import { getAppealUrl, shouldLinkAppeal } from '#lib/moderation/appeals';
-import { fetchGuildT } from '#lib/moderation/common';
+import { classifyDirectMessageError, fetchGuildT } from '#lib/moderation/common';
 import { hasSameJoinGuardRoles, scheduleJoinGuardTimeout } from '#lib/moderation/joinguard/checkpoint';
 import {
 	isJoinGuardAllowed,
@@ -39,7 +39,7 @@ import { DiscordAPIError } from '@discordjs/rest';
 import { container } from '@wolfstar/http-framework';
 import type { Guild, GuildMember, User } from '@wolfstar/plugin-gateway';
 import type { AnyNamespace, TFunction } from '@wolfstar/plugin-i18next';
-import { RESTJSONErrorCodes, type Snowflake } from 'discord-api-types/v10';
+import type { Snowflake } from 'discord-api-types/v10';
 import { createJoinGuardCheckpoint, deleteJoinGuardCheckpoint, type JoinGuardSettings } from 'wolfstar-database';
 
 const Root = 'events/join-guard';
@@ -383,8 +383,8 @@ async function sendDirectMessage(
 		await user.send({ content });
 		return 'Sent';
 	} catch (error) {
-		// A member with closed direct messages is what the log says, anything else is logged:
-		if (!(error instanceof DiscordAPIError) || error.code !== RESTJSONErrorCodes.CannotSendMessagesToThisUser) {
+		// A member with closed direct messages, or none in common with the bot, is what the log says, anything else is logged:
+		if (classifyDirectMessageError(error) === 'failed') {
 			container.logger.error(`[JoinGuard] Could not send the direct message of ${user.id}:`, error);
 		}
 		return 'Undelivered';

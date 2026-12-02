@@ -56,8 +56,12 @@ describe('note', () => {
 			const entry = createEntry(TypeVariation.Warning);
 			const fetchUser = vi.spyOn(entry, 'fetchUser').mockRejectedValue(new Error('reached'));
 
-			await expect((ModerationActions.warning as any).sendDirectMessage(guild, entry, { sendDirectMessage: true })).rejects.toThrow('reached');
+			const data: { sendDirectMessage: boolean; directMessageFailure?: string } = { sendDirectMessage: true };
+			await (ModerationActions.warning as any).sendDirectMessage(guild, entry, data);
+
 			expect(fetchUser).toHaveBeenCalledOnce();
+			// A message that cannot be sent does not stop the case, which is made and says so:
+			expect(data.directMessageFailure).toBe('failed');
 		});
 	});
 
@@ -131,15 +135,19 @@ describe('note', () => {
 
 	describe('reply', () => {
 		test('GIVEN a guild that displays the moderation messages WHEN a note is added THEN the reply is private', () => {
-			expect(isModerationReplyPublic({ messageDisplay: true }, ModerationActions.note)).toBe(false);
+			expect(isModerationReplyPublic({ messageDisplay: true, ephemeralResponses: false }, ModerationActions.note)).toBe(false);
 		});
 
 		test('GIVEN a guild that displays the moderation messages WHEN a member is warned THEN the reply is public', () => {
-			expect(isModerationReplyPublic({ messageDisplay: true }, ModerationActions.warning)).toBe(true);
+			expect(isModerationReplyPublic({ messageDisplay: true, ephemeralResponses: false }, ModerationActions.warning)).toBe(true);
 		});
 
 		test('GIVEN a guild that hides the moderation messages THEN the reply is private', () => {
-			expect(isModerationReplyPublic({ messageDisplay: false }, ModerationActions.warning)).toBe(false);
+			expect(isModerationReplyPublic({ messageDisplay: false, ephemeralResponses: false }, ModerationActions.warning)).toBe(false);
+		});
+
+		test('GIVEN a guild whose responses are ephemeral THEN the reply is private even when it displays the moderation messages', () => {
+			expect(isModerationReplyPublic({ messageDisplay: true, ephemeralResponses: true }, ModerationActions.warning)).toBe(false);
 		});
 	});
 

@@ -115,7 +115,7 @@ export async function submitReportOutcome(
 			key: 'reportsChannel',
 			channelId: settings.reportsChannel,
 			// The report is for the moderators, so it is written in the language of the guild:
-			makeMessage: async () => renderReport(await fetchGuildTranslator(guildId), report, settings.reportsRole)
+			makeMessage: async () => renderReport(await fetchGuildTranslator(guildId), report, settings.reportsRole, false, settings.timeFormat)
 		});
 	} catch (error) {
 		container.logger.error(`[REPORTS] Could not send the report ${report.id}:`, error);
