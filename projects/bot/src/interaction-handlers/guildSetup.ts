@@ -1,16 +1,23 @@
-import { applySetup, findSetupChannelProblem, type SetupChannelProblem } from '#lib/guild-setup/apply';
+import {
+	applySetup,
+	findSetupAccessProblem,
+	findSetupChannelProblem,
+	type SetupAccessProblem,
+	type SetupChannelProblem
+} from '#lib/guild-setup/apply';
 import {
 	clampSetupStep,
 	deleteSetupDraft,
 	loadSetupDraft,
 	saveSetupDraft,
 	SetupModules,
+	SetupSteps,
 	type SetupDraft,
 	type SetupModule
 } from '#lib/guild-setup/draft';
 import { decodeGuildSetupId, type GuildSetupAction } from '#lib/guild-setup/ids';
 import { openSetupDraft, renderSetup } from '#lib/guild-setup/session';
-import { canManageServerSettingsFrom } from '#lib/structures/commands/permissions';
+import { canManageServerSettingsFrom, getServerSettingsManager, type ServerSettingsManager } from '#lib/structures/commands/permissions';
 import { createTranslator, type TranslationKey, type Translator } from '#lib/structures/commands/utils';
 import { getAvailableLanguages } from '#lib/structures/settings-menu/values';
 import { withSharedLock } from '#utils/locks';
@@ -59,7 +66,9 @@ export class UserInteractionHandler extends InteractionHandler {
 		if (ownerId !== action.sessionId) return fail(t(`${Root}:wrongUser`));
 
 		if (action.verb === 'cancel') return component.update(renderStatusUpdate('info', t(`${Root}:cancelled`)));
-		if (action.verb === 'finish') return this.finish(component, guildId, ownerId, t);
+		if (action.verb === 'finish') {
+			return this.finish(component, guildId, ownerId, getServerSettingsManager({ guildId, member: interaction.member }), t);
+		}
 		return this.edit(component, guildId, ownerId, action, t);
 	}
 
@@ -140,10 +149,10 @@ export class UserInteractionHandler extends InteractionHandler {
 	}
 
 	/**
-	 * Writes the draft, unless a channel it chose is one the bot cannot post in: then nothing is saved and the step of
-	 * the channels says which one.
+	 * Writes the draft, unless a channel it chose is one the bot cannot post in, or it changes the administrator roles in a
+	 * way the dashboard refuses: then nothing is saved and the step of the channels or of the roles says why.
 	 */
-	private async finish(interaction: ComponentInteraction, guildId: Snowflake, ownerId: Snowflake, t: Translator) {
+	private async finish(interaction: ComponentInteraction, guildId: Snowflake, ownerId: Snowflake, manager: ServerSettingsManager, t: Translator) {
 		// The channels are checked against Discord, and the write waits for the lock of the settings:
 		const deferred = await interaction.deferUpdate();
 
@@ -156,7 +165,15 @@ export class UserInteractionHandler extends InteractionHandler {
 			if (problem !== null) {
 				const back = { ...draft, step: 2 };
 				await saveSetupDraft(guildId, ownerId, back);
-				return { kind: 'problem', draft: back, problem } as const;
+				return { kind: 'problem', draft: back, notice: describeChannelProblem(t, problem) } as const;
+			}
+
+			// The administrator roles are the dashboard's to guard: who may change them, and that nobody locks themselves out:
+			const access = await findSetupAccessProblem(manager, draft);
+			if (access !== null) {
+				const back = { ...draft, step: SetupSteps.indexOf('roles') + 1 };
+				await saveSetupDraft(guildId, ownerId, back);
+				return { kind: 'problem', draft: back, notice: describeAccessProblem(t, access) } as const;
 			}
 
 			await applySetup(guildId, ownerId, draft);
@@ -166,7 +183,7 @@ export class UserInteractionHandler extends InteractionHandler {
 
 		if (result.kind === 'expired') return deferred.update(renderStatusUpdate('error', t(`${Root}:expired`)));
 		if (result.kind === 'problem') {
-			return deferred.update(await renderSetup(t, guildId, ownerId, result.draft, describeChannelProblem(t, result.problem)));
+			return deferred.update(await renderSetup(t, guildId, ownerId, result.draft, result.notice));
 		}
 
 		const guild = await this.container.gatewayClient.guilds.fetch(guildId);
@@ -224,4 +241,8 @@ function describeChannelProblem(t: Translator, { channelId, problem }: SetupChan
 		channel,
 		missing: problem.missing.map((name) => t(`permissions:${name}` as TranslationKey)).join(', ')
 	});
+}
+
+function describeAccessProblem(t: Translator, problem: SetupAccessProblem): string {
+	return t(problem === 'lockout' ? `${Root}:accessLockout` : `${Root}:accessNotAdministrator`);
 }

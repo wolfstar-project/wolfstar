@@ -130,7 +130,11 @@ export async function canManageServerSettings(manager: ServerSettingsManager): P
  * @param roleIds - The roles the member holds, `@everyone` included.
  * @param entries - The `permissions.roles` column.
  */
-async function readRuledRolePositions(guildId: Snowflake, roleIds: readonly Snowflake[], entries: readonly PermissionsNode[]): Promise<AccessRole[]> {
+export async function readRuledRolePositions(
+	guildId: Snowflake,
+	roleIds: readonly Snowflake[],
+	entries: readonly PermissionsNode[]
+): Promise<AccessRole[]> {
 	const ruled = new Set(entries.filter(isAccessEntry).map((entry) => entry.id));
 	const held = roleIds.filter((id) => ruled.has(id));
 	if (held.length < 2) return held.map((id) => ({ id, position: 0 }));
@@ -146,19 +150,23 @@ async function readRuledRolePositions(guildId: Snowflake, roleIds: readonly Snow
  *
  * @param interaction - The interaction, which has the member and the permissions Discord computed for them.
  */
-export function canManageServerSettingsFrom(interaction: {
-	guildId: Snowflake;
-	member: { user: { id: Snowflake }; roles: readonly Snowflake[]; permissions: string };
-}) {
+export function canManageServerSettingsFrom(interaction: SettingsInteractionAuthor) {
+	return canManageServerSettings(getServerSettingsManager(interaction));
+}
+
+/**
+ * The member who asks to manage the settings, as a {@linkcode ServerSettingsManager}, from the member Discord sends.
+ */
+export function getServerSettingsManager(interaction: SettingsInteractionAuthor): ServerSettingsManager {
 	const { member } = interaction;
 	const permissions = BigInt(member.permissions);
 	const bits = PermissionFlagsBits.ManageGuild | PermissionFlagsBits.Administrator;
-	return canManageServerSettings({
-		guildId: interaction.guildId,
-		userId: member.user.id,
-		roleIds: member.roles,
-		manageGuild: (permissions & bits) !== 0n
-	});
+	return { guildId: interaction.guildId, userId: member.user.id, roleIds: member.roles, manageGuild: (permissions & bits) !== 0n };
+}
+
+interface SettingsInteractionAuthor {
+	guildId: Snowflake;
+	member: { user: { id: Snowflake }; roles: readonly Snowflake[]; permissions: string };
 }
 
 /**

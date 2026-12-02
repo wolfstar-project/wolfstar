@@ -1,4 +1,4 @@
-import { applySetup, findSetupChannelProblem } from '#lib/guild-setup/apply';
+import { applySetup, findSetupAccessProblem, findSetupChannelProblem } from '#lib/guild-setup/apply';
 import { loadSetupDraft, saveSetupDraft } from '#lib/guild-setup/draft';
 import { encodeGuildSetupId, type GuildSetupVerb } from '#lib/guild-setup/ids';
 import { canManageServerSettingsFrom } from '#lib/structures/commands/permissions';
@@ -12,7 +12,11 @@ vi.mock('#lib/database', () => ({
 	readSettings: vi.fn(async () => ({ ...getDefaultGuildSettings(), id: '254360814063058944' })),
 	hasGuildSettings: vi.fn(async () => false)
 }));
-vi.mock('#lib/guild-setup/apply', () => ({ applySetup: vi.fn(async () => undefined), findSetupChannelProblem: vi.fn(async () => null) }));
+vi.mock('#lib/guild-setup/apply', () => ({
+	applySetup: vi.fn(async () => undefined),
+	findSetupChannelProblem: vi.fn(async () => null),
+	findSetupAccessProblem: vi.fn(async () => null)
+}));
 vi.mock('#lib/structures/commands/permissions', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/structures/commands/permissions')>()),
 	canManageServerSettingsFrom: vi.fn()
@@ -88,6 +92,7 @@ describe('guildSetup interaction handler', () => {
 		vi.mocked(canManageServerSettingsFrom).mockReset().mockResolvedValue(true);
 		vi.mocked(applySetup).mockClear();
 		vi.mocked(findSetupChannelProblem).mockReset().mockResolvedValue(null);
+		vi.mocked(findSetupAccessProblem).mockReset().mockResolvedValue(null);
 	});
 
 	async function start() {
@@ -190,6 +195,22 @@ describe('guildSetup interaction handler', () => {
 		expect(applySetup).not.toHaveBeenCalled();
 		expect(messageText(finish.answers[1]![1])).toContain('commands/setup:channelMissingPermissions');
 		expect((await loadSetupDraft(guildId, ownerId))!.step).toBe(2);
+	});
+
+	test('GIVEN administrator roles the dashboard would refuse THEN nothing is saved and the roles step says why', async () => {
+		await start();
+		vi.mocked(findSetupAccessProblem).mockResolvedValue('not-administrator');
+		const finish = click('finish');
+		await create().run(finish.interaction, finish.content);
+
+		expect(applySetup).not.toHaveBeenCalled();
+		expect(messageText(finish.answers[1]![1])).toContain('commands/setup:accessNotAdministrator');
+		expect((await loadSetupDraft(guildId, ownerId))!.step).toBe(3);
+
+		vi.mocked(findSetupAccessProblem).mockResolvedValue('lockout');
+		const again = click('finish');
+		await create().run(again.interaction, again.content);
+		expect(messageText(again.answers[1]![1])).toContain('commands/setup:accessLockout');
 	});
 
 	test('GIVEN Skip for now THEN nothing is written and the choices are kept', async () => {
