@@ -1,0 +1,36 @@
+[
+	{
+		"id": "column.public.GuildLogsOptions.components_layout",
+		"label": "Add column \"components_layout\" to \"GuildLogsOptions\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "column",
+				"name": "components_layout",
+				"table": "GuildLogsOptions"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure column \"components_layout\" is missing",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "GuildLogsOptions", "components_layout"]
+			}
+		],
+		"execute": [
+			{
+				"description": "add column \"components_layout\"",
+				"sql": "ALTER TABLE \"public\".\"GuildLogsOptions\" ADD COLUMN \"components_layout\" bool DEFAULT false NOT NULL"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"components_layout\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "GuildLogsOptions", "components_layout"]
+			}
+		]
+	}
+]

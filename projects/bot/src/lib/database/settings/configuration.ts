@@ -258,6 +258,12 @@ export function getConfiguration() {
 			array: true
 		},
 		logsWebhooks: { type: 'boolean', name: 'logs.webhooks', description: 'settings:logsWebhooks' },
+		logsComponentsLayout: {
+			type: 'boolean',
+			name: 'logs.components-layout',
+			description: 'settings:logsComponentsLayout',
+			default: false
+		},
 
 		// Moderation
 		moderationChannel: {

@@ -93,6 +93,7 @@ export function getDefaultGuildSettings() {
 		logsIgnoreReactions: [],
 		logsMessageUpdateStyle: 'Difference',
 		logsWebhooks: false,
+		logsComponentsLayout: false,
 		moderationChannel: null,
 		moderationTrackBans: false,
 		moderationTrackTimeouts: false,
