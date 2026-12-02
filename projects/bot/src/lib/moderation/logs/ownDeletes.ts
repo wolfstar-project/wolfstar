@@ -250,6 +250,23 @@ function getBulkKey(channelId: Snowflake, messageId: Snowflake) {
 const BulkConflict = 'conflict';
 
 /**
+ * Marks the messages of a bulk deletion in one step: when any of them is marked already (another bulk deletion shares
+ * it), every one is marked as a conflict instead, and the script answers 1.
+ */
+const MarkBulkScript = `
+local clash = 0
+for i = 1, #KEYS do
+	if redis.call('EXISTS', KEYS[i]) == 1 then clash = 1 end
+end
+local value = ARGV[1]
+if clash == 1 then value = ARGV[2] end
+for i = 1, #KEYS do
+	redis.call('SET', KEYS[i], value, 'EX', ARGV[3])
+end
+return clash
+`;
+
+/**
  * How a bulk deletion was marked, see {@linkcode markOwnBulkDelete}.
  */
 export type OwnBulkMark = { status: 'marked'; value: string } | { status: 'conflict' } | { status: 'unavailable' };
@@ -267,12 +284,10 @@ export async function markOwnBulkDelete(channelId: Snowflake, messageIds: readon
 	if (redis?.status !== 'ready' || messageIds.length === 0) return { status: 'unavailable' };
 
 	const keys = messageIds.map((id) => getBulkKey(channelId, id));
+	const value = `${deleter.userId}|${deleter.source ? encodeOwnDeleteSource(deleter.source) : ''}`;
 	try {
-		const conflict = (await redis.mget(...keys)).some((value) => value !== null);
-		const value = conflict ? BulkConflict : `${deleter.userId}|${deleter.source ? encodeOwnDeleteSource(deleter.source) : ''}`;
-		const pipeline = redis.pipeline();
-		for (const key of keys) pipeline.set(key, value, 'EX', OwnDeleteSeconds);
-		await pipeline.exec();
+		// Checked and written in one step, so two bulk deletions marked at the same moment cannot both find no mark:
+		const conflict = (await redis.eval(MarkBulkScript, keys.length, ...keys, value, BulkConflict, OwnDeleteSeconds)) === 1;
 		return conflict ? { status: 'conflict' } : { status: 'marked', value };
 	} catch (error) {
 		container.logger.error(`[Logs] Could not mark the bulk deletion in ${channelId}:`, error);

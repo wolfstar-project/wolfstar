@@ -30,9 +30,19 @@ describe('own message deletions', () => {
 			stored.set(name, { value, seconds });
 			return 'OK';
 		}),
-		eval: vi.fn(async (_script: string, _keys: number, name: string, expected: string) =>
-			stored.get(name)?.value === expected ? Number(stored.delete(name)) : 0
-		),
+		eval: vi.fn(async (script: string, keyCount: number, ...args: string[]) => {
+			// The script that marks a bulk deletion: every key, the mark, the conflict and the seconds.
+			if (script.includes('EXISTS')) {
+				const keys = args.slice(0, keyCount);
+				const [value, conflict, seconds] = args.slice(keyCount);
+				const clash = keys.some((key) => stored.has(key));
+				for (const key of keys) stored.set(key, { value: clash ? conflict : value, seconds: Number(seconds) });
+				return clash ? 1 : 0;
+			}
+
+			const [name, expected] = args;
+			return stored.get(name)?.value === expected ? Number(stored.delete(name)) : 0;
+		}),
 		get: vi.fn(async (name: string) => stored.get(name)?.value ?? null),
 		mget: vi.fn(async (...names: string[]) => names.map((name) => stored.get(name)?.value ?? null)),
 		pipeline: () => {
@@ -183,6 +193,15 @@ describe('own message deletions', () => {
 	test('GIVEN a bulk deletion whose oldest message was already gone THEN its event still finds who asked', async () => {
 		await markOwnBulkDelete(channelId, ['3', '4', '5'], { userId: '5', source: { kind: 'autopurge' } });
 		await expect(takeOwnBulkDelete(channelId, ['4', '5'])).resolves.toEqual({ userId: '5', source: { kind: 'autopurge' } });
+	});
+
+	test('GIVEN two bulk deletions of the same messages marked at the same moment THEN neither is named', async () => {
+		const marks = await Promise.all([
+			markOwnBulkDelete(channelId, ['3', '4'], { userId: '5' }),
+			markOwnBulkDelete(channelId, ['3', '4'], { userId: '6' })
+		]);
+		expect(marks.map((mark) => mark.status).sort()).toEqual(['conflict', 'marked']);
+		await expect(takeOwnBulkDelete(channelId, ['3', '4'])).resolves.toBe('conflict');
 	});
 
 	test('GIVEN two bulk deletions that share a message THEN neither is named', async () => {

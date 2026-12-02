@@ -33,6 +33,14 @@ describe('bulkDeleteChannelMessages', () => {
 				set: async (key: string, value: string) => void store.set(key, value),
 				del: async (key: string) => Number(store.delete(key)),
 				mget: async (...keys: string[]) => keys.map((key) => store.get(key) ?? null),
+				eval: async (script: string, keyCount: number, ...args: string[]) => {
+					if (!script.includes('EXISTS')) return 0;
+					const keys = args.slice(0, keyCount);
+					const [value, conflict] = args.slice(keyCount);
+					const clash = keys.some((key) => store.has(key));
+					for (const key of keys) store.set(key, clash ? conflict : value);
+					return clash ? 1 : 0;
+				},
 				pipeline: () => {
 					const queued: (() => void)[] = [];
 					const pipeline = {
