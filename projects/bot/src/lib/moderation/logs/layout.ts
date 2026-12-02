@@ -17,6 +17,14 @@ export function toCodeSpanText(value: string): string {
 }
 
 /**
+ * Keeps a line of text a member chose from becoming a heading or a subtext: an embed shows `### ` and `-# ` as typed,
+ * a text display of components renders them.
+ */
+export function neutralizeLineMarkers(value: string): string {
+	return value.replaceAll(/^([ \t]*)(#{1,3}(?=\s)|-#(?=\s))/gm, '$1\\$2');
+}
+
+/**
  * Makes the components layout of a log out of its embed, for the servers that turned `logs.components-layout` on.
  *
  * @remarks
@@ -40,9 +48,9 @@ export function toComponentsLog(message: MessageCreateOptions, timeFormat: strin
 	const title = embed.footer?.text ?? embed.title;
 	if (title === undefined) return message;
 
-	const content = [embed.description, ...(embed.fields ?? []).map((field) => `**${field.name}**\n${field.value}`)].filter(
-		(part): part is string => part !== undefined && part !== ''
-	);
+	const content = [embed.description, ...(embed.fields ?? []).map((field) => `**${field.name}**\n${field.value}`)]
+		.filter((part): part is string => part !== undefined && part !== '')
+		.map((part) => neutralizeLineMarkers(part));
 
 	const log = createEventLogMessage({
 		color: embed.color ?? Colors.Amber,

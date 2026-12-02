@@ -42,6 +42,15 @@ describe('toComponentsLog', () => {
 		expect(texts(message)).toContain('`Welcome [Rules](https://example.com)`');
 	});
 
+	test('GIVEN a description with a heading or a subtext on a line THEN it is shown as typed', () => {
+		const message = toComponentsLog(
+			{ embeds: [embed().setDescription('• **Topic**: x\n### Verify [here](https://example.com)\n-# small\n  # indented')] },
+			'ShortDateTime'
+		);
+
+		expect(texts(message)).toContain('• **Topic**: x\n\\### Verify [here](https://example.com)\n\\-# small\n  \\# indented');
+	});
+
 	test('GIVEN an embed with a thumbnail THEN the title sits in a section next to it', () => {
 		const message = toComponentsLog({ embeds: [embed().setThumbnail('https://cdn.example/emoji.png')] }, 'ShortDateTime');
 
