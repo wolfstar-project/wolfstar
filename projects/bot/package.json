@@ -36,7 +36,7 @@
 		"@sapphire/async-queue": "^2.0.0",
 		"@sapphire/bitfield": "^1.2.4",
 		"@sapphire/pieces": "^4.4.1",
-		"@sapphire/ratelimits": "^2.4.11",
+		"@sapphire/ratelimits": "^3.0.0",
 		"@sapphire/result": "^2.8.0",
 		"@sapphire/snowflake": "^4.0.0",
 		"@sapphire/time-utilities": "^1.7.14",
