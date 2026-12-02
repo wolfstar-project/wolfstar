@@ -2105,10 +2105,10 @@ declare module "i18next" {
       "commands/setup": {
         announcement: "## Thanks for adding WolfStar!\nWolfStar moderates this server: filters unwanted messages, keeps a history of every case and logs what happens.\nSet it up in a minute: pick the modules, the channels it posts in, the roles of your staff and its language. Every choice stays editable afterwards in the settings or on the dashboard.";
         announcementButton: "Start setup";
-        announcementOwner: "Thanks for adding WolfStar to **{{name}}**! I could not post in any channel of the server. Run `/settings setup` in it to set me up.";
+        announcementOwner: "Thanks for adding WolfStar to **{{name}}**! I could not post in any channel of the server. Run `/setup` in it to set me up.";
         notManager: "Only members who manage the settings of the server can set WolfStar up.";
-        expired: "This setup expired. Run `/settings setup` to start it again.";
-        wrongUser: "This setup is another administrator's. Run `/settings setup` to open your own.";
+        expired: "This setup expired. Run `/setup` to start it again.";
+        wrongUser: "This setup is another administrator's. Run `/setup` to open your own.";
         title: "Set up WolfStar on {{name}}";
         stepOf: "Step {{step}} of {{total}}: {{name}}";
         stepModules: "Modules";
@@ -2170,7 +2170,7 @@ declare module "i18next" {
         accessNotAdministrator: "Only the owner or an administrator can change who the administrators are. Pick no administrator roles to leave them as they are. Nothing was saved.";
         accessLockout: "Those administrator roles would leave you without access to the settings. Pick roles you hold. Nothing was saved.";
         done: "**WolfStar is set up on {{name}}.** Your choices are saved. Everything stays editable with `/settings server` and on the dashboard.";
-        cancelled: "Setup skipped. Your choices are kept for an hour; run `/settings setup` to pick it up again.";
+        cancelled: "Setup skipped. Your choices are kept for an hour; run `/setup` to pick it up again.";
       };
       "commands/shared": {
         infoEmbedDescription: "WolfStar is a multipurpose Discord bot with moderation, management and fun tools, built by the WolfStar Project.";

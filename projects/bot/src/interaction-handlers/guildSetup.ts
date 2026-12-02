@@ -27,7 +27,7 @@ const Root = 'commands/setup';
 type ComponentInteraction = Exclude<InteractionHandler.Interaction, InteractionHandler.ModalInteraction>;
 
 /**
- * Handles the setup of a server, `/settings setup` and the button of the message the bot posts when it joins, see
+ * Handles the setup of a server, `/setup` and the button of the message the bot posts when it joins, see
  * `lib/guild-setup`.
  *
  * @remarks

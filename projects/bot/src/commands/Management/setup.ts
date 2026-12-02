@@ -1,12 +1,12 @@
 import { openSetupDraft, renderSetup } from '#lib/guild-setup/session';
 import { RequiresServerSettingsManagement } from '#lib/structures/commands/permissions';
 import { createTranslator, type GuildChatInputInteraction } from '#lib/structures/commands/utils';
+import { Command, RegisterCommand } from '@wolfstar/http-framework';
 import { applyLocalizedBuilder, getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
-import { Command, RegisterAsSubcommand } from '@wolfstar/plugin-subcommands-advanced';
-import { MessageFlags } from 'discord-api-types/v10';
+import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
 
 /**
- * `/settings setup`, see the `settings` parent command.
+ * `/setup`, the standalone command for the first setup of a server.
  *
  * Opens the first setup of the server: the modules, the channels the bot posts in, the roles of the staff and the
  * language, one step at a time, the same steps the dashboard's setup has. The bot offers it with a button when it joins
@@ -15,7 +15,11 @@ import { MessageFlags } from 'discord-api-types/v10';
  * @remarks The clicks are handled by the `guildSetup` interaction handler, and only the administrator who ran the
  * command can use it. It requires who manages the settings, as `/settings server` does.
  */
-@RegisterAsSubcommand('settings', (builder) => applyLocalizedBuilder(builder, 'commands/conf:settingsSetup'))
+@RegisterCommand((builder) =>
+	applyLocalizedBuilder(builder, 'commands/conf:settingsSetup')
+		.setContexts(InteractionContextType.Guild)
+		.setIntegrationTypes(ApplicationIntegrationType.GuildInstall)
+)
 export class UserCommand extends Command {
 	@RequiresServerSettingsManagement()
 	public override async chatInputRun(interaction: GuildChatInputInteraction) {
