@@ -192,7 +192,8 @@ export const Columns = {
 	}),
 	...columns('GuildLogsOptions', {
 		logsMessageUpdateStyle: ['messageUpdateStyle', 'value'],
-		logsWebhooks: ['webhooks', 'value']
+		logsWebhooks: ['webhooks', 'value'],
+		logsComponentsLayout: ['componentsLayout', 'value']
 	}),
 	...columns('GuildModeration', {
 		moderationChannel: ['channelId', 'snowflake'],

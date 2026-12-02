@@ -1,7 +1,7 @@
 import { sendLogMessage } from '#lib/moderation/logs/send';
 import { readSettings } from '#lib/database/settings/functions';
 import { sendThroughLogWebhook } from '#lib/moderation/logs/webhooks';
-import { ChannelType } from 'discord-api-types/v10';
+import { ChannelType, MessageFlags } from 'discord-api-types/v10';
 
 vi.mock('#lib/database/settings/functions', () => ({ readSettings: vi.fn() }));
 vi.mock('#lib/moderation/logs/webhooks', async (importOriginal) => ({
@@ -145,4 +145,36 @@ describe('sendLogMessage', () => {
 			expect(channel.send).toHaveBeenCalledWith(message);
 		}
 	);
+
+	describe('components layout', () => {
+		const embedLog = { embeds: [{ description: 'A log', footer: { text: 'Role Created' } }] };
+
+		beforeEach(() => {
+			vi.mocked(readSettings).mockResolvedValue({
+				logsWebhooks: false,
+				modulesLogs: true,
+				logsComponentsLayout: true,
+				timeFormat: 'ShortDateTime'
+			} as never);
+		});
+
+		test('GIVEN the layout turned on THEN the embed of the log of an event is sent as components', async () => {
+			const channel = createChannel();
+
+			await sendLogMessage(channel as never, 'logsRoleCreate', embedLog);
+
+			const [sent] = channel.send.mock.calls[0] as unknown as [{ embeds?: unknown; components: unknown[]; flags: number }];
+			expect(sent.embeds).toBeUndefined();
+			expect(sent.components).toHaveLength(1);
+			expect(sent.flags).toBe(MessageFlags.IsComponentsV2);
+		});
+
+		test.each(['moderationChannel', 'reportsChannel', 'honeypotLogChannel'])('GIVEN the layout turned on THEN %s stays an embed', async (key) => {
+			const channel = createChannel();
+
+			await sendLogMessage(channel as never, key, embedLog);
+
+			expect(channel.send).toHaveBeenCalledWith(embedLog);
+		});
+	});
 });
