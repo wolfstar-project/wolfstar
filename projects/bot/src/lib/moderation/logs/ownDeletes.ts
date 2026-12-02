@@ -1,8 +1,7 @@
 import type { Translator } from '#lib/structures/commands/utils';
 import { userMention } from '@discordjs/formatters';
 import { container } from '@wolfstar/http-framework';
-import { DiscordAPIError } from '@discordjs/rest';
-import { RESTJSONErrorCodes, type Snowflake } from 'discord-api-types/v10';
+import type { Snowflake } from 'discord-api-types/v10';
 
 /**
  * How long a deletion the bot is about to make is remembered, which is how long Discord may take to tell it.
@@ -28,6 +27,11 @@ const DeleteSourceKeys = {
 	report: 'events/messages:deleteSourceReport',
 	prune: 'events/messages:deleteSourcePrune'
 } as const satisfies Record<OwnDeleteSource['kind'], string>;
+
+/**
+ * Deletes a mark only when it is still the one given, in one step: the mark of another deletion stays.
+ */
+const ForgetScript = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end`;
 
 function getKey(channelId: Snowflake, messageId: Snowflake) {
 	return `wolfstar:logs:own-delete:${channelId}:${messageId}`;
@@ -75,16 +79,21 @@ export function decodeOwnDeleteSource(value: string): OwnDeleteSource | null {
  *
  * @remarks It is in Redis: the deletion and its event may be handled by different processes. Without a connection
  * nothing is remembered, and an error of Redis is only logged: the mark only feeds a line of a log, and must never
- * keep the bot from deleting what it has to.
+ * keep the bot from deleting what it has to. A mark that is already there, of another deletion of the bot that may
+ * have been made, is never written over.
+ *
+ * @returns The mark this call wrote, which is the only one the deletion may forget, or `null` when it wrote none.
  */
-export async function markOwnMessageDelete(channelId: Snowflake, messageId: Snowflake, source: OwnDeleteSource): Promise<void> {
+export async function markOwnMessageDelete(channelId: Snowflake, messageId: Snowflake, source: OwnDeleteSource): Promise<string | null> {
 	const { redis } = container;
-	if (redis?.status !== 'ready') return;
+	if (redis?.status !== 'ready') return null;
 
+	const value = encodeOwnDeleteSource(source);
 	try {
-		await redis.set(getKey(channelId, messageId), encodeOwnDeleteSource(source), 'EX', OwnDeleteSeconds);
+		return (await redis.set(getKey(channelId, messageId), value, 'EX', OwnDeleteSeconds, 'NX')) === null ? null : value;
 	} catch (error) {
 		container.logger.error(`[Logs] Could not mark the deletion of ${messageId} in ${channelId}:`, error);
+		return null;
 	}
 }
 
@@ -105,14 +114,15 @@ export async function takeOwnMessageDelete(channelId: Snowflake, messageId: Snow
 }
 
 /**
- * Forgets a deletion the bot did not make after all, see {@linkcode markOwnMessageDelete}.
+ * Forgets a deletion the bot did not make after all, see {@linkcode markOwnMessageDelete}: only the mark it wrote,
+ * `value`, so the mark of another deletion of the same message stays for the log of that one.
  */
-export async function forgetOwnMessageDelete(channelId: Snowflake, messageId: Snowflake): Promise<void> {
+export async function forgetOwnMessageDelete(channelId: Snowflake, messageId: Snowflake, value: string): Promise<void> {
 	const { redis } = container;
 	if (redis?.status !== 'ready') return;
 
 	try {
-		await redis.del(getKey(channelId, messageId));
+		await redis.eval(ForgetScript, 1, getKey(channelId, messageId), value);
 	} catch (error) {
 		container.logger.error(`[Logs] Could not forget the mark of the deletion of ${messageId} in ${channelId}:`, error);
 	}
@@ -122,22 +132,45 @@ export async function forgetOwnMessageDelete(channelId: Snowflake, messageId: Sn
  * Deletes a message of a member, remembering why first, so the log of the deleted message says who deleted it. This is
  * how the bot deletes what a member wrote: a deletion that skips it is logged as if nobody knew who made it.
  *
- * @remarks The mark is forgotten when Discord refuses, and when the message was already gone, since then it was not
- * the bot that deleted it. The error is thrown again, for the caller to ignore the codes it ignores.
+ * @remarks When Discord refuses, or the message was already gone (its author or a moderator deleted it a moment
+ * before), the mark this deletion wrote is forgotten, since the bot did not delete it. A mark of another deletion of
+ * the bot, written first, is never touched. The error is thrown again, for the caller to ignore the codes it ignores.
  *
  * @returns `true`, once the message is deleted.
  */
 export async function deleteMarkedMessage(channelId: Snowflake, messageId: Snowflake, source: OwnDeleteSource, reason?: string): Promise<true> {
-	await markOwnMessageDelete(channelId, messageId, source);
+	const mark = await markOwnMessageDelete(channelId, messageId, source);
 	try {
 		await container.gatewayClient.messages.delete(channelId, messageId, reason);
 		return true;
 	} catch (error) {
-		// A message that is already gone was deleted by somebody, maybe another feature of the bot whose mark this is,
-		// and its event is not sent twice: the mark is only forgotten when the message is still there.
-		if (!isUnknownMessage(error)) await forgetOwnMessageDelete(channelId, messageId);
+		if (mark !== null) await forgetOwnMessageDelete(channelId, messageId, mark);
 		throw error;
 	}
+}
+
+/**
+ * The marks the auto-moderation wrote for the messages it is about to delete, which `deleteMessage` forgets when its
+ * deletion fails: the listeners of the rules delete through their `onDelete`, which knows nothing of the mark.
+ */
+const attachedMarks = new WeakMap<object, string>();
+
+/**
+ * Hands the mark the caller wrote for a message (see {@linkcode markOwnMessageDelete}) to the deletion of that message
+ * object, see {@linkcode detachOwnDeleteMark}.
+ */
+export function attachOwnDeleteMark(message: object, value: string): void {
+	attachedMarks.set(message, value);
+}
+
+/**
+ * The mark written for the deletion of a message object, if any, which the deletion forgets when it fails. It answers
+ * once.
+ */
+export function detachOwnDeleteMark(message: object): string | null {
+	const value = attachedMarks.get(message) ?? null;
+	attachedMarks.delete(message);
+	return value;
 }
 
 /**
@@ -154,8 +187,4 @@ export function getOwnDeleteLine(t: Translator, source: OwnDeleteSource): string
  */
 export function getOwnDeleteSourceName(t: Translator, source: OwnDeleteSource): string {
 	return t(DeleteSourceKeys[source.kind]);
-}
-
-function isUnknownMessage(error: unknown): boolean {
-	return error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownMessage;
 }

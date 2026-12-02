@@ -253,7 +253,7 @@ describe('catchHoneypotMessage', () => {
 		expect(set).toHaveBeenCalledWith(`wolfstar:claims:honeypot-caught:${guildId}:${userId}`, expect.any(String), 'EX', 60, 'NX');
 		// The deletion is floated, and marked in Redis before it is made:
 		await vi.waitFor(() => expect(deleteMessage).toHaveBeenCalledTimes(1));
-		expect(set).toHaveBeenCalledWith(`wolfstar:logs:own-delete:${channelId}:${messageId}`, 'honeypot', 'EX', 30);
+		expect(set).toHaveBeenCalledWith(`wolfstar:logs:own-delete:${channelId}:${messageId}`, 'honeypot', 'EX', 30, 'NX');
 		expect(ModerationActions.softban.apply).not.toHaveBeenCalled();
 		expect(emit).not.toHaveBeenCalled();
 	});

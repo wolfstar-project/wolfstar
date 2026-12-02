@@ -11,7 +11,7 @@ import type { AdderError } from '#lib/database/utils/Adder';
 import { ModerationActions } from '#lib/moderation/actions/index';
 import { applyMute } from '#lib/moderation/actions/mute';
 import { fetchGuildT } from '#lib/moderation/common';
-import { markOwnMessageDelete } from '#lib/moderation/logs/ownDeletes';
+import { attachOwnDeleteMark, markOwnMessageDelete } from '#lib/moderation/logs/ownDeletes';
 import { AutoModerationOnInfraction } from '#lib/moderation/structures/AutoModerationOnInfraction';
 import { Events } from '#lib/types/Enums';
 import type { GuildMessage } from '#lib/types';
@@ -151,7 +151,8 @@ export abstract class ModerationMessageListener<T = unknown, Type extends AutoMo
 		preProcessed: T,
 		rule?: AutoModerationRule<Type>
 	) {
-		if (rule) await markOwnMessageDelete(message.channelId, message.id, { kind: 'automod', ruleId: rule.id });
+		const mark = rule ? await markOwnMessageDelete(message.channelId, message.id, { kind: 'automod', ruleId: rule.id }) : null;
+		if (mark !== null) attachOwnDeleteMark(message, mark);
 		return this.onDelete(message, language, preProcessed);
 	}
 

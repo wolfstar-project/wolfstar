@@ -19,7 +19,14 @@ describe('own message deletions', () => {
 	const stored = new Map<string, { value: string; seconds: number }>();
 	const redis = {
 		status: 'ready',
-		set: vi.fn(async (name: string, value: string, _mode: string, seconds: number) => void stored.set(name, { value, seconds })),
+		set: vi.fn(async (name: string, value: string, _mode: string, seconds: number, condition?: string) => {
+			if (condition === 'NX' && stored.has(name)) return null;
+			stored.set(name, { value, seconds });
+			return 'OK';
+		}),
+		eval: vi.fn(async (_script: string, _keys: number, name: string, expected: string) =>
+			stored.get(name)?.value === expected ? Number(stored.delete(name)) : 0
+		),
 		getdel: vi.fn(async (name: string) => {
 			const entry = stored.get(name);
 			stored.delete(name);
@@ -103,7 +110,19 @@ describe('own message deletions', () => {
 		await markOwnMessageDelete(channelId, messageId, { kind: 'automod', ruleId: 'first' });
 		remove.mockRejectedValue(apiError(RESTJSONErrorCodes.UnknownMessage));
 		await expect(deleteMarkedMessage(channelId, messageId, { kind: 'autodelete' })).rejects.toBeInstanceOf(DiscordAPIError);
-		expect(stored.has(key)).toBe(true);
+		expect(stored.get(key)?.value).toBe('automod:first');
+	});
+
+	test('GIVEN a message its author deleted just before THEN the mark this deletion wrote is forgotten', async () => {
+		remove.mockRejectedValue(apiError(RESTJSONErrorCodes.UnknownMessage));
+		await expect(deleteMarkedMessage(channelId, messageId, { kind: 'report', moderatorId: '5' })).rejects.toBeInstanceOf(DiscordAPIError);
+		expect(stored.has(key)).toBe(false);
+	});
+
+	test('GIVEN a mark already there THEN another is not written over it', async () => {
+		await markOwnMessageDelete(channelId, messageId, { kind: 'automod', ruleId: 'first' });
+		await expect(markOwnMessageDelete(channelId, messageId, { kind: 'honeypot' })).resolves.toBeNull();
+		expect(stored.get(key)?.value).toBe('automod:first');
 	});
 
 	test('GIVEN a report source THEN the line names the moderator', () => {

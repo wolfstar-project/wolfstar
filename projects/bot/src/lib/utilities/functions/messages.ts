@@ -1,5 +1,5 @@
 import { floatPromise } from '#common';
-import { forgetOwnMessageDelete } from '#lib/moderation/logs/ownDeletes';
+import { detachOwnDeleteMark, forgetOwnMessageDelete } from '#lib/moderation/logs/ownDeletes';
 import { DiscordAPIError } from '@discordjs/rest';
 import { minutes } from 'wolfstar-shared';
 import type { MessageResponseOptions, PartialMessage } from '@wolfstar/http-framework';
@@ -57,13 +57,14 @@ async function deleteMessageImmediately<T extends Message | PartialMessage>(mess
 		return message;
 	}
 
+	const mark = detachOwnDeleteMark(message);
 	try {
 		await message.delete();
 	} catch (error) {
+		// A deletion the auto-moderation marked was not made after all, see `markOwnMessageDelete`: it forgets the mark it
+		// wrote, and only that one, whether Discord refused or the message was already gone.
+		if (mark !== null) await forgetOwnMessageDelete(message.channelId, message.id, mark);
 		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownMessage) return message;
-		// A deletion the auto-moderation marked was not made after all, see `markOwnMessageDelete`. A message that is
-		// already gone keeps its mark: another rule may have deleted it, and the log of that deletion reads the mark.
-		await forgetOwnMessageDelete(message.channelId, message.id);
 		throw error;
 	}
 
