@@ -17,6 +17,10 @@ import type {
 	GuildVerificationLevel
 } from 'discord-api-types/v10';
 
+function emptyToNull(value: string | null | undefined): string | null {
+	return value === null || value === undefined || value.trim() === '' ? null : value;
+}
+
 type ChannelFlags = Readonly<SystemChannelFlagsBitField>;
 type Features = readonly `${GuildFeature}`[];
 
@@ -63,8 +67,12 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 			yield this.displayDefaultMessageNotifications(t, previous.defaultMessageNotifications, next.defaultMessageNotifications);
 		}
 
-		if (previous.description !== next.description) {
-			yield this.displayDescription(t, previous.description, next.description);
+		// Discord reports a cleared description as `null` or as an empty string depending on the payload, so both
+		// mean "not set" and moving between them is not a change:
+		const previousDescription = emptyToNull(previous.description);
+		const nextDescription = emptyToNull(next.description);
+		if (previousDescription !== nextDescription) {
+			yield this.displayDescription(t, previousDescription, nextDescription);
 		}
 
 		if (previous.discoverySplash !== next.discoverySplash) {
@@ -75,9 +83,7 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 			yield this.displayExplicitContentFilter(t, previous.explicitContentFilter, next.explicitContentFilter);
 		}
 
-		if (previous.features !== next.features) {
-			yield* this.displayFeatures(t, previous.features, next.features);
-		}
+		yield* this.displayFeatures(t, previous.features, next.features);
 
 		if (previous.icon !== next.icon) {
 			yield this.displayIcon(t, previous.iconURL(), next.iconURL());
@@ -131,8 +137,10 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 			yield this.displaySystemChannel(t, previous.systemChannelId, next.systemChannelId);
 		}
 
-		if (previous.vanityURLCode !== next.vanityURLCode) {
-			yield this.displayVanityURLCode(t, previous.vanityURLCode, next.vanityURLCode);
+		const previousVanityURLCode = emptyToNull(previous.vanityURLCode);
+		const nextVanityURLCode = emptyToNull(next.vanityURLCode);
+		if (previousVanityURLCode !== nextVanityURLCode) {
+			yield this.displayVanityURLCode(t, previousVanityURLCode, nextVanityURLCode);
 		}
 
 		if (previous.verificationLevel !== next.verificationLevel) {
