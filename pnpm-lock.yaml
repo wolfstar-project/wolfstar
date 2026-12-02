@@ -293,8 +293,8 @@ importers:
         specifier: ^4.4.1
         version: 4.4.1
       '@sapphire/ratelimits':
-        specifier: ^2.4.11
-        version: 2.4.11
+        specifier: ^3.0.0
+        version: 3.0.0
       '@sapphire/result':
         specifier: ^2.8.0
         version: 2.8.0
@@ -3153,9 +3153,9 @@ packages:
     resolution: {integrity: sha512-2v49P++RzHGb23bdjSa9u7flkdvhrq94IUO9PneY538TILN5QiMxfaXVK+pDR2YR7jpQYBy9APwtFDes2Svykg==}
     engines: {node: '>=v14.0.0', npm: '>=7.0.0'}
 
-  '@sapphire/ratelimits@2.4.11':
-    resolution: {integrity: sha512-O6FNA/P0wxU4Ve9gxL948CoZw7+sSpujyUR2CLyLLCNuNvuFGFxPCJVl5crFVLXMIyBIrc2qk+/H9bsqsyQK1Q==}
-    engines: {node: '>=v14.0.0', npm: '>=7.0.0'}
+  '@sapphire/ratelimits@3.0.0':
+    resolution: {integrity: sha512-tzActQnGDxLLYsIatY3uMi6juh+h9arc0IAwdpSP3Jth04vJ38YudI2g73fD8CLGFxz1c7KDpyhpDpXFV1IWyA==}
+    engines: {node: '>=v24.0.0', npm: '>=11.0.0'}
 
   '@sapphire/result@2.8.0':
     resolution: {integrity: sha512-693yWouX+hR9uJm1Jgq0uSSjbSD3UrblMaxiuGbHPjSwzLCSZTcm0h3kvdVhq3o/yl4+oeAWW3hiaJ0TELuRJQ==}
@@ -9003,7 +9003,7 @@ snapshots:
       '@sapphire/utilities': 3.18.3
       tslib: 2.9.1
 
-  '@sapphire/ratelimits@2.4.11': {}
+  '@sapphire/ratelimits@3.0.0': {}
 
   '@sapphire/result@2.8.0': {}
 
