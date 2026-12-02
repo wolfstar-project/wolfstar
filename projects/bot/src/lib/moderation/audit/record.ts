@@ -1,4 +1,5 @@
 import { rememberAuditExecutor } from '#lib/moderation/audit/executors';
+import { hashAuditValue } from '#lib/moderation/audit/fields';
 import { getAuditKeys } from '#lib/moderation/audit/targets';
 import type { LoggerManager } from '#lib/moderation/managers/LoggerManager';
 import type { LoggerTypeContext } from '#lib/moderation/managers/loggers/base/LoggerTypeManager';
@@ -40,7 +41,7 @@ export async function recordAuditEntry(logger: AuditEntryLogger, entry: GuildAud
 		executorId,
 		Date.now(),
 		entry.id,
-		entry.changes.map((change) => change.key)
+		Object.fromEntries(entry.changes.map((change) => [change.key, hashAuditValue(change.new)]))
 	);
 }
 

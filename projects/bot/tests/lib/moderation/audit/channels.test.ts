@@ -8,21 +8,21 @@ describe('getChannelUpdateAuditKeys', () => {
 
 	test('GIVEN a renamed thread THEN only its own entry is awaited, of a change of its name', () => {
 		expect(
-			getChannelUpdateAuditKeys(channelId, { thread: true, changedFields: ['name'], previousOverwrites: none, nextOverwrites: none })
-		).toEqual([{ action: AuditLogEvent.ThreadUpdate, targetId: channelId, fields: ['name'] }]);
+			getChannelUpdateAuditKeys(channelId, { thread: true, changedValues: { name: 'n' }, previousOverwrites: none, nextOverwrites: none })
+		).toEqual([{ action: AuditLogEvent.ThreadUpdate, targetId: channelId, fields: ['name'], values: { name: 'n' } }]);
 	});
 
 	test('GIVEN only a rename THEN only the entry of the channel is awaited, of a change of its name, never one of its overwrites', () => {
 		expect(
-			getChannelUpdateAuditKeys(channelId, { thread: false, changedFields: ['name'], previousOverwrites: none, nextOverwrites: none })
-		).toEqual([{ action: AuditLogEvent.ChannelUpdate, targetId: channelId, fields: ['name'] }]);
+			getChannelUpdateAuditKeys(channelId, { thread: false, changedValues: { name: 'n' }, previousOverwrites: none, nextOverwrites: none })
+		).toEqual([{ action: AuditLogEvent.ChannelUpdate, targetId: channelId, fields: ['name'], values: { name: 'n' } }]);
 	});
 
 	test('GIVEN only an overwrite changed THEN only the update of the overwrites is awaited', () => {
 		const previous = new Map([['1', bits(1n, 0n)]]);
 		const next = new Map([['1', bits(3n, 0n)]]);
 		expect(
-			getChannelUpdateAuditKeys(channelId, { thread: false, changedFields: [], previousOverwrites: previous, nextOverwrites: next })
+			getChannelUpdateAuditKeys(channelId, { thread: false, changedValues: {}, previousOverwrites: previous, nextOverwrites: next })
 		).toEqual([{ action: AuditLogEvent.ChannelOverwriteUpdate, targetId: channelId }]);
 	});
 
@@ -30,7 +30,7 @@ describe('getChannelUpdateAuditKeys', () => {
 		const previous = new Map([['1', bits(1n, 0n)]]);
 		const next = new Map([['2', bits(0n, 4n)]]);
 		expect(
-			getChannelUpdateAuditKeys(channelId, { thread: false, changedFields: [], previousOverwrites: previous, nextOverwrites: next })
+			getChannelUpdateAuditKeys(channelId, { thread: false, changedValues: {}, previousOverwrites: previous, nextOverwrites: next })
 		).toEqual([
 			{ action: AuditLogEvent.ChannelOverwriteCreate, targetId: channelId },
 			{ action: AuditLogEvent.ChannelOverwriteDelete, targetId: channelId }
@@ -39,7 +39,7 @@ describe('getChannelUpdateAuditKeys', () => {
 
 	test('GIVEN an empty overwrite added, which the log does not show THEN its creation is not awaited', () => {
 		const next = new Map([['2', bits(0n, 0n)]]);
-		expect(getChannelUpdateAuditKeys(channelId, { thread: false, changedFields: [], previousOverwrites: none, nextOverwrites: next })).toEqual(
+		expect(getChannelUpdateAuditKeys(channelId, { thread: false, changedValues: {}, previousOverwrites: none, nextOverwrites: next })).toEqual(
 			[]
 		);
 	});
@@ -48,9 +48,9 @@ describe('getChannelUpdateAuditKeys', () => {
 		const previous = new Map([['1', bits(1n, 0n)]]);
 		const next = new Map([['1', bits(1n, 2n)]]);
 		expect(
-			getChannelUpdateAuditKeys(channelId, { thread: false, changedFields: ['name'], previousOverwrites: previous, nextOverwrites: next })
+			getChannelUpdateAuditKeys(channelId, { thread: false, changedValues: { name: 'n' }, previousOverwrites: previous, nextOverwrites: next })
 		).toEqual([
-			{ action: AuditLogEvent.ChannelUpdate, targetId: channelId, fields: ['name'] },
+			{ action: AuditLogEvent.ChannelUpdate, targetId: channelId, fields: ['name'], values: { name: 'n' } },
 			{ action: AuditLogEvent.ChannelOverwriteUpdate, targetId: channelId }
 		]);
 	});

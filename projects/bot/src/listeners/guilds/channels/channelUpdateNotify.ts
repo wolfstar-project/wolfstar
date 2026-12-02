@@ -5,7 +5,7 @@ import { seconds } from 'wolfstar-shared';
 import { differenceBitField, differenceMap } from 'wolfstar-shared';
 import { Colors, LongWidthSpace } from '#utils/constants';
 import { getChangedByLine } from '#lib/moderation/audit/executors';
-import { getChangedChannelFields, getChannelUpdateAuditKeys, type ChannelFieldSnapshot, type OverwriteBits } from '#lib/moderation/audit/channels';
+import { getChangedChannelValues, getChannelUpdateAuditKeys, type ChannelFieldSnapshot, type OverwriteBits } from '#lib/moderation/audit/channels';
 import { getLogger } from '#utils/functions';
 import { EmbedBuilder } from '@discordjs/builders';
 import { isGuildBasedChannel, isNsfwChannel } from '@wolfstar/http-framework-utilities/gateway';
@@ -61,7 +61,7 @@ export class UserListener extends EventGatewayListener<'channelUpdate'> {
 				// Who did it, when the audit log says so, from the entries of what the log found changed and no other:
 				const keys = getChannelUpdateAuditKeys(next.id, {
 					thread: next.isThread(),
-					changedFields: getChangedChannelFields(this.getFieldSnapshot(previous), this.getFieldSnapshot(next)),
+					changedValues: getChangedChannelValues(this.getFieldSnapshot(previous), this.getFieldSnapshot(next)),
 					previousOverwrites: getOverwriteBits(previous),
 					nextOverwrites: getOverwriteBits(next)
 				});
