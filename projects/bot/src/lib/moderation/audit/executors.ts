@@ -29,7 +29,7 @@ export interface WaitForAuditExecutorOptions {
 	/** How often Redis is read meanwhile, every 250 milliseconds by default. */
 	interval?: number;
 	/**
-	 * How long before the wait an entry may have been made and still explain the change, 3 seconds by default. An entry
+	 * How long before the wait an entry may have been made and still explain the change, 2 seconds by default. An entry
 	 * kept for an earlier change of the same thing (moderator A renames a channel, B renames it again a moment later and
 	 * the event of B comes before the entry of B) is older than that, and is not taken for this one.
 	 */
@@ -79,7 +79,7 @@ export async function waitForAuditExecutor(
 	if (redis?.status !== 'ready' || keys.length === 0) return null;
 	if (!(await logger.canViewAuditLogs())) return null;
 
-	const { timeout = seconds(3), interval = 250, maxAge = seconds(3) } = options;
+	const { timeout = seconds(3), interval = 250, maxAge = seconds(2) } = options;
 	const names = keys.map((key) => getKey(logger.guild.id, key));
 	const oldest = Date.now() - maxAge;
 	const deadline = Date.now() + timeout;
@@ -101,9 +101,15 @@ export async function waitForAuditExecutor(
 
 		if (candidates.length > 0) {
 			// The entries explain this change and no other: a later change of the same thing waits for its own entry. Each
-			// is deleted only while it still holds what was read, since another process may have written a newer one since.
-			for (const { index } of candidates) await redis.eval(ConsumeScript, 1, names[index], values[index]!).catch(() => null);
-			return candidates[0].executorId;
+			// is deleted only while it still holds what was read, since another process may have written a newer one since,
+			// and only the log that deletes one takes it: another log that read it at the same moment names nobody.
+			let consumed = false;
+			for (const { index } of candidates) {
+				if ((await redis.eval(ConsumeScript, 1, names[index], values[index]!).catch(() => 0)) === 1) consumed = true;
+			}
+
+			// An entry that changed or went since it was read was not this change's for sure: nobody is named.
+			return consumed ? candidates[0].executorId : null;
 		}
 
 		const left = deadline - Date.now();

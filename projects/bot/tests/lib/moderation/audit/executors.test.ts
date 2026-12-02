@@ -173,7 +173,7 @@ describe('audit executors when Redis fails or a log already took the entry', () 
 		await expect(waitForAuditExecutor(logger, [key], { timeout: 0 })).resolves.toBeNull();
 	});
 
-	test('GIVEN a newer entry written after the read THEN taking the older one does not delete it', async () => {
+	test('GIVEN a newer entry written after the read THEN the older one is not taken and the newer one stays', async () => {
 		const name = `wolfstar:audit:executor:${guildId}:${key.action}:${key.targetId}`;
 		const stored = new Map<string, string>([[name, `7:${Date.now()}`]]);
 		(container as any).redis = {
@@ -187,7 +187,7 @@ describe('audit executors when Redis fails or a log already took the entry', () 
 			eval: async (_script: string, _keys: number, entry: string, expected: string) =>
 				stored.get(entry) === expected ? Number(stored.delete(entry)) : 0
 		};
-		await expect(waitForAuditExecutor(logger, [key])).resolves.toBe('7');
+		await expect(waitForAuditExecutor(logger, [key])).resolves.toBeNull();
 		expect(stored.get(name)).toMatch(/^8:/);
 	});
 });
@@ -225,6 +225,20 @@ describe('audit executors matched to the change', () => {
 
 	test('GIVEN an entry made 4 seconds before the wait THEN it is not taken for this change', async () => {
 		stored.set(name(update), `7:${Date.now() - 4000}`);
+		await expect(waitForAuditExecutor(logger, [update], { timeout: 0 })).resolves.toBeNull();
+	});
+
+	test('GIVEN two logs reading the same entry at once THEN only the one that consumes it names its executor', async () => {
+		stored.set(name(update), `7:${Date.now()}`);
+		const results = await Promise.all([
+			waitForAuditExecutor(logger, [update], { timeout: 0 }),
+			waitForAuditExecutor(logger, [update], { timeout: 0 })
+		]);
+		expect(results.sort()).toEqual(['7', null].sort());
+	});
+
+	test('GIVEN an entry made 2.5 seconds before the wait THEN it is not taken for this change', async () => {
+		stored.set(name(update), `7:${Date.now() - 2500}`);
 		await expect(waitForAuditExecutor(logger, [update], { timeout: 0 })).resolves.toBeNull();
 	});
 
