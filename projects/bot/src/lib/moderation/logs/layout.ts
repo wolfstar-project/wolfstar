@@ -10,10 +10,10 @@ type LogEmbed = APIEmbed;
 
 /**
  * Makes a text a member or an administrator chose safe to put between backticks: a backtick in it would close the code
- * span and leave the rest to be read as Markdown, a link included.
+ * span and leave the rest to be read as Markdown, a link included, and so would a line break.
  */
 export function toCodeSpanText(value: string): string {
-	return value.replaceAll('`', '\u02CB');
+	return value.replaceAll('`', '\u02CB').replaceAll(/\r\n|[\r\n]/g, ' ');
 }
 
 /**

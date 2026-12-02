@@ -36,6 +36,12 @@ describe('toComponentsLog', () => {
 		expect(texts(message)).toContain('`\u02CB[phish](https://example.com)`');
 	});
 
+	test('GIVEN an author name with a line break THEN it stays on one line inside the code span', () => {
+		const message = toComponentsLog({ embeds: [embed().setAuthor({ name: 'Welcome\n[Rules](https://example.com)' })] }, 'ShortDateTime');
+
+		expect(texts(message)).toContain('`Welcome [Rules](https://example.com)`');
+	});
+
 	test('GIVEN an embed with a thumbnail THEN the title sits in a section next to it', () => {
 		const message = toComponentsLog({ embeds: [embed().setThumbnail('https://cdn.example/emoji.png')] }, 'ShortDateTime');
 
