@@ -790,6 +790,7 @@ declare module "i18next" {
         menuTimezonePlaceholder: "Select a time zone";
         menuTimezoneMultiple: "Pick only one time zone.";
         menuResetKey: "Reset to default";
+        menuResetKeyTo: "Back to {{value}}";
         menuResetTitle: "Reset Configurations";
         menuResetDescription: "Resets the settings of this module to their defaults.";
         menuResetButton: "Reset";

@@ -10,6 +10,7 @@ import { downloadConfigurationFile } from '#lib/database/settings/transfer/attac
 import { MaximumConfigurationFileSize } from '#lib/database/settings/transfer/format';
 import { createConfigurationExportMessage, createConfigurationImportMessage } from '#lib/database/settings/transfer/messages';
 import {
+	ResetChoiceValue,
 	RootModuleValue,
 	SettingsModalInputId,
 	getTimeZoneInputId,
@@ -190,10 +191,13 @@ export class UserInteractionHandler extends InteractionHandler {
 		const kind = getSettingKind(key);
 		// A language or a word of a list is picked in the select menu of the modal, and checked as a pick is:
 		if (kind === 'language' || kind === 'choice') {
-			const parsed = await validateSettingPick(
-				this.getSerializerContext(context, key),
-				getModalValues(interaction.data.components, SettingsModalInputId)
-			);
+			const picked = getModalValues(interaction.data.components, SettingsModalInputId);
+			// The first option of the select menu puts the key back to its default:
+			if (picked[0] === ResetChoiceValue) {
+				return this.commit(interaction, guildId, action, key, () => ({ [key.property]: key.default }), context.t);
+			}
+
+			const parsed = await validateSettingPick(this.getSerializerContext(context, key), picked);
 			if (!parsed.ok) return interaction.reply(renderStatus('error', parsed.error));
 
 			return this.commit(interaction, guildId, action, key, () => ({ [key.property]: parsed.value }), context.t);

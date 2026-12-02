@@ -306,12 +306,12 @@ export function getLanguageFlag(code: string) {
 const TimeFormatExampleDate = new Date(Date.UTC(2021, 3, 20, 16, 20, 30));
 
 const TimeFormatExampleOptions: Record<TimeFormat, { date?: Intl.DateTimeFormatOptions; time?: Intl.DateTimeFormatOptions }> = {
-	ShortTime: { time: { hour: '2-digit', minute: '2-digit' } },
-	LongTime: { time: { hour: '2-digit', minute: '2-digit', second: '2-digit' } },
+	ShortTime: { time: { hour: 'numeric', minute: '2-digit' } },
+	LongTime: { time: { hour: 'numeric', minute: '2-digit', second: '2-digit' } },
 	ShortDate: { date: { day: '2-digit', month: '2-digit', year: 'numeric' } },
 	LongDate: { date: { dateStyle: 'long' } },
-	ShortDateTime: { date: { dateStyle: 'long' }, time: { hour: '2-digit', minute: '2-digit' } },
-	LongDateTime: { date: { dateStyle: 'full' }, time: { hour: '2-digit', minute: '2-digit' } }
+	ShortDateTime: { date: { dateStyle: 'long' }, time: { hour: 'numeric', minute: '2-digit' } },
+	LongDateTime: { date: { dateStyle: 'full' }, time: { hour: 'numeric', minute: '2-digit' } }
 };
 
 /**

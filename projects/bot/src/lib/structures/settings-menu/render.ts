@@ -411,10 +411,34 @@ function renderChoiceModal(context: SettingsMenuContext, key: SchemaKey, page: n
 					min_values: 1,
 					max_values: 1,
 					placeholder: truncate(t(isLanguage ? 'commands/conf:menuSelectLanguage' : 'commands/conf:menuSelectPlaceholder'), 100),
-					options: isLanguage ? getLanguageOptions(stored) : getChoiceOptions(context, key, stored)
+					options: [
+						getResetOption(context, key),
+						...(isLanguage ? getLanguageOptions(stored) : getChoiceOptions(context, key, stored)).slice(0, MaximumSelectValues - 1)
+					]
 				}
 			}
 		]
+	};
+}
+
+/**
+ * The value of the option of the modal that puts a key back to its default, the one the old editor had a button for.
+ * It is not one of the values of the key, so a value can never be mistaken for it.
+ */
+export const ResetChoiceValue = '::default::';
+
+/**
+ * The first option of the select menu of a modal: it resets the key, and says to what.
+ */
+function getResetOption(context: SettingsMenuContext, key: SchemaKey): APISelectMenuOption {
+	const { t } = context;
+	const value = key.default as unknown;
+	const name = typeof value !== 'string' ? '' : getSettingKind(key) === 'language' ? getLanguageName(value) : getSettingChoiceLabel(t, key, value);
+	return {
+		label: truncate(t('commands/conf:menuResetKey'), 100),
+		value: ResetChoiceValue,
+		description: name === '' ? undefined : truncate(t('commands/conf:menuResetKeyTo', { value: name }), 100),
+		emoji: getEmojiComponent('Refresh')
 	};
 }
 
@@ -590,22 +614,26 @@ function renderSelect(context: SettingsMenuContext, key: SchemaKey, customId: st
 	);
 	const base = { custom_id: customId, min_values: 0, max_values: key.array ? getSettingMaximumValues(key) : 1 };
 
-	if (getSettingKind(key) === 'role') {
-		return {
-			...base,
-			type: ComponentType.RoleSelect,
-			placeholder: t('commands/conf:menuSelectRole'),
-			default_values: values.map((id) => ({ id, type: SelectMenuDefaultValueType.Role }))
-		};
+	switch (getSettingKind(key)) {
+		case 'role':
+			return {
+				...base,
+				type: ComponentType.RoleSelect,
+				placeholder: t('commands/conf:menuSelectRole'),
+				default_values: values.map((id) => ({ id, type: SelectMenuDefaultValueType.Role }))
+			};
+		case 'channel':
+			return {
+				...base,
+				type: ComponentType.ChannelSelect,
+				placeholder: t('commands/conf:menuSelectChannel'),
+				channel_types: getSettingChannelTypes(key),
+				default_values: values.map((id) => ({ id, type: SelectMenuDefaultValueType.Channel }))
+			};
+		default:
+			// The other keys are edited in a modal, see `renderSettingsModal`:
+			throw new TypeError(`The key ${key.property} has no select menu in the view of the editor.`);
 	}
-
-	return {
-		...base,
-		type: ComponentType.ChannelSelect,
-		placeholder: t('commands/conf:menuSelectChannel'),
-		channel_types: getSettingChannelTypes(key),
-		default_values: values.map((id) => ({ id, type: SelectMenuDefaultValueType.Channel }))
-	};
 }
 
 /**

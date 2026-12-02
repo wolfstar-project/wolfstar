@@ -1,6 +1,6 @@
 import { statusContaining } from '../mocks/status';
 import { readSettings, SerializerStore, writeSettings } from '#lib/database';
-import { encodeSettingsMenuId, ModulesGroupPath } from '#lib/structures/settings-menu';
+import { encodeSettingsMenuId, ModulesGroupPath, ResetChoiceValue } from '#lib/structures/settings-menu';
 import { canManageServerSettingsFrom, hasCommandPermissionLevel } from '#lib/structures/commands/permissions';
 import { UserInteractionHandler } from '#root/interaction-handlers/conf';
 import { UserSerializer as TimeFormatSerializer } from '#root/serializers/timeFormat';
@@ -129,6 +129,17 @@ describe('conf interaction handler', () => {
 			const [writtenGuildId, getData] = vi.mocked(writeSettings).mock.lastCall as unknown as [string, (settings: ReadonlyGuildData) => unknown];
 			expect(writtenGuildId).toBe(guildId);
 			expect(getData({} as ReadonlyGuildData)).toEqual({ timeFormat: 'LongDate' });
+			expect(answers).toEqual([]);
+			expect(updates).toHaveLength(1);
+		});
+
+		test('GIVEN the reset option THEN the key is written with its default', async () => {
+			const { interaction, content, answers, updates } = submit([ResetChoiceValue]);
+
+			await handler().run(interaction as never, content);
+
+			const [, getData] = vi.mocked(writeSettings).mock.lastCall as unknown as [string, (settings: ReadonlyGuildData) => unknown];
+			expect(getData({} as ReadonlyGuildData)).toEqual({ timeFormat: 'ShortDateTime' });
 			expect(answers).toEqual([]);
 			expect(updates).toHaveLength(1);
 		});

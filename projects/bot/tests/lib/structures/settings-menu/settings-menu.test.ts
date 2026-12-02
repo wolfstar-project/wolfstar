@@ -19,6 +19,7 @@ import {
 	parseSettingInput,
 	renderSettingsEditor,
 	renderSettingsGroup,
+	ResetChoiceValue,
 	renderSettingsModal,
 	renderSettingsImportModal,
 	readSettingsImportSubmission,
@@ -379,7 +380,7 @@ describe('settings menu', () => {
 			expect(getSettingKind(key)).toBe('choice');
 			expect(label.component.type).toBe(ComponentType.StringSelect);
 			expect(label.component.required).toBe(true);
-			expect(label.component.options.map((option) => [option.value, option.label, option.default])).toEqual([
+			expect(label.component.options.slice(1).map((option) => [option.value, option.label, option.default])).toEqual([
 				['Difference', 'serializers:messageUpdateStyleDifference', false],
 				['Separate', 'serializers:messageUpdateStyleSeparate', true]
 			]);
@@ -401,7 +402,7 @@ describe('settings menu', () => {
 
 			expect(getSettingKind(key)).toBe('choice');
 			expect(modal.title.length).toBeLessThanOrEqual(45);
-			expect(label.component.options.map((option) => [option.value, option.default])).toEqual([
+			expect(label.component.options.slice(1).map((option) => [option.value, option.default])).toEqual([
 				['ShortDateTime', false],
 				['LongDateTime', false],
 				['ShortDate', false],
@@ -409,16 +410,16 @@ describe('settings menu', () => {
 				['ShortTime', false],
 				['LongTime', false]
 			]);
-			expect(label.component.options.map((option) => option.description)).toEqual([
-				'commands/conf:menuChoiceExample {"example":"April 20, 2021 04:20 PM"}',
-				'commands/conf:menuChoiceExample {"example":"Tuesday, April 20, 2021 04:20 PM"}',
+			expect(label.component.options.slice(1).map((option) => option.description)).toEqual([
+				'commands/conf:menuChoiceExample {"example":"April 20, 2021 4:20 PM"}',
+				'commands/conf:menuChoiceExample {"example":"Tuesday, April 20, 2021 4:20 PM"}',
 				'commands/conf:menuChoiceExample {"example":"04/20/2021"}',
 				'commands/conf:menuChoiceExample {"example":"April 20, 2021"}',
-				'commands/conf:menuChoiceExample {"example":"04:20 PM"}',
-				'commands/conf:menuChoiceExample {"example":"04:20:30 PM"}'
+				'commands/conf:menuChoiceExample {"example":"4:20 PM"}',
+				'commands/conf:menuChoiceExample {"example":"4:20:30 PM"}'
 			]);
 			// A clock for what is a time, a calendar for the rest:
-			expect(label.component.options.map((option) => option.emoji?.name)).toEqual([
+			expect(label.component.options.slice(1).map((option) => option.emoji?.name)).toEqual([
 				'calendar_icon',
 				'calendar_icon',
 				'calendar_icon',
@@ -426,6 +427,19 @@ describe('settings menu', () => {
 				'timer',
 				'timer'
 			]);
+		});
+
+		test('GIVEN a modal with a select menu THEN its first option resets the key and says to what', () => {
+			const key = getConfigurableKeys().get('timeFormat')!;
+			const [label] = renderSettingsModal(createContext({ timeFormat: 'LongDate' }), key, 0).components as unknown as ChoiceLabel[];
+			const [reset] = label.component.options;
+
+			expect(reset.value).toBe(ResetChoiceValue);
+			expect(reset.label).toBe('commands/conf:menuResetKey');
+			expect(reset.description).toBe('commands/conf:menuResetKeyTo {"value":"serializers:timeFormatShortDateTime"}');
+			// It is not selected, the stored value is, and a select menu holds 25 options at most:
+			expect(reset.default).toBeUndefined();
+			expect(label.component.options).toHaveLength(7);
 		});
 
 		test('GIVEN the language of the menu THEN the examples of the time format are written in it', () => {
@@ -580,13 +594,13 @@ describe('settings menu', () => {
 			expect(getSettingKind(key)).toBe('language');
 			expect(modal.title.length).toBeLessThanOrEqual(45);
 			expect(label.component.required).toBe(true);
-			expect(label.component.options.map((option) => [option.value, option.emoji?.name, option.default])).toEqual([
+			expect(label.component.options.slice(1).map((option) => [option.value, option.emoji?.name, option.default])).toEqual([
 				['en-US', '🇺🇸', false],
 				['eo', '🌐', false],
 				['it', '🇮🇹', true],
 				['pt-BR', '🇧🇷', false]
 			]);
-			expect(label.component.options.every((option) => option.description === option.value)).toBe(true);
+			expect(label.component.options.slice(1).every((option) => option.description === option.value)).toBe(true);
 		});
 
 		test('GIVEN a language THEN its flag is the one of the country it is mostly spoken in', () => {
