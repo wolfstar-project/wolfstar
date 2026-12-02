@@ -3,13 +3,14 @@ import type { SchemaGroup } from '#lib/database/settings/schema/SchemaGroup';
 import type { SchemaKey } from '#lib/database/settings/schema/SchemaKey';
 import { getConfigurableGroups, getSchemaPath, isSchemaGroup } from '#lib/database';
 import { MaximumConfigurationFileSize } from '#lib/database/settings/transfer/format';
-import type { ReadonlyGuildData } from 'wolfstar-database';
+import { isTimeFormat, type ReadonlyGuildData } from 'wolfstar-database';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
 import { encodeSettingsMenuId, getSettingsMenuExpiry, SettingsMenuLifetime, type SettingsMenuVerb } from '#lib/structures/settings-menu/ids';
 import { encodeAutoModerationMenuId } from '#lib/structures/automod-menu/ids';
 import {
 	displaySettingValue,
 	getAvailableLanguages,
+	getLanguageFlag,
 	getLanguageName,
 	getSettingChannelTypes,
 	getSettingChoiceLabel,
@@ -19,6 +20,7 @@ import {
 	getSettingKind,
 	getSettingMaximumValues,
 	getSettingTitle,
+	getTimeFormatExample,
 	getVisibleGroups,
 	getOwnTableModuleSwitches,
 	getVisibleKeys,
@@ -88,6 +90,12 @@ export interface SettingsMenuContext {
 	 * The function to translate with.
 	 */
 	t: Translator;
+
+	/**
+	 * The language the user reads the menu in, which the examples of the time formats are written in. `en-US` when it is
+	 * left out.
+	 */
+	locale?: string;
 
 	/**
 	 * The user who opened the menu, the only one that can use it.
@@ -231,8 +239,9 @@ export function renderSettingsGroup(context: SettingsMenuContext, group: SchemaG
 }
 
 /**
- * Renders the editor of a key that is picked from a select menu: its description, its value, the select menu and the
- * buttons to go back and to reset it.
+ * Renders the editor of a key that is picked from a select menu of roles or channels: its description, its value, the
+ * select menu and the buttons to go back and to reset it. The keys that choose from a list of words open a modal
+ * instead, see {@linkcode renderSettingsModal}.
  *
  * @param context - The context of the menu.
  * @param key - The key to edit.
@@ -266,13 +275,17 @@ export function renderSettingsEditor(context: SettingsMenuContext, key: SchemaKe
 
 /**
  * Renders the modal of a key that is written: a text input with its value, one per line for the keys that hold a list.
+ * A language and a key that chooses from a list of words get a select menu with the current value selected, and the
+ * time zone one for each group of zones.
  *
  * @param context - The context of the menu.
  * @param key - The key to edit.
  * @param page - The page of the group to go back to.
  */
 export function renderSettingsModal(context: SettingsMenuContext, key: SchemaKey, page: number): APIModalInteractionResponseCallbackData {
-	if (getSettingKind(key) === 'timezone') return renderTimeZoneModal(context, key, page);
+	const kind = getSettingKind(key);
+	if (kind === 'timezone') return renderTimeZoneModal(context, key, page);
+	if (kind === 'language' || kind === 'choice') return renderChoiceModal(context, key, page);
 
 	const { t } = context;
 	const value = context.settings[key.property] as unknown;
@@ -368,6 +381,116 @@ export function renderSettingsImportModal(
  * The custom ID of the text input of {@linkcode renderSettingsModal}.
  */
 export const SettingsModalInputId = 'value';
+
+/**
+ * Renders the modal of a language or of a key that chooses from a list of words: one select menu, a flag or an icon and
+ * an example on each option, and the stored value selected so it is the one that is ticked when the menu opens.
+ *
+ * @param context - The context of the menu.
+ * @param key - The key to edit.
+ * @param page - The page of the group to go back to.
+ */
+function renderChoiceModal(context: SettingsMenuContext, key: SchemaKey, page: number): APIModalInteractionResponseCallbackData {
+	const { t } = context;
+	const isLanguage = getSettingKind(key) === 'language';
+	const value = context.settings[key.property] as unknown;
+	const stored = typeof value === 'string' ? value : null;
+
+	return {
+		custom_id: encodeSettingsMenuId({ ownerId: context.ownerId, verb: 'submit', target: key.property, page }),
+		title: truncate(t('commands/conf:menuModalTitle', { name: getSettingKeyTitle(t, key) }), 45),
+		components: [
+			{
+				type: ComponentType.Label,
+				label: truncate(getSettingKeyTitle(t, key), 45),
+				description: truncate(t(getChoiceDescriptionKey(key)), 100),
+				component: {
+					type: ComponentType.StringSelect,
+					custom_id: SettingsModalInputId,
+					required: true,
+					min_values: 1,
+					max_values: 1,
+					placeholder: truncate(t(isLanguage ? 'commands/conf:menuSelectLanguage' : 'commands/conf:menuSelectPlaceholder'), 100),
+					options: [
+						getResetOption(context, key),
+						...(isLanguage ? getLanguageOptions(stored) : getChoiceOptions(context, key, stored)).slice(0, MaximumSelectValues - 1)
+					]
+				}
+			}
+		]
+	};
+}
+
+/**
+ * The value of the option of the modal that puts a key back to its default, the one the old editor had a button for.
+ * It is not one of the values of the key, so a value can never be mistaken for it.
+ */
+export const ResetChoiceValue = '::default::';
+
+/**
+ * The first option of the select menu of a modal: it resets the key, and says to what.
+ */
+function getResetOption(context: SettingsMenuContext, key: SchemaKey): APISelectMenuOption {
+	const { t } = context;
+	const value = key.default as unknown;
+	const name = typeof value !== 'string' ? '' : getSettingKind(key) === 'language' ? getLanguageName(value) : getSettingChoiceLabel(t, key, value);
+	return {
+		label: truncate(t('commands/conf:menuResetKey'), 100),
+		value: ResetChoiceValue,
+		description: name === '' ? undefined : truncate(t('commands/conf:menuResetKeyTo', { value: name }), 100),
+		emoji: getEmojiComponent('Refresh')
+	};
+}
+
+function getChoiceDescriptionKey(key: SchemaKey): TranslationKey {
+	switch (key.type) {
+		case 'language':
+			return 'commands/conf:menuPickLanguage';
+		case 'timeFormat':
+			return 'commands/conf:menuPickTimeFormat';
+		default:
+			return 'commands/conf:menuPickChoice';
+	}
+}
+
+/**
+ * The options of the select menu of a language: its flag, its name in that language and its code.
+ */
+function getLanguageOptions(stored: string | null): APISelectMenuOption[] {
+	return getAvailableLanguages()
+		.slice(0, MaximumSelectValues)
+		.map((code) => ({
+			label: truncate(getLanguageName(code), 100),
+			value: code,
+			description: code,
+			emoji: { name: getLanguageFlag(code) },
+			default: code === stored
+		}));
+}
+
+/**
+ * The options of the select menu of a key that chooses from a list of words. The time formats show how Discord writes
+ * them, a clock for the ones that are a time and a calendar for the ones that are a date.
+ */
+function getChoiceOptions(context: SettingsMenuContext, key: SchemaKey, stored: string | null): APISelectMenuOption[] {
+	const { t } = context;
+	return getSettingChoices(key)
+		.slice(0, MaximumSelectValues)
+		.map((choice) => {
+			const option: APISelectMenuOption = {
+				label: truncate(getSettingChoiceLabel(t, key, choice), 100),
+				value: choice,
+				default: choice === stored
+			};
+			if (key.type !== 'timeFormat' || !isTimeFormat(choice)) return option;
+
+			return {
+				...option,
+				description: truncate(t('commands/conf:menuChoiceExample', { example: getTimeFormatExample(choice, context.locale) }), 100),
+				emoji: getEmojiComponent(choice === 'ShortTime' || choice === 'LongTime' ? 'Timer' : 'Calendar')
+			};
+		});
+}
 
 /**
  * The custom ID of the select menu of a group of time zones in the modal of a `timezone` key.
@@ -507,37 +630,9 @@ function renderSelect(context: SettingsMenuContext, key: SchemaKey, customId: st
 				channel_types: getSettingChannelTypes(key),
 				default_values: values.map((id) => ({ id, type: SelectMenuDefaultValueType.Channel }))
 			};
-		case 'choice':
-			return {
-				...base,
-				type: ComponentType.StringSelect,
-				min_values: 1,
-				max_values: 1,
-				placeholder: t('commands/conf:menuSelectPlaceholder'),
-				options: getSettingChoices(key)
-					.slice(0, MaximumSelectValues)
-					.map((choice) => ({
-						label: truncate(getSettingChoiceLabel(t, key, choice), 100),
-						value: choice,
-						default: values.includes(choice)
-					}))
-			};
-		default: {
-			const languages = getAvailableLanguages().slice(0, MaximumSelectValues);
-			return {
-				...base,
-				type: ComponentType.StringSelect,
-				min_values: 1,
-				max_values: 1,
-				placeholder: t('commands/conf:menuSelectLanguage'),
-				options: languages.map((code) => ({
-					label: truncate(getLanguageName(code), 100),
-					value: code,
-					description: code,
-					default: values.includes(code)
-				}))
-			};
-		}
+		default:
+			// The other keys are edited in a modal, see `renderSettingsModal`:
+			throw new TypeError(`The key ${key.property} has no select menu in the view of the editor.`);
 	}
 }
 
