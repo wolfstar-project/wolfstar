@@ -31,11 +31,14 @@ export async function recordAuditEntry(logger: AuditEntryLogger, entry: GuildAud
 	container.logger.debug(
 		`[AuditTrail] ${logger.guild.id}: entry ${entry.id} action ${entry.action} by ${executorId} for ${keys.map((key) => key.targetId).join(', ')}`
 	);
+	// The time of the entry is when the bot learned of it, by the clock of the process, as the time of the event a log
+	// compares it with is: the time its ID says is by the clock of Discord, which a host clock that drifted, or a worker
+	// that replays the stream late, would make look too old.
 	await rememberAuditExecutor(
 		logger.guild.id,
 		keys,
 		executorId,
-		entry.createdTimestamp,
+		Date.now(),
 		entry.id,
 		entry.changes.map((change) => change.key)
 	);

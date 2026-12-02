@@ -31,7 +31,15 @@ describe('recordAuditEntry', () => {
 		return { id: '1', guildId, executorId: '7', targetId: '1', reason: null, changes: [], createdTimestamp: 1_000, ...data } as never;
 	}
 
-	beforeEach(() => vi.mocked(rememberAuditExecutor).mockClear());
+	// The clock of the process, far from the time the ID of the entry says (1 000), as a host clock that drifted or a
+	// worker that replays late would be:
+	const now = 5_000_000;
+	beforeEach(() => {
+		vi.mocked(rememberAuditExecutor).mockClear();
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(now);
+	});
+	afterEach(() => vi.useRealTimers());
 
 	test('GIVEN an entry with no executor THEN nothing is handed over', async () => {
 		const logger = createLogger();
@@ -47,10 +55,10 @@ describe('recordAuditEntry', () => {
 		expect(rememberAuditExecutor).not.toHaveBeenCalled();
 	});
 
-	test('GIVEN a channel delete with no manager THEN the executor is remembered under the channel', async () => {
+	test('GIVEN a channel delete with no manager THEN the executor is remembered under the channel, with when the bot learned of it', async () => {
 		const logger = createLogger();
 		await recordAuditEntry(logger as never, entry({ action: AuditLogEvent.ChannelDelete }));
-		expect(rememberAuditExecutor).toHaveBeenCalledWith(guildId, [{ action: AuditLogEvent.ChannelDelete, targetId: '1' }], '7', 1_000, '1', []);
+		expect(rememberAuditExecutor).toHaveBeenCalledWith(guildId, [{ action: AuditLogEvent.ChannelDelete, targetId: '1' }], '7', now, '1', []);
 	});
 
 	test('GIVEN a channel update THEN the fields it changed are kept with its executor', async () => {
@@ -65,7 +73,7 @@ describe('recordAuditEntry', () => {
 				]
 			})
 		);
-		expect(rememberAuditExecutor).toHaveBeenCalledWith(guildId, [{ action: AuditLogEvent.ChannelUpdate, targetId: '1' }], '7', 1_000, '1', [
+		expect(rememberAuditExecutor).toHaveBeenCalledWith(guildId, [{ action: AuditLogEvent.ChannelUpdate, targetId: '1' }], '7', now, '1', [
 			'name',
 			'topic'
 		]);
