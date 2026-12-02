@@ -122,7 +122,9 @@ export async function waitForAuditExecutor(
 			return null;
 		}
 
-		if (candidates.length > 0) {
+		// Every part of the change is waited for before any is taken (a channel renamed and given other permissions makes an
+		// entry of each), so no part is left for the log of another change to take; at the deadline, what came is taken.
+		if (candidates.length > 0 && (coversEveryPart(candidates, keys) || Date.now() >= deadline)) {
 			// The entries explain this change and no other: a later change of the same thing waits for its own entry. They
 			// are deleted by their ID, so an entry written since stays, and only the log that deletes one takes it. One entry
 			// of each key, the oldest: the same person who changed the same thing twice before any log read made two
@@ -146,6 +148,21 @@ export async function waitForAuditExecutor(
 		if (left <= 0) return null;
 		await sleep(Math.min(interval, left));
 	}
+}
+
+/**
+ * The part of a change a key stands for: its group, whose keys are alternatives of one part, or the key alone.
+ */
+function getPart(keys: readonly AuditKey[], index: number): string {
+	return keys[index].group ?? `#${index}`;
+}
+
+/**
+ * Whether the candidates hold an entry of every part of the change.
+ */
+function coversEveryPart(candidates: readonly { index: number }[], keys: readonly AuditKey[]): boolean {
+	const covered = new Set(candidates.map((candidate) => getPart(keys, candidate.index)));
+	return keys.every((_, index) => covered.has(getPart(keys, index)));
 }
 
 /**
@@ -182,7 +199,7 @@ function getOldestOfEachKey(candidates: readonly RecentExecutor[], keys: readonl
 	const oldest = new Map<string, RecentExecutor>();
 	for (const candidate of candidates) {
 		// The keys of a group are alternatives of one event, and share one entry:
-		const slot = keys[candidate.index].group ?? `#${candidate.index}`;
+		const slot = getPart(keys, candidate.index);
 		const known = oldest.get(slot);
 		if (known === undefined || candidate.createdAt < known.createdAt) oldest.set(slot, candidate);
 	}

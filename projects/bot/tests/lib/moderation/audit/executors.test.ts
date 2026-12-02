@@ -101,9 +101,23 @@ describe('audit executors', () => {
 		expect(redis.hgetall).not.toHaveBeenCalled();
 	});
 
-	test('GIVEN two keys THEN the one that is set wins', async () => {
+	test('GIVEN two parts of a change and only one that came by the deadline THEN its executor is named', async () => {
 		await rememberAuditExecutor(guildId, [overwrite], '8', Date.now(), 'entry');
-		await expect(waitForAuditExecutor(logger(), [update, overwrite])).resolves.toBe('8');
+		await expect(waitForAuditExecutor(logger(), [update, overwrite], { timeout: 0 })).resolves.toBe('8');
+	});
+
+	test('GIVEN a change of a channel and of its permissions THEN the log waits for both parts and takes both', async () => {
+		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'first');
+		const promise = waitForAuditExecutor(logger(), [update, overwrite]);
+		let settled = false;
+		void promise.then(() => (settled = true));
+		await vi.advanceTimersByTimeAsync(500);
+		expect(settled).toBe(false);
+		await rememberAuditExecutor(guildId, [overwrite], '7', Date.now(), 'second');
+		await vi.advanceTimersByTimeAsync(250);
+		await expect(promise).resolves.toBe('7');
+		expect(redis.hashes.get(hashName(update))?.size).toBe(0);
+		expect(redis.hashes.get(hashName(overwrite))?.size).toBe(0);
 	});
 
 	test('GIVEN an executor of an entry made 2.5 seconds before the wait THEN it is not taken for this change', async () => {
