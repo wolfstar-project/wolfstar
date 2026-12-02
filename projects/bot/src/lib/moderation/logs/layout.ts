@@ -17,11 +17,11 @@ export function toCodeSpanText(value: string): string {
 }
 
 /**
- * Keeps a line of text a member chose from becoming a heading or a subtext: an embed shows `### ` and `-# ` as typed,
- * a text display of components renders them.
+ * Keeps the text a member chose from rendering what an embed would show as typed: a line that starts with `### ` or `-# `
+ * becomes a heading or a subtext in a text display, and `[text](url)` a link. No event log has a link of its own.
  */
-export function neutralizeLineMarkers(value: string): string {
-	return value.replaceAll(/^([ \t]*)(#{1,3}(?=\s)|-#(?=\s))/gm, '$1\\$2');
+export function neutralizeLogMarkdown(value: string): string {
+	return value.replaceAll(/^([ \t]*)(#{1,3}(?=\s)|-#(?=\s))/gm, '$1\\$2').replaceAll('](', ']\\(');
 }
 
 /**
@@ -50,7 +50,7 @@ export function toComponentsLog(message: MessageCreateOptions, timeFormat: strin
 
 	const content = [embed.description, ...(embed.fields ?? []).map((field) => `**${field.name}**\n${field.value}`)]
 		.filter((part): part is string => part !== undefined && part !== '')
-		.map((part) => neutralizeLineMarkers(part));
+		.map((part) => neutralizeLogMarkdown(part));
 
 	const log = createEventLogMessage({
 		color: embed.color ?? Colors.Amber,

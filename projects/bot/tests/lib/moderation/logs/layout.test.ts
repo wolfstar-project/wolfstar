@@ -48,7 +48,16 @@ describe('toComponentsLog', () => {
 			'ShortDateTime'
 		);
 
-		expect(texts(message)).toContain('• **Topic**: x\n\\### Verify [here](https://example.com)\n\\-# small\n  \\# indented');
+		expect(texts(message)).toContain('• **Topic**: x\n\\### Verify [here]\\(https://example.com)\n\\-# small\n  \\# indented');
+	});
+
+	test('GIVEN a masked link in a field THEN it is shown as typed, not as a link', () => {
+		const message = toComponentsLog(
+			{ embeds: [embed().addFields({ name: 'Where', value: '[Discord Support](https://example.com)' })] },
+			'ShortDateTime'
+		);
+
+		expect(texts(message).join('\n')).toContain('**Where**\n[Discord Support]\\(https://example.com)');
 	});
 
 	test('GIVEN an embed with a thumbnail THEN the title sits in a section next to it', () => {
