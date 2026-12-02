@@ -12,8 +12,8 @@ export interface OverwriteBits {
 export interface ChannelUpdateChanges {
 	/** Whether the channel is a thread, whose changes are entries of their own. */
 	thread: boolean;
-	/** Whether the log found a change of the channel itself (name, category, topic, position...). */
-	propertiesChanged: boolean;
+	/** The fields of the channel itself the log found changed, as the audit log names them, see {@linkcode getChangedChannelFields}. */
+	changedFields: readonly string[];
 	/** The overwrites before and after the update, by the ID of the role or member they are for. */
 	previousOverwrites: ReadonlyMap<Snowflake, OverwriteBits>;
 	nextOverwrites: ReadonlyMap<Snowflake, OverwriteBits>;
@@ -31,8 +31,8 @@ export interface ChannelUpdateChanges {
 export function getChannelUpdateAuditKeys(channelId: Snowflake, changes: ChannelUpdateChanges): AuditKey[] {
 	if (changes.thread) return [{ action: AuditLogEvent.ThreadUpdate, targetId: channelId }];
 
-	const actions: AuditLogEvent[] = [];
-	if (changes.propertiesChanged) actions.push(AuditLogEvent.ChannelUpdate);
+	const keys: AuditKey[] = [];
+	if (changes.changedFields.length > 0) keys.push({ action: AuditLogEvent.ChannelUpdate, targetId: channelId, fields: changes.changedFields });
 
 	let created = false;
 	let updated = false;
@@ -47,10 +47,43 @@ export function getChannelUpdateAuditKeys(channelId: Snowflake, changes: Channel
 		if (!changes.nextOverwrites.has(id)) deleted ||= !isEmpty(previous);
 	}
 
-	if (created) actions.push(AuditLogEvent.ChannelOverwriteCreate);
-	if (updated) actions.push(AuditLogEvent.ChannelOverwriteUpdate);
-	if (deleted) actions.push(AuditLogEvent.ChannelOverwriteDelete);
-	return actions.map((action) => ({ action, targetId: channelId }));
+	if (created) keys.push({ action: AuditLogEvent.ChannelOverwriteCreate, targetId: channelId });
+	if (updated) keys.push({ action: AuditLogEvent.ChannelOverwriteUpdate, targetId: channelId });
+	if (deleted) keys.push({ action: AuditLogEvent.ChannelOverwriteDelete, targetId: channelId });
+	return keys;
+}
+
+/**
+ * What the log of an updated channel compares of it, the fields of the kind of channel it is not being `null`.
+ */
+export interface ChannelFieldSnapshot {
+	name: string | null;
+	parentId: Snowflake | null;
+	type: number;
+	position: number | null;
+	nsfw: boolean | null;
+	topic: string | null;
+	rateLimitPerUser: number | null;
+	bitrate: number | null;
+	userLimit: number | null;
+}
+
+/**
+ * The fields of a channel that differ between two states of it, named as the entries of the audit log name them.
+ */
+export function getChangedChannelFields(previous: ChannelFieldSnapshot, next: ChannelFieldSnapshot): string[] {
+	const fields: [keyof ChannelFieldSnapshot, string][] = [
+		['name', 'name'],
+		['parentId', 'parent_id'],
+		['type', 'type'],
+		['position', 'position'],
+		['nsfw', 'nsfw'],
+		['topic', 'topic'],
+		['rateLimitPerUser', 'rate_limit_per_user'],
+		['bitrate', 'bitrate'],
+		['userLimit', 'user_limit']
+	];
+	return fields.filter(([property]) => previous[property] !== next[property]).map(([, field]) => field);
 }
 
 function isEmpty(overwrite: OverwriteBits): boolean {

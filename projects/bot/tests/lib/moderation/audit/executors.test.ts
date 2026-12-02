@@ -68,7 +68,7 @@ describe('audit executors', () => {
 
 	test('GIVEN an executor THEN it is kept for 30 seconds under the action and the target, by the ID of its entry', async () => {
 		await rememberAuditExecutor(guildId, [remove], '7', Date.now(), 'entry');
-		expect(redis.hashes.get(hashName(remove))?.get('entry')).toBe(`7:${Date.now()}`);
+		expect(redis.hashes.get(hashName(remove))?.get('entry')).toBe(`7:${Date.now()}:`);
 		expect(redis.expires.get(hashName(remove))).toBe(30);
 	});
 
@@ -176,6 +176,23 @@ describe('audit executors', () => {
 		});
 		await expect(waitForAuditExecutor(logger(), [update], { timeout: 0 })).resolves.toBe('7');
 		expect(redis.hashes.get(hashName(update))?.get('second')).toMatch(/^8:/);
+	});
+
+	test('GIVEN an entry of a change of other fields of the same channel THEN it is not taken for this change', async () => {
+		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'entry', ['video_quality_mode']);
+		await expect(waitForAuditExecutor(logger(), [{ ...update, fields: ['name'] }], { timeout: 0 })).resolves.toBeNull();
+		expect(redis.hashes.get(hashName(update))?.has('entry')).toBe(true);
+	});
+
+	test('GIVEN an entry of a change of the field the log found changed THEN it is taken', async () => {
+		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'entry', ['name', 'topic']);
+		await expect(waitForAuditExecutor(logger(), [{ ...update, fields: ['name'] }], { timeout: 0 })).resolves.toBe('7');
+	});
+
+	test('GIVEN an entry of a change of other fields and the entry of this one THEN the right one is named', async () => {
+		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'first', ['video_quality_mode']);
+		await rememberAuditExecutor(guildId, [update], '8', Date.now(), 'second', ['name']);
+		await expect(waitForAuditExecutor(logger(), [{ ...update, fields: ['name'] }], { timeout: 0 })).resolves.toBe('8');
 	});
 
 	test('GIVEN an executor THEN the line mentions them', async () => {

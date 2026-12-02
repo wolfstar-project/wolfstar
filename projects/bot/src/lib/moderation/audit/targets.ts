@@ -8,6 +8,11 @@ import { AuditLogEvent, type Snowflake } from 'discord-api-types/v10';
 export interface AuditKey {
 	readonly action: AuditLogEvent;
 	readonly targetId: Snowflake;
+	/**
+	 * When a log waits: the fields, as the audit log names them, that the log found changed. An entry is taken only when
+	 * it changed one of them, so the entry of another change of the same thing (a field the log does not show) is not.
+	 */
+	readonly fields?: readonly string[];
 }
 
 /**

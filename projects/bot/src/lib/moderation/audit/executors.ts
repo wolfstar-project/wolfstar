@@ -46,7 +46,8 @@ export async function rememberAuditExecutor(
 	keys: readonly AuditKey[],
 	executorId: Snowflake,
 	createdAt: number,
-	entryId: Snowflake
+	entryId: Snowflake,
+	fields: readonly string[] = []
 ): Promise<void> {
 	const { redis } = container;
 	if (redis?.status !== 'ready' || keys.length === 0) return;
@@ -54,7 +55,7 @@ export async function rememberAuditExecutor(
 	const pipeline = redis.pipeline();
 	for (const key of keys) {
 		const name = getKey(guildId, key);
-		pipeline.hset(name, entryId, `${executorId}:${createdAt}`).expire(name, AuditExecutorSeconds);
+		pipeline.hset(name, entryId, `${executorId}:${createdAt}:${fields.join(',')}`).expire(name, AuditExecutorSeconds);
 	}
 	try {
 		await pipeline.exec();
@@ -96,7 +97,7 @@ export async function waitForAuditExecutor(
 			return null;
 		}
 
-		const candidates = readRecentExecutors(hashes, oldest);
+		const candidates = readRecentExecutors(hashes, keys, oldest);
 		const executors = new Set(candidates.map((candidate) => candidate.executorId));
 		if (executors.size > 1) {
 			container.logger.debug(`[AuditTrail] ${logger.guild.id}: entries of ${[...executors].join(', ')} could explain the change, nobody named`);
@@ -122,20 +123,33 @@ export async function waitForAuditExecutor(
 }
 
 /**
- * The executors of the entries among the hashes read that were made at `oldest` or later, with the index of their key
- * and the ID of their entry.
+ * The executors of the entries among the hashes read that were made at `oldest` or later and changed one of the fields
+ * of their key, when it names some, with the index of their key and the ID of their entry.
  */
-function readRecentExecutors(hashes: readonly Record<string, string>[], oldest: number) {
+function readRecentExecutors(hashes: readonly Record<string, string>[], keys: readonly AuditKey[], oldest: number) {
 	const recent: { executorId: Snowflake; index: number; entryId: Snowflake }[] = [];
 	for (const [index, hash] of hashes.entries()) {
+		const wanted = keys[index].fields;
 		for (const [entryId, value] of Object.entries(hash)) {
-			const [executorId, createdAt] = value.split(':');
+			const [executorId, createdAt, changed = ''] = value.split(':');
 			const time = Number(createdAt);
-			if (executorId && Number.isFinite(time) && time >= oldest) recent.push({ executorId, index, entryId });
+			if (!executorId || !Number.isFinite(time) || time < oldest) continue;
+			if (wanted !== undefined && !matchesFields(changed, wanted)) continue;
+			recent.push({ executorId, index, entryId });
 		}
 	}
 
 	return recent;
+}
+
+/**
+ * Whether an entry that changed the fields given (comma-separated, as kept) explains a change of the wanted ones. An
+ * entry that kept no fields is taken: nothing says it is of another change.
+ */
+function matchesFields(changed: string, wanted: readonly string[]): boolean {
+	if (changed === '') return true;
+	const fields = changed.split(',');
+	return wanted.some((field) => fields.includes(field));
 }
 
 /**

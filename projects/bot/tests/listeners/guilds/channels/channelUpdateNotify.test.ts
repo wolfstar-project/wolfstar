@@ -52,6 +52,8 @@ describe('channelUpdateNotify', () => {
 		await listener.run(channel('a') as never, channel('b') as never);
 		const options = send.mock.calls[0][0] as { makeMessage: () => Promise<EmbedBuilder> };
 		await options.makeMessage();
-		expect(getChangedByLine).toHaveBeenCalledWith(expect.any(Function), logger, [{ action: AuditLogEvent.ChannelUpdate, targetId: channelId }]);
+		expect(getChangedByLine).toHaveBeenCalledWith(expect.any(Function), logger, [
+			{ action: AuditLogEvent.ChannelUpdate, targetId: channelId, fields: ['name'] }
+		]);
 	});
 });
