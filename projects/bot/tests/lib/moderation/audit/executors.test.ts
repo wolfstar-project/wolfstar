@@ -1,0 +1,113 @@
+import { getChangedByLine, rememberAuditExecutor, waitForAuditExecutor } from '#lib/moderation/audit/executors';
+import { container } from '@wolfstar/http-framework';
+import { AuditLogEvent } from 'discord-api-types/v10';
+
+describe('audit executors', () => {
+	const guildId = '254360814063058944';
+	const channelId = '254360814063058945';
+	const key = { action: AuditLogEvent.ChannelDelete, targetId: channelId };
+	const storedKey = `wolfstar:audit:executor:${guildId}:${AuditLogEvent.ChannelDelete}:${channelId}`;
+
+	const stored = new Map<string, { value: string; seconds: number }>();
+	const mget = vi.fn(async (...keys: string[]) => keys.map((name) => stored.get(name)?.value ?? null));
+	const redis = {
+		status: 'ready',
+		mget,
+		pipeline: () => {
+			const queued: [string, string, number][] = [];
+			const pipeline = {
+				set: (name: string, value: string, _mode: string, seconds: number) => {
+					queued.push([name, value, seconds]);
+					return pipeline;
+				},
+				exec: async () => {
+					for (const [name, value, seconds] of queued) stored.set(name, { value, seconds });
+					return [];
+				}
+			};
+			return pipeline;
+		}
+	};
+
+	const logger = (canView = true) => ({ guild: { id: guildId }, canViewAuditLogs: vi.fn(async () => canView) }) as never;
+
+	let previous: unknown;
+	beforeEach(() => {
+		previous = (container as any).redis;
+		(container as any).redis = redis;
+		redis.status = 'ready';
+		stored.clear();
+		mget.mockClear();
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		(container as any).redis = previous;
+		vi.useRealTimers();
+	});
+
+	test('GIVEN an executor THEN it is kept for 30 seconds under the action and the target', async () => {
+		await rememberAuditExecutor(guildId, [key], '7');
+		expect(stored.get(storedKey)).toEqual({ value: '7', seconds: 30 });
+	});
+
+	test('GIVEN an executor remembered before the wait THEN it is returned without waiting', async () => {
+		await rememberAuditExecutor(guildId, [key], '7');
+		await expect(waitForAuditExecutor(logger(), [key])).resolves.toBe('7');
+		expect(mget).toHaveBeenCalledTimes(1);
+	});
+
+	test('GIVEN an executor remembered 1 second into the wait THEN it is returned', async () => {
+		const promise = waitForAuditExecutor(logger(), [key]);
+		await vi.advanceTimersByTimeAsync(1000);
+		await rememberAuditExecutor(guildId, [key], '7');
+		await vi.advanceTimersByTimeAsync(250);
+		await expect(promise).resolves.toBe('7');
+	});
+
+	test('GIVEN no executor THEN it gives up after 3 seconds', async () => {
+		const promise = waitForAuditExecutor(logger(), [key]);
+		let settled = false;
+		void promise.then(() => (settled = true));
+		await vi.advanceTimersByTimeAsync(2500);
+		expect(settled).toBe(false);
+		await vi.advanceTimersByTimeAsync(1000);
+		await expect(promise).resolves.toBeNull();
+	});
+
+	test('GIVEN a bot without View Audit Log THEN it answers null without reading Redis', async () => {
+		await expect(waitForAuditExecutor(logger(false), [key])).resolves.toBeNull();
+		expect(mget).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN no ready connection THEN remembering does nothing and waiting answers null', async () => {
+		redis.status = 'end';
+		await rememberAuditExecutor(guildId, [key], '7');
+		expect(stored.size).toBe(0);
+		await expect(waitForAuditExecutor(logger(), [key])).resolves.toBeNull();
+		expect(mget).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN no keys THEN nobody is waited for', async () => {
+		await expect(waitForAuditExecutor(logger(), [])).resolves.toBeNull();
+		expect(mget).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN two keys THEN the one that is set wins', async () => {
+		const other = { action: AuditLogEvent.ChannelOverwriteDelete, targetId: channelId };
+		await rememberAuditExecutor(guildId, [other], '8');
+		await expect(waitForAuditExecutor(logger(), [key, other])).resolves.toBe('8');
+	});
+
+	test('GIVEN an executor THEN the line mentions them', async () => {
+		await rememberAuditExecutor(guildId, [key], '7');
+		const t = vi.fn((name: string, options?: Record<string, unknown>) => `${name} ${String(options?.moderator)}`);
+		await expect(getChangedByLine(t as never, logger(), [key])).resolves.toBe('events/guilds-logs:changedBy <@7>');
+	});
+
+	test('GIVEN no executor THEN there is no line', async () => {
+		const t = vi.fn();
+		await expect(getChangedByLine(t as never, logger(false), [key])).resolves.toBeNull();
+		expect(t).not.toHaveBeenCalled();
+	});
+});
