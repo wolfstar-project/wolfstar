@@ -1,9 +1,10 @@
 import { statusContaining } from '../mocks/status';
-import { readSettings, writeSettings } from '#lib/database';
-import { encodeSettingsMenuId, ModulesGroupPath } from '#lib/structures/settings-menu';
+import { readSettings, SerializerStore, writeSettings } from '#lib/database';
+import { encodeSettingsMenuId, ModulesGroupPath, ResetChoiceValue } from '#lib/structures/settings-menu';
 import { canManageServerSettingsFrom, hasCommandPermissionLevel } from '#lib/structures/commands/permissions';
 import { UserInteractionHandler } from '#root/interaction-handlers/conf';
-import { container } from '@wolfstar/http-framework';
+import { UserSerializer as TimeFormatSerializer } from '#root/serializers/timeFormat';
+import { ModalSubmitInteraction, container } from '@wolfstar/http-framework';
 import { getDefaultGuildSettings, type ReadonlyGuildData } from 'wolfstar-database';
 
 vi.mock('wolfstar-database', async (importOriginal) => ({
@@ -19,6 +20,10 @@ vi.mock('#lib/structures/commands/permissions', async (original) => ({
 	...(await original<typeof import('#lib/structures/commands/permissions')>()),
 	canManageServerSettingsFrom: vi.fn(),
 	hasCommandPermissionLevel: vi.fn()
+}));
+vi.mock('@wolfstar/http-framework', async (original) => ({
+	...(await original<typeof import('@wolfstar/http-framework')>()),
+	ModalSubmitInteraction: class {}
 }));
 vi.mock('@wolfstar/plugin-i18next', async (original) => ({
 	...(await original<typeof import('@wolfstar/plugin-i18next')>()),
@@ -70,6 +75,85 @@ describe('conf interaction handler', () => {
 		await handler().run(interaction, content);
 
 		expect(modals).toHaveLength(1);
+	});
+
+	test.each(['timeFormat', 'language'])('GIVEN the edit button of %s THEN a modal with a select menu opens, not a message', async (target) => {
+		vi.mocked(hasCommandPermissionLevel).mockResolvedValue(true);
+		vi.mocked(readSettings).mockResolvedValue({ ...getDefaultGuildSettings(), id: guildId } as ReadonlyGuildData);
+		container.gatewayClient = { guilds: { fetch: async () => ({ id: guildId, name: 'WolfStar' }) } } as never;
+		container.i18n = { languages: new Map([['en-US', {}]]) } as never;
+
+		const { interaction, modals } = click();
+		const content = encodeSettingsMenuId({ ownerId, verb: 'edit', target, page: 0 }).split('.').slice(1);
+
+		await handler().run(interaction as never, content);
+
+		expect(modals).toHaveLength(1);
+		expect(JSON.stringify(modals[0])).toContain('"type":3');
+		expect(modals[0]).toMatchObject({ custom_id: expect.stringContaining(`submit:${target}:`) });
+	});
+
+	describe('modal with a select menu', () => {
+		beforeAll(async () => {
+			container.stores.register(new SerializerStore());
+			await container.stores.loadPiece({ store: 'serializers', name: 'timeFormat', piece: TimeFormatSerializer });
+			await container.stores.get('serializers').loadAll();
+		});
+
+		function submit(values: string[]) {
+			const answers: unknown[] = [];
+			const updates: unknown[] = [];
+			const interaction = Object.assign(Object.create(ModalSubmitInteraction.prototype), {
+				guildId,
+				user: { id: ownerId },
+				member: { user: { id: ownerId }, roles: [], permissions: '0' },
+				// The select menu is inside the label of the modal, as Discord sends it:
+				data: { components: [{ type: 18, component: { type: 3, custom_id: 'value', values } }] },
+				reply: async (data: unknown) => void answers.push(data),
+				update: async (data: unknown) => void updates.push(data)
+			});
+			const content = encodeSettingsMenuId({ ownerId, verb: 'submit', target: 'timeFormat', page: 0 }).split('.').slice(1);
+			return { interaction, content, answers, updates };
+		}
+
+		beforeEach(() => {
+			vi.mocked(readSettings).mockResolvedValue({ ...getDefaultGuildSettings(), id: guildId } as ReadonlyGuildData);
+			container.gatewayClient = { guilds: { fetch: async () => ({ id: guildId, name: 'WolfStar' }) } } as never;
+		});
+
+		test('GIVEN a format picked in the modal THEN it is written and the page of the group is shown again', async () => {
+			const { interaction, content, answers, updates } = submit(['LongDate']);
+
+			await handler().run(interaction as never, content);
+
+			const [writtenGuildId, getData] = vi.mocked(writeSettings).mock.lastCall as unknown as [string, (settings: ReadonlyGuildData) => unknown];
+			expect(writtenGuildId).toBe(guildId);
+			expect(getData({} as ReadonlyGuildData)).toEqual({ timeFormat: 'LongDate' });
+			expect(answers).toEqual([]);
+			expect(updates).toHaveLength(1);
+		});
+
+		test('GIVEN the reset option THEN the key is written with its default', async () => {
+			const { interaction, content, answers, updates } = submit([ResetChoiceValue]);
+
+			await handler().run(interaction as never, content);
+
+			const [, getData] = vi.mocked(writeSettings).mock.lastCall as unknown as [string, (settings: ReadonlyGuildData) => unknown];
+			expect(getData({} as ReadonlyGuildData)).toEqual({ timeFormat: 'ShortDateTime' });
+			expect(answers).toEqual([]);
+			expect(updates).toHaveLength(1);
+		});
+
+		test('GIVEN a value that is not a format THEN it is refused and nothing is written', async () => {
+			vi.mocked(writeSettings).mockClear();
+			const { interaction, content, answers, updates } = submit(['Relative']);
+
+			await handler().run(interaction as never, content);
+
+			expect(writeSettings).not.toHaveBeenCalled();
+			expect(updates).toEqual([]);
+			expect(answers).toHaveLength(1);
+		});
 	});
 
 	test('GIVEN the switch of the appeals on the page of the modules THEN it is flipped and that page is shown again', async () => {
