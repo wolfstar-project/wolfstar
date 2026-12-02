@@ -16,7 +16,7 @@ import {
 	type SetupModule
 } from '#lib/guild-setup/draft';
 import { decodeGuildSetupId, type GuildSetupAction } from '#lib/guild-setup/ids';
-import { openSetupDraft, renderSetup } from '#lib/guild-setup/session';
+import { getSetupLockKey, openSetupDraft, renderSetup } from '#lib/guild-setup/session';
 import { canManageServerSettingsFrom, getServerSettingsManager, type ServerSettingsManager } from '#lib/structures/commands/permissions';
 import { createTranslator, type TranslationKey, type Translator } from '#lib/structures/commands/utils';
 import { getAvailableLanguages } from '#lib/structures/settings-menu/values';
@@ -83,7 +83,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		const deferred = await interaction.deferUpdate();
 
 		// Two clicks in a row each read the draft and write it back, so they take turns:
-		const result = await withSharedLock(this.getLockKey(guildId, ownerId), async () => {
+		const result = await withSharedLock(getSetupLockKey(guildId, ownerId), async () => {
 			const draft = await loadSetupDraft(guildId, ownerId);
 			if (draft === null) return null;
 			const changed = this.change(draft, action, values, guildId, data, t);
@@ -94,10 +94,6 @@ export class UserInteractionHandler extends InteractionHandler {
 
 		if (result === null) return deferred.update(renderStatusUpdate('error', t(`${Root}:expired`)));
 		return deferred.update(await renderSetup(t, guildId, ownerId, result.draft, result.notice));
-	}
-
-	private getLockKey(guildId: Snowflake, ownerId: Snowflake): string {
-		return `guild-setup:${guildId}:${ownerId}`;
 	}
 
 	/**
@@ -164,7 +160,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		const deferred = await interaction.deferUpdate();
 
 		// The last choice is in the draft once the clicks before this one are done, so Finish waits for them:
-		const result = await withSharedLock(this.getLockKey(guildId, ownerId), async () => {
+		const result = await withSharedLock(getSetupLockKey(guildId, ownerId), async () => {
 			const draft = await loadSetupDraft(guildId, ownerId);
 			// A Finish of a panel from an earlier draft is no click of this one:
 			if (draft === null || draft.id !== draftId) return { kind: 'expired' } as const;

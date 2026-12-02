@@ -6,12 +6,17 @@ import { UserInteractionHandler } from '#root/interaction-handlers/guildSetup';
 import { container } from '@wolfstar/http-framework';
 import { MessageFlags } from 'discord-api-types/v10';
 import { getDefaultGuildSettings } from 'wolfstar-database';
+import { withSharedLock } from '#utils/locks';
 import { messageText } from '../mocks/status';
 
 vi.mock('#lib/database', () => ({
 	readSettings: vi.fn(async () => ({ ...getDefaultGuildSettings(), id: '254360814063058944' })),
 	hasGuildSettings: vi.fn(async () => false)
 }));
+vi.mock('#utils/locks', async (importOriginal) => {
+	const original = await importOriginal<typeof import('#utils/locks')>();
+	return { ...original, withSharedLock: vi.fn(original.withSharedLock) };
+});
 vi.mock('#lib/guild-setup/apply', () => ({
 	applySetup: vi.fn(async () => undefined),
 	findSetupChannelProblem: vi.fn(async () => null),
@@ -91,6 +96,7 @@ describe('guildSetup interaction handler', () => {
 		stored.clear();
 		vi.mocked(canManageServerSettingsFrom).mockReset().mockResolvedValue(true);
 		vi.mocked(applySetup).mockClear();
+		vi.mocked(withSharedLock).mockClear();
 		vi.mocked(findSetupChannelProblem).mockReset().mockResolvedValue(null);
 		vi.mocked(findSetupAccessProblem).mockReset().mockResolvedValue(null);
 	});
@@ -107,6 +113,11 @@ describe('guildSetup interaction handler', () => {
 		expect(answers[0]![1]).toEqual({ flags: MessageFlags.Ephemeral });
 		expect(JSON.stringify(answers[1]![1])).toContain('"flags":32832');
 		expect((await loadSetupDraft(guildId, ownerId))!.step).toBe(1);
+	});
+
+	test('GIVEN the button THEN the draft is opened under the lock the edits take', async () => {
+		await start();
+		expect(vi.mocked(withSharedLock).mock.calls.map(([key]) => key)).toEqual([`guild-setup:${guildId}:${ownerId}`]);
 	});
 
 	test('GIVEN a member who cannot manage the settings THEN they are told so and nothing is kept', async () => {
