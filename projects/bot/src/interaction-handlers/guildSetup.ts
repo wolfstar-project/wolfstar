@@ -19,7 +19,7 @@ import { channelMention } from '@discordjs/formatters';
 import { InteractionHandler, ModalSubmitInteraction } from '@wolfstar/http-framework';
 import { getDefaultExpiredReply } from '@wolfstar/http-framework-utilities';
 import { getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
-import type { Snowflake } from 'discord-api-types/v10';
+import { MessageFlags, type Snowflake } from 'discord-api-types/v10';
 
 const Root = 'commands/setup';
 
@@ -51,7 +51,9 @@ export class UserInteractionHandler extends InteractionHandler {
 		if (action.verb === 'start') {
 			// The button of the message the bot posts carries the server it was posted in:
 			if (action.sessionId !== guildId) return fail(getDefaultExpiredReply());
-			return component.reply(await renderSetup(t, guildId, ownerId, await openSetupDraft(guildId, ownerId)));
+			// Opening the draft reads the database and Redis, which can take longer than the three seconds Discord gives to answer:
+			const deferred = await component.defer({ flags: MessageFlags.Ephemeral });
+			return deferred.update(await renderSetup(t, guildId, ownerId, await openSetupDraft(guildId, ownerId)));
 		}
 
 		if (ownerId !== action.sessionId) return fail(t(`${Root}:wrongUser`));

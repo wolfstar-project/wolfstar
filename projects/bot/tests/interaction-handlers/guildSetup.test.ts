@@ -4,6 +4,7 @@ import { encodeGuildSetupId, type GuildSetupVerb } from '#lib/guild-setup/ids';
 import { canManageServerSettingsFrom } from '#lib/structures/commands/permissions';
 import { UserInteractionHandler } from '#root/interaction-handlers/guildSetup';
 import { container } from '@wolfstar/http-framework';
+import { MessageFlags } from 'discord-api-types/v10';
 import { getDefaultGuildSettings } from 'wolfstar-database';
 import { messageText } from '../mocks/status';
 
@@ -35,6 +36,10 @@ function click(verb: GuildSetupVerb, extra = '', options: { userId?: string; ses
 		data: { values: options.values ?? [], resolved: options.resolved },
 		reply: async (data: unknown) => void answers.push(['reply', data]),
 		update: async (data: unknown) => void answers.push(['update', data]),
+		defer: async (data: unknown) => {
+			answers.push(['defer', data]);
+			return { update: async (reply: unknown) => void answers.push(['edit', reply]) };
+		},
 		deferUpdate: async () => {
 			answers.push(['defer', null]);
 			return { update: async (data: unknown) => void answers.push(['edit', data]) };
@@ -93,8 +98,9 @@ describe('guildSetup interaction handler', () => {
 
 	test('GIVEN the button of the message the bot posted THEN the administrator gets a private first step', async () => {
 		const { answers } = await start();
-		expect(answers.map(([kind]) => kind)).toEqual(['reply']);
-		expect(JSON.stringify(answers[0]![1])).toContain('"flags":32832');
+		expect(answers.map(([kind]) => kind)).toEqual(['defer', 'edit']);
+		expect(answers[0]![1]).toEqual({ flags: MessageFlags.Ephemeral });
+		expect(JSON.stringify(answers[1]![1])).toContain('"flags":32832');
 		expect((await loadSetupDraft(guildId, ownerId))!.step).toBe(1);
 	});
 
