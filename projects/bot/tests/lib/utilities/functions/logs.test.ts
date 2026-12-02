@@ -100,16 +100,6 @@ describe('createEventLogMessage', () => {
 		expect((message.components[1] as { components: unknown[] }).components).toHaveLength(5);
 	});
 
-	test('GIVEN a quoted text longer than a block THEN every block keeps its quotes', () => {
-		const quoted = `• **Topic**: \`${'word '.repeat(300).trim()}\``;
-		const texts = collectText(createEventLogMessage({ ...options, content: quoted }).components).slice(2, -1);
-
-		expect(texts.length).toBeGreaterThan(1);
-		for (const text of texts) expect(text.split('`').length - 1 === 2 || text.split('`').length - 1 === 4).toBe(true);
-		expect(texts.every((text) => text.length <= 1024)).toBe(true);
-		expect(texts.join(' ').replaceAll('` `', ' ').replaceAll('`', '')).toBe(quoted.replaceAll('`', ''));
-	});
-
 	test('GIVEN no content and no images THEN there is one separator, before the footer', () => {
 		const message = createEventLogMessage({ ...options, content: [] });
 		const { components } = message.components[0] as { components: { type: ComponentType }[] };

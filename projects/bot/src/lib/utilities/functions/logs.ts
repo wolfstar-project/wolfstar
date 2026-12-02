@@ -288,50 +288,29 @@ export function fitLogParts(parts: readonly string[], budget: number): string[] 
 
 /**
  * Splits a text in blocks, at a line break or a space when there is one near the end of a block.
- *
- * @remarks A code span that a cut leaves open is closed at the end of its block and opened again at the start of the
- * next, so a quoted text that is longer than a block keeps its quotes. Text with a code block (three backticks) is cut
- * as it is, since its backticks cannot be told apart from the ones of a span.
  */
 function splitContent(content: string): string[] {
 	if (content.length === 0) return [];
 
-	const keepsSpans = !content.includes('```');
 	const blocks: string[] = [];
 	let rest = content;
-	let reopen = false;
-	// The reopened backtick takes a character of the block and the closing one another:
-	const window = keepsSpans ? MaximumBlockLength - 2 : MaximumBlockLength;
-	while (rest.length > window) {
-		const slice = rest.slice(0, window);
+	while (rest.length > MaximumBlockLength) {
+		const slice = rest.slice(0, MaximumBlockLength);
 		let index = slice.lastIndexOf('\n');
 		if (index === -1) index = slice.lastIndexOf(' ');
 
 		// The separator is left out; a block with none is cut as it is, so no character is lost:
-		let block: string;
 		if (index === -1) {
-			block = slice;
-			rest = rest.slice(window);
+			blocks.push(slice);
+			rest = rest.slice(MaximumBlockLength);
 		} else {
 			// A window whose only separator is at its start leaves nothing before it, and Discord refuses an empty block:
-			block = rest.slice(0, index).trim();
+			const block = rest.slice(0, index).trim();
+			if (block.length > 0) blocks.push(block);
 			rest = rest.slice(index + 1);
 		}
-
-		if (block.length === 0) continue;
-		if (keepsSpans) {
-			if (reopen) block = `\`${block}`;
-			reopen = countBackticks(block) % 2 === 1;
-			if (reopen) block = `${block}\``;
-		}
-
-		blocks.push(block);
 	}
 
-	if (rest.trim().length > 0) blocks.push(reopen ? `\`${rest.trim()}` : rest.trim());
+	if (rest.trim().length > 0) blocks.push(rest.trim());
 	return blocks;
-}
-
-function countBackticks(text: string): number {
-	return text.split('`').length - 1;
 }
