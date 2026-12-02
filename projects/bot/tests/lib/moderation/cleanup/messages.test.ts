@@ -37,6 +37,7 @@ describe('bulkDeleteChannelMessages', () => {
 	});
 
 	test('GIVEN 150 messages THEN who asked is set before each of the two batches', async () => {
+		(container as any).redis.status = 'end';
 		await expect(bulkDeleteChannelMessages(guildId, channelId, messages(150), { userId: '5' })).resolves.toBe(150);
 		expect(bulkDelete).toHaveBeenCalledTimes(2);
 		expect(prune.set).toHaveBeenCalledTimes(2);
@@ -44,11 +45,13 @@ describe('bulkDeleteChannelMessages', () => {
 	});
 
 	test('GIVEN a source THEN it is in the context', async () => {
+		(container as any).redis.status = 'end';
 		await bulkDeleteChannelMessages(guildId, channelId, messages(2), { userId: botId, source: { kind: 'autopurge' } });
 		expect(prune.set).toHaveBeenCalledWith(channelId, { userId: botId, source: { kind: 'autopurge' } });
 	});
 
 	test('GIVEN a batch Discord refuses with UnknownMessage THEN its context is unset and the next batch still runs', async () => {
+		(container as any).redis.status = 'end';
 		bulkDelete.mockRejectedValueOnce(
 			new DiscordAPIError(
 				{ code: RESTJSONErrorCodes.UnknownMessage, message: 'Unknown Message' },
@@ -68,7 +71,9 @@ describe('bulkDeleteChannelMessages', () => {
 		expect(bulkDelete).toHaveBeenCalledOnce();
 		expect(remove).toHaveBeenCalledWith(channelId, '101', undefined);
 		expect(store.get(`wolfstar:logs:own-delete:${channelId}:101`)).toBe('prune:5');
-		expect(prune.set).toHaveBeenCalledOnce();
+		// Only the batch of a hundred is a bulk deletion, kept under its lowest message:
+		expect(store.get(`wolfstar:logs:own-bulk:${channelId}:1`)).toBe('5|');
+		expect(store.has(`wolfstar:logs:own-bulk:${channelId}:101`)).toBe(false);
 	});
 
 	test('GIVEN a message of the bot alone THEN it is marked with the feature that deleted it', async () => {
@@ -78,6 +83,7 @@ describe('bulkDeleteChannelMessages', () => {
 	});
 
 	test('GIVEN the context of a batch its log did not take yet THEN the next batch waits for it', async () => {
+		(container as any).redis.status = 'end';
 		const order: string[] = [];
 		prune.set.mockImplementation(() => void order.push('set'));
 		bulkDelete.mockImplementation(async (_channelId: string, ids: string[]) => {
@@ -94,11 +100,24 @@ describe('bulkDeleteChannelMessages', () => {
 	});
 
 	test('GIVEN a context nobody takes THEN the next batch goes on after 2 seconds', async () => {
+		(container as any).redis.status = 'end';
 		vi.useFakeTimers();
 		prune.isSet.mockReturnValue(true);
 		const promise = bulkDeleteChannelMessages(guildId, channelId, messages(150), { userId: '5' });
 		await vi.advanceTimersByTimeAsync(2_100);
 		await expect(promise).resolves.toBe(150);
 		vi.useRealTimers();
+	});
+
+	test('GIVEN Redis THEN who asked is kept for every batch under its lowest message, for whichever process logs it', async () => {
+		await expect(bulkDeleteChannelMessages(guildId, channelId, messages(150), { userId: '5' })).resolves.toBe(150);
+		expect(store.get(`wolfstar:logs:own-bulk:${channelId}:1`)).toBe('5|');
+		expect(store.get(`wolfstar:logs:own-bulk:${channelId}:101`)).toBe('5|');
+		expect(prune.set).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN Redis and a feature of the bot THEN its source is kept with it', async () => {
+		await bulkDeleteChannelMessages(guildId, channelId, messages(2), { userId: botId, source: { kind: 'autopurge' } });
+		expect(store.get(`wolfstar:logs:own-bulk:${channelId}:1`)).toBe(`${botId}|autopurge`);
 	});
 });

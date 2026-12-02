@@ -49,6 +49,16 @@ describe('the log of a bulk deletion', () => {
 		});
 	});
 
+	test('GIVEN a bulk deletion the bot kept in Redis THEN the log says who asked, without the context of the process', async () => {
+		const store = new Map([[`wolfstar:logs:own-bulk:${channelId}:1`, '5|autopurge']]);
+		(container as any).redis = { status: 'ready', getdel: async (name: string) => (store.delete(name) ? '5|autopurge' : null) };
+		const text = await description();
+		expect(text).toContain('<@5>');
+		expect(text).toContain('events/messages:deleteSourceAutoPurge');
+		expect(prune.wait).not.toHaveBeenCalled();
+		(container as any).redis = undefined;
+	});
+
 	test('GIVEN a deletion of a feature of the bot THEN the log says which', async () => {
 		prune.wait.mockResolvedValue({ userId: '7', source: { kind: 'autopurge' } });
 		const text = await description();

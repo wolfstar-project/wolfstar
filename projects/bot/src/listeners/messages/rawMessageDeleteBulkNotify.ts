@@ -1,7 +1,7 @@
 import { readSettings } from '#lib/database';
 import type { GuildTextBasedChannel } from '#lib/moderation/managers';
 import { fetchGuildT } from '#lib/moderation/common';
-import { getOwnDeleteSourceName } from '#lib/moderation/logs/ownDeletes';
+import { getOwnDeleteSourceName, takeOwnBulkDelete } from '#lib/moderation/logs/ownDeletes';
 import { createTranslator } from '#lib/structures/commands/utils';
 import type { GuildMessage } from '#lib/types';
 import { Colors } from '#utils/constants';
@@ -28,7 +28,10 @@ export class UserListener extends EventGatewayListener<'messageDeleteBulk'> {
 		if (!channel) return logger.prune.unset(data.channel_id);
 
 		const messages = data.ids.map((id) => ({ id, message: cachedMessages.find((message) => message.id === id) ?? null }) as BulkMessageEntry);
-		const contextPromise = logger.prune.wait(data.channel_id);
+		// A bulk deletion of the bot is kept in Redis, so the process that made it need not be this one; any other is
+		// looked up in the context of this process, then in the audit log:
+		const own = await takeOwnBulkDelete(data.channel_id, data.ids);
+		const contextPromise = own === null ? logger.prune.wait(data.channel_id) : Promise.resolve(own);
 
 		const settings = await readSettings(guild);
 		await logger.send({

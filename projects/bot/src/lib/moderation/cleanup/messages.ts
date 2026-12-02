@@ -1,5 +1,5 @@
 import type { BooleanFn } from 'wolfstar-shared';
-import { deleteMarkedMessage, type OwnDeleteSource } from '#lib/moderation/logs/ownDeletes';
+import { deleteMarkedMessage, forgetOwnBulkDelete, markOwnBulkDelete, type OwnBulkDeleter } from '#lib/moderation/logs/ownDeletes';
 import type { PruneLoggerTypeManager } from '#lib/moderation/managers/loggers/PruneLoggerTypeManager';
 import { getLogger } from '#utils/functions';
 import { DiscordAPIError } from '@discordjs/rest';
@@ -63,10 +63,7 @@ export async function fetchChannelMessages(channelId: string, options: FetchChan
 /**
  * Who asked for a bulk deletion: the moderator of `/prune`, or the bot and the feature that did it.
  */
-export interface BulkDeleter {
-	userId: string;
-	source?: OwnDeleteSource;
-}
+export type BulkDeleter = OwnBulkDeleter;
 
 /**
  * How long a batch waits for the log of the one before it to take who asked, see {@linkcode bulkDeleteChannelMessages}.
@@ -96,6 +93,7 @@ export async function bulkDeleteChannelMessages(
 
 	for (let i = 0; i < ids.length; i += 100) {
 		const batch = ids.slice(i, i + 100);
+		let marked = false;
 		try {
 			if (batch.length === 1) {
 				await deleteMarkedMessage(channelId, batch[0], deleter.source ?? { kind: 'prune', moderatorId: deleter.userId });
@@ -103,11 +101,21 @@ export async function bulkDeleteChannelMessages(
 				continue;
 			}
 
-			if (i > 0) await waitForPruneContextTaken(logger.prune, channelId);
-			logger.prune.set(channelId, { ...deleter });
+			// Who asked is kept in Redis for the log of this batch, whichever process handles its event; without Redis, the
+			// context of this process, which holds one per channel, is set once the log of the batch before took its own:
+			marked = await markOwnBulkDelete(channelId, batch, deleter);
+			if (!marked) {
+				if (i > 0) await waitForPruneContextTaken(logger.prune, channelId);
+				logger.prune.set(channelId, { ...deleter });
+			}
+
 			deleted += (await manager.bulkDelete(channelId, batch, true)).size;
 		} catch (error) {
-			if (batch.length > 1) logger.prune.unset(channelId);
+			if (batch.length > 1) {
+				if (marked) await forgetOwnBulkDelete(channelId, batch);
+				else logger.prune.unset(channelId);
+			}
+
 			if (!(error instanceof DiscordAPIError) || error.code !== RESTJSONErrorCodes.UnknownMessage) throw error;
 		}
 	}

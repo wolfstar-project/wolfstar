@@ -174,6 +174,78 @@ export function detachOwnDeleteMark(message: object): string | null {
 }
 
 /**
+ * Who asked for a bulk deletion: the moderator of `/prune`, or the bot and the feature that did it.
+ */
+export interface OwnBulkDeleter {
+	userId: Snowflake;
+	source?: OwnDeleteSource;
+}
+
+/**
+ * The key of a bulk deletion: its channel and the lowest of its messages, which the event of the deletion lists too.
+ */
+function getBulkKey(channelId: Snowflake, messageIds: readonly Snowflake[]) {
+	const lowest = messageIds.reduce((low, id) => (BigInt(id) < BigInt(low) ? id : low));
+	return `wolfstar:logs:own-bulk:${channelId}:${lowest}`;
+}
+
+/**
+ * Remembers who asked for a bulk deletion the bot is about to make, so its log says so whichever process handles the
+ * event (with the broker on, a worker).
+ *
+ * @returns Whether it was remembered: without a connection, or when Redis fails, it was not, and the context of the
+ * process is the one left.
+ */
+export async function markOwnBulkDelete(channelId: Snowflake, messageIds: readonly Snowflake[], deleter: OwnBulkDeleter): Promise<boolean> {
+	const { redis } = container;
+	if (redis?.status !== 'ready' || messageIds.length === 0) return false;
+
+	try {
+		const value = `${deleter.userId}|${deleter.source ? encodeOwnDeleteSource(deleter.source) : ''}`;
+		await redis.set(getBulkKey(channelId, messageIds), value, 'EX', OwnDeleteSeconds);
+		return true;
+	} catch (error) {
+		container.logger.error(`[Logs] Could not mark the bulk deletion in ${channelId}:`, error);
+		return false;
+	}
+}
+
+/**
+ * Who asked for a bulk deletion of the bot, see {@linkcode markOwnBulkDelete}. It answers once.
+ */
+export async function takeOwnBulkDelete(channelId: Snowflake, messageIds: readonly Snowflake[]): Promise<OwnBulkDeleter | null> {
+	const { redis } = container;
+	if (redis?.status !== 'ready' || messageIds.length === 0) return null;
+
+	try {
+		const value = await redis.getdel(getBulkKey(channelId, messageIds));
+		if (value === null) return null;
+
+		const [userId, source = ''] = value.split('|');
+		if (!userId) return null;
+		const decoded = source === '' ? null : decodeOwnDeleteSource(source);
+		return decoded === null ? { userId } : { userId, source: decoded };
+	} catch (error) {
+		container.logger.error(`[Logs] Could not read the mark of the bulk deletion in ${channelId}:`, error);
+		return null;
+	}
+}
+
+/**
+ * Forgets a bulk deletion the bot did not make after all, see {@linkcode markOwnBulkDelete}.
+ */
+export async function forgetOwnBulkDelete(channelId: Snowflake, messageIds: readonly Snowflake[]): Promise<void> {
+	const { redis } = container;
+	if (redis?.status !== 'ready' || messageIds.length === 0) return;
+
+	try {
+		await redis.del(getBulkKey(channelId, messageIds));
+	} catch (error) {
+		container.logger.error(`[Logs] Could not forget the mark of the bulk deletion in ${channelId}:`, error);
+	}
+}
+
+/**
  * The `Deleted by` line of the log of a deleted message: the moderator of a report, the bot for everything else, and
  * the feature that deleted it.
  */
