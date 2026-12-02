@@ -1,4 +1,4 @@
-import { getChangedFields, getChangedValues, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
+import { getChangedValues, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
 import type { AuditKey } from '#lib/moderation/audit/targets';
 import { AuditLogEvent, type Snowflake } from 'discord-api-types/v10';
 
@@ -72,13 +72,6 @@ export interface ChannelFieldSnapshot {
 	rateLimitPerUser: number | null;
 	bitrate: number | null;
 	userLimit: number | null;
-}
-
-/**
- * The fields of a channel that differ between two states of it, named as the entries of the audit log name them.
- */
-export function getChangedChannelFields(previous: ChannelFieldSnapshot, next: ChannelFieldSnapshot): string[] {
-	return getChangedFields(previous, next, ChannelFields);
 }
 
 /**

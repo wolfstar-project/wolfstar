@@ -55,25 +55,6 @@ describe('own message deletions', () => {
 			return keys.filter((name) => stored.get(name)?.value === expected && stored.delete(name)).length;
 		}),
 		get: vi.fn(async (name: string) => stored.get(name)?.value ?? null),
-		mget: vi.fn(async (...names: string[]) => names.map((name) => stored.get(name)?.value ?? null)),
-		pipeline: () => {
-			const queued: (() => void)[] = [];
-			const pipeline = {
-				set: (name: string, value: string, _mode: string, seconds: number) => {
-					queued.push(() => void stored.set(name, { value, seconds }));
-					return pipeline;
-				},
-				del: (name: string) => {
-					queued.push(() => void stored.delete(name));
-					return pipeline;
-				},
-				exec: async () => {
-					for (const run of queued) run();
-					return [];
-				}
-			};
-			return pipeline;
-		},
 		getdel: vi.fn(async (name: string) => {
 			const entry = stored.get(name);
 			stored.delete(name);

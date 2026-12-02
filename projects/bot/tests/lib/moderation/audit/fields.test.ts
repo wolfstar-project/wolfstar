@@ -1,30 +1,24 @@
-import { getChangedFields, getChangedValues, getUpdateAuditKeys, hashAuditValue } from '#lib/moderation/audit/fields';
+import { getChangedValues, getUpdateAuditKeys, hashAuditValue } from '#lib/moderation/audit/fields';
 import { AuditLogEvent } from 'discord-api-types/v10';
 
-describe('getChangedFields', () => {
+describe('getChangedValues of a map', () => {
 	const map = [
 		['name', 'name'],
 		['description', 'description', (value: unknown) => (value === '' ? null : value)]
 	] as const;
 
 	test('GIVEN a rename THEN its field is named as the audit log names it', () => {
-		expect(getChangedFields({ name: 'a', description: null }, { name: 'b', description: null }, map)).toEqual(['name']);
+		expect(Object.keys(getChangedValues({ name: 'a', description: null }, { name: 'b', description: null }, map))).toEqual(['name']);
 	});
 
 	test('GIVEN a value that only moves between two ways of saying nothing THEN it did not change', () => {
-		expect(getChangedFields({ name: 'a', description: '' }, { name: 'a', description: null }, map)).toEqual([]);
+		expect(getChangedValues({ name: 'a', description: '' }, { name: 'a', description: null }, map)).toEqual({});
 	});
 });
 
 describe('getUpdateAuditKeys', () => {
-	test('GIVEN fields THEN the entry of the update is awaited for them', () => {
-		expect(getUpdateAuditKeys(AuditLogEvent.StickerUpdate, '3', ['name'])).toEqual([
-			{ action: AuditLogEvent.StickerUpdate, targetId: '3', fields: ['name'] }
-		]);
-	});
-
 	test('GIVEN no field a member can change THEN nothing is awaited', () => {
-		expect(getUpdateAuditKeys(AuditLogEvent.GuildUpdate, '1', [])).toEqual([]);
+		expect(getUpdateAuditKeys(AuditLogEvent.GuildUpdate, '1', {})).toEqual([]);
 	});
 });
 
@@ -35,6 +29,15 @@ describe('hashAuditValue', () => {
 		expect(hashAuditValue('')).toBe(hashAuditValue(null));
 		expect(hashAuditValue(undefined)).toBe(hashAuditValue(null));
 		expect(hashAuditValue(5n)).toBe(hashAuditValue(5));
+	});
+
+	test('GIVEN roles as the audit log may hold them, objects with their ID THEN they hash as the list of their IDs', () => {
+		expect(
+			hashAuditValue([
+				{ id: '2', name: 'b' },
+				{ id: '1', name: 'a' }
+			])
+		).toBe(hashAuditValue(['1', '2']));
 	});
 
 	test('GIVEN two different values THEN the hashes differ', () => {

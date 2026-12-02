@@ -9,13 +9,6 @@ import { createHash } from 'node:crypto';
 export type AuditFieldMap<T> = readonly (readonly [property: keyof T, field: string, normalize?: (value: never) => unknown])[];
 
 /**
- * The fields, named as the entries of the audit log name them, of the properties that differ between two states.
- */
-export function getChangedFields<T>(previous: T, next: T, map: AuditFieldMap<T>): string[] {
-	return Object.keys(getChangedValues(previous, next, map));
-}
-
-/**
  * A value of a field as the audit log and the bot both read it: nothing (`null`, missing, empty, an empty list), a list
  * whatever its order (the roles of an emoji), or the text of anything else, as it is.
  */
@@ -23,10 +16,18 @@ function normalizeAuditValue(value: unknown): string {
 	// Each kind of value has its own prefix, so the text `null` is never nothing and a text is never a list:
 	if (value === null || value === undefined || value === '') return 'n:';
 	// A list is the same whatever its order, and an empty one is nothing; a text is kept as it is, commas included:
-	if (Array.isArray(value)) return value.length === 0 ? 'n:' : `l:${JSON.stringify(value.map(String).sort())}`;
+	if (Array.isArray(value)) return value.length === 0 ? 'n:' : `l:${JSON.stringify(value.map(readListItem).sort())}`;
 	if (typeof value === 'string') return `s:${value}`;
 	if (typeof value === 'object') return `o:${JSON.stringify(value)}`;
 	return `v:${String(value)}`;
+}
+
+/**
+ * An item of a list as both sides read it: the ID of an object that has one (a role as the audit log may hold it, with
+ * its name), the text of anything else.
+ */
+function readListItem(item: unknown): string {
+	return typeof item === 'object' && item !== null && 'id' in item ? String(item.id) : String(item);
 }
 
 /**
@@ -60,17 +61,9 @@ export function getChangedValues<T>(previous: T, next: T, map: AuditFieldMap<T>)
  * found changed, to the value the log sees, and none at all when the log found no field a member can change (a boost
  * tier, an availability).
  *
- * @param changed - The fields the log found changed, or the hashes of their new values by field, see
- * {@linkcode getChangedValues}.
+ * @param values - The hashes of the new values of the fields the log found changed, see {@linkcode getChangedValues}.
  */
-export function getUpdateAuditKeys(
-	action: AuditLogEvent,
-	targetId: Snowflake,
-	changed: readonly string[] | Readonly<Record<string, string>>
-): AuditKey[] {
-	if (Array.isArray(changed)) return changed.length === 0 ? [] : [{ action, targetId, fields: changed }];
-
-	const values = changed as Readonly<Record<string, string>>;
+export function getUpdateAuditKeys(action: AuditLogEvent, targetId: Snowflake, values: Readonly<Record<string, string>>): AuditKey[] {
 	const fields = Object.keys(values);
 	return fields.length === 0 ? [] : [{ action, targetId, fields, values }];
 }

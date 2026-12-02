@@ -1,4 +1,4 @@
-import { getChangedChannelFields, getChannelUpdateAuditKeys } from '#lib/moderation/audit/channels';
+import { getChangedChannelValues, getChannelUpdateAuditKeys } from '#lib/moderation/audit/channels';
 import { AuditLogEvent } from 'discord-api-types/v10';
 
 describe('getChannelUpdateAuditKeys', () => {
@@ -56,7 +56,7 @@ describe('getChannelUpdateAuditKeys', () => {
 	});
 });
 
-describe('getChangedChannelFields', () => {
+describe('getChangedChannelValues', () => {
 	const channel = {
 		name: 'a',
 		parentId: null,
@@ -70,14 +70,17 @@ describe('getChangedChannelFields', () => {
 	};
 
 	test('GIVEN the same channel THEN no field changed', () => {
-		expect(getChangedChannelFields(channel, { ...channel })).toEqual([]);
+		expect(Object.keys(getChangedChannelValues(channel, { ...channel }))).toEqual([]);
 	});
 
 	test('GIVEN a rename and a new topic THEN the fields are named as the audit log names them', () => {
-		expect(getChangedChannelFields(channel, { ...channel, name: 'b', topic: 'hello' })).toEqual(['name', 'topic']);
+		expect(Object.keys(getChangedChannelValues(channel, { ...channel, name: 'b', topic: 'hello' }))).toEqual(['name', 'topic']);
 	});
 
 	test('GIVEN a new category and slowmode THEN their fields are named as the audit log names them', () => {
-		expect(getChangedChannelFields(channel, { ...channel, parentId: '9', rateLimitPerUser: 5 })).toEqual(['parent_id', 'rate_limit_per_user']);
+		expect(Object.keys(getChangedChannelValues(channel, { ...channel, parentId: '9', rateLimitPerUser: 5 }))).toEqual([
+			'parent_id',
+			'rate_limit_per_user'
+		]);
 	});
 });
