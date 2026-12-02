@@ -13,6 +13,22 @@ import { seconds } from 'wolfstar-shared';
 const AuditExecutorSeconds = 30;
 
 /**
+ * Remembers an entry in the hash of its key, in one step: it writes the entry, removes the entries made before the
+ * cut-off that no log took, and renews the expiry of the hash, so a thing changed again and again with no log to take
+ * its entries keeps a hash of the last 30 seconds and not one that grows for as long as the changes go on.
+ */
+const RememberScript = `
+redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
+local entries = redis.call('HGETALL', KEYS[1])
+for i = 1, #entries, 2 do
+	local createdAt = tonumber(string.match(entries[i + 1], '^[^:]*:([^:]*)'))
+	if createdAt and createdAt < tonumber(ARGV[3]) then redis.call('HDEL', KEYS[1], entries[i]) end
+end
+redis.call('EXPIRE', KEYS[1], ARGV[4])
+return 1
+`;
+
+/**
  * What a log needs of the logger of its guild to wait for an executor.
  */
 export type AuditExecutorLogger = Pick<LoggerManager, 'guild' | 'canViewAuditLogs'>;
@@ -52,13 +68,10 @@ export async function rememberAuditExecutor(
 	const { redis } = container;
 	if (redis?.status !== 'ready' || keys.length === 0) return;
 
-	const pipeline = redis.pipeline();
-	for (const key of keys) {
-		const name = getKey(guildId, key);
-		pipeline.hset(name, entryId, `${executorId}:${createdAt}:${fields.join(',')}`).expire(name, AuditExecutorSeconds);
-	}
+	const value = `${executorId}:${createdAt}:${fields.join(',')}`;
+	const cutoff = Date.now() - AuditExecutorSeconds * 1000;
 	try {
-		await pipeline.exec();
+		await Promise.all(keys.map((key) => redis.eval(RememberScript, 1, getKey(guildId, key), entryId, value, cutoff, AuditExecutorSeconds)));
 	} catch (error) {
 		container.logger.error(`[AuditTrail] ${guildId}: could not remember the executor ${executorId}:`, error);
 	}
@@ -108,8 +121,10 @@ export async function waitForAuditExecutor(
 			// The entries explain this change and no other: a later change of the same thing waits for its own entry. They
 			// are deleted by their ID, so an entry written since stays, and only the log that deletes one takes it: another
 			// log that read it at the same moment names nobody.
+			// One entry of each key, the oldest: the same person who changed the same thing twice before any log read made
+			// two entries, one for the log of each change.
 			let consumed = false;
-			for (const { index, entryId } of candidates) {
+			for (const { index, entryId } of getOldestOfEachKey(candidates)) {
 				if ((await redis.hdel(names[index], entryId).catch(() => 0)) === 1) consumed = true;
 			}
 
@@ -127,7 +142,7 @@ export async function waitForAuditExecutor(
  * of their key, when it names some, with the index of their key and the ID of their entry.
  */
 function readRecentExecutors(hashes: readonly Record<string, string>[], keys: readonly AuditKey[], oldest: number) {
-	const recent: { executorId: Snowflake; index: number; entryId: Snowflake }[] = [];
+	const recent: RecentExecutor[] = [];
 	for (const [index, hash] of hashes.entries()) {
 		const wanted = keys[index].fields;
 		for (const [entryId, value] of Object.entries(hash)) {
@@ -135,11 +150,31 @@ function readRecentExecutors(hashes: readonly Record<string, string>[], keys: re
 			const time = Number(createdAt);
 			if (!executorId || !Number.isFinite(time) || time < oldest) continue;
 			if (wanted !== undefined && !matchesFields(changed, wanted)) continue;
-			recent.push({ executorId, index, entryId });
+			recent.push({ executorId, index, entryId, createdAt: time });
 		}
 	}
 
 	return recent;
+}
+
+interface RecentExecutor {
+	executorId: Snowflake;
+	index: number;
+	entryId: Snowflake;
+	createdAt: number;
+}
+
+/**
+ * The oldest of the candidates of each key.
+ */
+function getOldestOfEachKey(candidates: readonly RecentExecutor[]): RecentExecutor[] {
+	const oldest = new Map<number, RecentExecutor>();
+	for (const candidate of candidates) {
+		const known = oldest.get(candidate.index);
+		if (known === undefined || candidate.createdAt < known.createdAt) oldest.set(candidate.index, candidate);
+	}
+
+	return [...oldest.values()];
 }
 
 /**

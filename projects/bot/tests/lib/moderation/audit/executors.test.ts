@@ -22,28 +22,15 @@ function createRedis() {
 		expires,
 		hgetall,
 		hdel: vi.fn(async (name: string, field: string) => Number(hashes.get(name)?.delete(field) ?? false)),
-		pipeline: () => {
-			const queued: (() => void)[] = [];
-			const pipeline = {
-				hset: (name: string, field: string, value: string) => {
-					queued.push(() => {
-						const hash = hashes.get(name) ?? new Map<string, string>();
-						hash.set(field, value);
-						hashes.set(name, hash);
-					});
-					return pipeline;
-				},
-				expire: (name: string, seconds: number) => {
-					queued.push(() => void expires.set(name, seconds));
-					return pipeline;
-				},
-				exec: async () => {
-					for (const run of queued) run();
-					return [];
-				}
-			};
-			return pipeline;
-		}
+		// The script that remembers an entry: it writes it, removes the ones made before the cut-off and renews the expiry.
+		eval: vi.fn(async (_script: string, _keys: number, name: string, field: string, value: string, cutoff: string, seconds: string) => {
+			const hash = hashes.get(name) ?? new Map<string, string>();
+			hash.set(field, value);
+			for (const [entry, stored] of hash) if (Number(stored.split(':')[1]) < Number(cutoff)) hash.delete(entry);
+			hashes.set(name, hash);
+			expires.set(name, Number(seconds));
+			return 1;
+		})
 	};
 	return redis;
 }
@@ -195,6 +182,19 @@ describe('audit executors', () => {
 		await expect(waitForAuditExecutor(logger(), [{ ...update, fields: ['name'] }], { timeout: 0 })).resolves.toBe('8');
 	});
 
+	test('GIVEN one moderator who renamed the same channel twice before either log read THEN each log takes one entry', async () => {
+		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'first', ['name']);
+		await rememberAuditExecutor(guildId, [update], '7', Date.now(), 'second', ['name']);
+		await expect(waitForAuditExecutor(logger(), [update], { timeout: 0 })).resolves.toBe('7');
+		await expect(waitForAuditExecutor(logger(), [update], { timeout: 0 })).resolves.toBe('7');
+	});
+
+	test('GIVEN entries nobody took for more than 30 seconds THEN writing a new one removes them', async () => {
+		await rememberAuditExecutor(guildId, [update], '7', Date.now() - 40_000, 'old');
+		await rememberAuditExecutor(guildId, [update], '8', Date.now(), 'new');
+		expect([...(redis.hashes.get(hashName(update))?.keys() ?? [])]).toEqual(['new']);
+	});
+
 	test('GIVEN an executor THEN the line mentions them', async () => {
 		await rememberAuditExecutor(guildId, [remove], '7', Date.now(), 'entry');
 		const t = vi.fn((name: string, options?: Record<string, unknown>) => `${name} ${String(options?.moderator)}`);
@@ -220,18 +220,7 @@ describe('audit executors when Redis fails', () => {
 	});
 
 	test('GIVEN Redis refusing the write THEN remembering does not throw', async () => {
-		(container as any).redis = {
-			status: 'ready',
-			pipeline: () => ({
-				hset() {
-					return this;
-				},
-				expire() {
-					return this;
-				},
-				exec: async () => Promise.reject(new Error('OOM'))
-			})
-		};
+		(container as any).redis = { status: 'ready', eval: async () => Promise.reject(new Error('OOM')) };
 		await expect(rememberAuditExecutor(guildId, [update], '7', Date.now(), 'entry')).resolves.toBeUndefined();
 	});
 
