@@ -169,6 +169,7 @@ describe('configuration file', () => {
 				'logs.message-update-style',
 				'logs.reaction-emoji-include-twemoji',
 				'logs.webhooks',
+				'logs.components-layout',
 				'moderation.track-bans',
 				'moderation.track-timeouts',
 				'moderation.track-roles',

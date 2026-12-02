@@ -18,6 +18,7 @@ vi.mock('@wolfstar/plugin-i18next', async (importOriginal) => ({
 }));
 
 interface LogMessage {
+	data?: { description?: string };
 	components: { type: number; components: { type: number; content?: string; items?: unknown[] }[] }[];
 }
 
@@ -45,9 +46,13 @@ function createGuild(overrides: Record<string, unknown> = {}) {
 	};
 }
 
-async function render(previous: ReturnType<typeof createGuild>, next: ReturnType<typeof createGuild>): Promise<LogMessage | null> {
+async function render(
+	previous: ReturnType<typeof createGuild>,
+	next: ReturnType<typeof createGuild>,
+	componentsLayout = true
+): Promise<LogMessage | null> {
 	let message: LogMessage | null = null;
-	vi.mocked(readSettings).mockResolvedValue({ logsServerUpdate: '1' } as never);
+	vi.mocked(readSettings).mockResolvedValue({ logsServerUpdate: '1', logsComponentsLayout: componentsLayout } as never);
 	vi.mocked(getLogger).mockResolvedValue({
 		send: async ({ makeMessage }: { makeMessage: () => Promise<LogMessage | null> }) => {
 			message = await makeMessage();
@@ -85,5 +90,22 @@ describe('guildUpdateNotify', () => {
 
 	test('GIVEN two equal feature lists in different arrays THEN nothing is logged', async () => {
 		expect(await render(createGuild({ features: ['COMMUNITY'] }), createGuild({ features: ['COMMUNITY'] }))).toBeNull();
+	});
+
+	test('GIVEN the components layout is off THEN the log is still the embed', async () => {
+		const log = await render(createGuild({ description: 'Hello' }), createGuild({ description: 'Bye' }), false);
+		expect(log?.data?.description).toContain('serverUpdateDescription');
+		expect(log?.components).toBeUndefined();
+	});
+
+	test('GIVEN a server named with a link THEN the name is in a code span it cannot leave', async () => {
+		const name = '`[phish](https://example.com)';
+		const log = await render(createGuild({ name, icon: 'old' }), createGuild({ name, icon: 'new' }));
+		expect(textOf(log)).toContain('"name":"\u02CB[phish](https://example.com)"');
+	});
+
+	test('GIVEN a description with a backtick and a link THEN it cannot leave the code span', async () => {
+		const log = await render(createGuild({ description: 'old' }), createGuild({ description: 'x` [phish](https://example.com)' }));
+		expect(textOf(log)).not.toContain('x`');
 	});
 });

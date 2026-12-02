@@ -2587,7 +2587,7 @@ declare module "i18next" {
         roleUpdatePermissionsRemoved_other: "• **Removed Permissions**: {{values, list(conjunction)}}";
         roleUpdatePosition: "• **Position**: `{{previous, number}}` → `{{next, number}}`";
         serverUpdate: "Server Updated";
-        serverUpdateDetails: "Server: {{name}}";
+        serverUpdateDetails: "Server: `{{name}}`";
         serverUpdateFooter: "Server ID: {{guildId}}";
         serverUpdateAfkChannelAdded: "• **AFK Channel**: Not Set → {{value}}";
         serverUpdateAfkChannelRemoved: "• **AFK Channel**: {{value}} → Not Set";
@@ -3519,6 +3519,7 @@ declare module "i18next" {
         ephemeralResponses: "Whether the answers of my commands that the channel would see, such as the ones of the moderation actions, `/whois`, `/slowmode` and `/prune`, are only seen by who ran the command. It is off until you turn it on: they are public. A command that is private already, and the ones with a `show` or `silent` option, which you choose each time, are left as they are.";
         updatesChannel: "The channel where the announcements of the WolfStar support server are posted: updates, new features and maintenance notices. I make it follow the announcement channel, so I need the **Manage Webhooks** permission in it.";
         logsMessageUpdateStyle: "How the log of an edited message shows the change. `Difference` is one text with what was removed struck through and what was added in bold, `Separate` shows the content before and the content after, each in a block of its own.";
+        logsComponentsLayout: "Experimental. Whether I send the logs of the events of the server, such as members joining or leaving, and changes to the server, channels, roles and emojis, in the new components layout: a title, the changes and the images that changed, and the time at the bottom. When it is off, which is the default, they are sent as embeds. The moderation log, the reports, the honeypot and the auto-moderation logs are not changed.";
         logsWebhooks: "Whether I send the logs through a webhook of their channel, which I create the first time I have something to send there. You can then change its name and its avatar in the settings of the channel. Without the **Manage Webhooks** permission in a channel I send its logs as I do now. The moderation log and the reports are always sent as my own messages.";
         messagesIgnoreChannels: "The channels configured to not increase the point counter for users.";
         messagesModerationAutoDelete: "Whether or not moderation commands should be auto-deleted or not.";
@@ -3677,6 +3678,7 @@ declare module "i18next" {
           logsIgnoreMessages: "Channels Ignored by Message Logs";
           logsIgnoreReactions: "Channels Ignored by Reaction Logs";
           logsWebhooks: "Send the Logs Through Webhooks";
+          logsComponentsLayout: "Experimental Logs Layout";
           moderationChannel: "Moderation Logs Channel";
           moderationTrackBans: "Track Bans";
           moderationTrackTimeouts: "Track Timeouts";
