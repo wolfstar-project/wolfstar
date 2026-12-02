@@ -191,3 +191,47 @@ describe('audit executors when Redis fails or a log already took the entry', () 
 		expect(stored.get(name)).toMatch(/^8:/);
 	});
 });
+
+describe('audit executors matched to the change', () => {
+	const guildId = '254360814063058944';
+	const channelId = '254360814063058945';
+	const update = { action: AuditLogEvent.ChannelUpdate, targetId: channelId };
+	const overwrite = { action: AuditLogEvent.ChannelOverwriteUpdate, targetId: channelId };
+	const name = (key: { action: AuditLogEvent; targetId: string }) => `wolfstar:audit:executor:${guildId}:${key.action}:${key.targetId}`;
+	const logger = { guild: { id: guildId }, canViewAuditLogs: async () => true } as never;
+	const stored = new Map<string, string>();
+	let previous: unknown;
+
+	beforeEach(() => {
+		previous = (container as any).redis;
+		stored.clear();
+		(container as any).redis = {
+			status: 'ready',
+			mget: async (...names: string[]) => names.map((entry) => stored.get(entry) ?? null),
+			eval: async (_script: string, _keys: number, entry: string, expected: string) =>
+				stored.get(entry) === expected ? Number(stored.delete(entry)) : 0
+		};
+	});
+
+	afterEach(() => {
+		(container as any).redis = previous;
+	});
+
+	test('GIVEN entries of two people for the same change window THEN nobody is named', async () => {
+		stored.set(name(update), `7:${Date.now() - 1000}`);
+		stored.set(name(overwrite), `8:${Date.now()}`);
+		await expect(waitForAuditExecutor(logger, [update, overwrite], { timeout: 0 })).resolves.toBeNull();
+	});
+
+	test('GIVEN an entry made 4 seconds before the wait THEN it is not taken for this change', async () => {
+		stored.set(name(update), `7:${Date.now() - 4000}`);
+		await expect(waitForAuditExecutor(logger, [update], { timeout: 0 })).resolves.toBeNull();
+	});
+
+	test('GIVEN the two entries of one change by one person THEN both are consumed', async () => {
+		stored.set(name(update), `7:${Date.now()}`);
+		stored.set(name(overwrite), `7:${Date.now()}`);
+		await expect(waitForAuditExecutor(logger, [update, overwrite], { timeout: 0 })).resolves.toBe('7');
+		expect(stored.size).toBe(0);
+	});
+});

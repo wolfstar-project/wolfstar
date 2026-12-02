@@ -1,7 +1,8 @@
 import type { Translator } from '#lib/structures/commands/utils';
 import { userMention } from '@discordjs/formatters';
 import { container } from '@wolfstar/http-framework';
-import type { Snowflake } from 'discord-api-types/v10';
+import { DiscordAPIError } from '@discordjs/rest';
+import { RESTJSONErrorCodes, type Snowflake } from 'discord-api-types/v10';
 
 /**
  * How long a deletion the bot is about to make is remembered, which is how long Discord may take to tell it.
@@ -132,7 +133,9 @@ export async function deleteMarkedMessage(channelId: Snowflake, messageId: Snowf
 		await container.gatewayClient.messages.delete(channelId, messageId, reason);
 		return true;
 	} catch (error) {
-		await forgetOwnMessageDelete(channelId, messageId);
+		// A message that is already gone was deleted by somebody, maybe another feature of the bot whose mark this is,
+		// and its event is not sent twice: the mark is only forgotten when the message is still there.
+		if (!isUnknownMessage(error)) await forgetOwnMessageDelete(channelId, messageId);
 		throw error;
 	}
 }
@@ -151,4 +154,8 @@ export function getOwnDeleteLine(t: Translator, source: OwnDeleteSource): string
  */
 export function getOwnDeleteSourceName(t: Translator, source: OwnDeleteSource): string {
 	return t(DeleteSourceKeys[source.kind]);
+}
+
+function isUnknownMessage(error: unknown): boolean {
+	return error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownMessage;
 }

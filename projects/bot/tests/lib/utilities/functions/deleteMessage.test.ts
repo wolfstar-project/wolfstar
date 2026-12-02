@@ -35,9 +35,9 @@ describe('deleteMessage and the marks of the deletions of the bot', () => {
 		expect(del).toHaveBeenCalledWith(markKey);
 	});
 
-	test('GIVEN a message somebody else deleted first THEN its mark is forgotten too', async () => {
+	test('GIVEN a message another rule already deleted THEN the mark of that deletion stays', async () => {
 		await deleteMessage(createMessage(async () => Promise.reject(apiError(RESTJSONErrorCodes.UnknownMessage))));
-		expect(del).toHaveBeenCalledWith(markKey);
+		expect(del).not.toHaveBeenCalled();
 	});
 
 	test('GIVEN a deletion that works THEN the mark stays for the log', async () => {

@@ -60,9 +60,11 @@ async function deleteMessageImmediately<T extends Message | PartialMessage>(mess
 	try {
 		await message.delete();
 	} catch (error) {
-		// A deletion the auto-moderation marked was not made by the bot after all, see `markOwnMessageDelete`:
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownMessage) return message;
+		// A deletion the auto-moderation marked was not made after all, see `markOwnMessageDelete`. A message that is
+		// already gone keeps its mark: another rule may have deleted it, and the log of that deletion reads the mark.
 		await forgetOwnMessageDelete(message.channelId, message.id);
-		if (!(error instanceof DiscordAPIError) || error.code !== RESTJSONErrorCodes.UnknownMessage) throw error;
+		throw error;
 	}
 
 	return message;

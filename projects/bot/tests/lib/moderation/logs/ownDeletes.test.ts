@@ -99,10 +99,11 @@ describe('own message deletions', () => {
 		expect(stored.has(key)).toBe(false);
 	});
 
-	test('GIVEN a message somebody else deleted first THEN the mark is forgotten, the deletion was not the bot', async () => {
+	test('GIVEN a message another deletion of the bot already made THEN its mark stays for the log of that deletion', async () => {
+		await markOwnMessageDelete(channelId, messageId, { kind: 'automod', ruleId: 'first' });
 		remove.mockRejectedValue(apiError(RESTJSONErrorCodes.UnknownMessage));
 		await expect(deleteMarkedMessage(channelId, messageId, { kind: 'autodelete' })).rejects.toBeInstanceOf(DiscordAPIError);
-		expect(stored.has(key)).toBe(false);
+		expect(stored.has(key)).toBe(true);
 	});
 
 	test('GIVEN a report source THEN the line names the moderator', () => {

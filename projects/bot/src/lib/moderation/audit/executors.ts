@@ -29,7 +29,7 @@ export interface WaitForAuditExecutorOptions {
 	/** How often Redis is read meanwhile, every 250 milliseconds by default. */
 	interval?: number;
 	/**
-	 * How long before the wait an entry may have been made and still explain the change, 5 seconds by default. An entry
+	 * How long before the wait an entry may have been made and still explain the change, 3 seconds by default. An entry
 	 * kept for an earlier change of the same thing (moderator A renames a channel, B renames it again a moment later and
 	 * the event of B comes before the entry of B) is older than that, and is not taken for this one.
 	 */
@@ -62,8 +62,10 @@ export async function rememberAuditExecutor(guildId: Snowflake, keys: readonly A
 /**
  * Waits for who made the audit log entry of one of the keys, see {@linkcode rememberAuditExecutor}. The entry may come
  * before the event or after it, so the keys are read at once and then again until one is set or the time is up. The
- * entry that is taken is deleted, so two changes of the same thing a moment apart do not both name who made the first.
- * An error of Redis names nobody.
+ * entries that are taken are deleted, all of them (a change of a channel may make an entry of the channel and one of
+ * its overwrites), so two changes of the same thing a moment apart do not both name who made the first. When the
+ * entries that could explain the change name different people, nobody is named: a name that may be wrong is worse
+ * than none. An error of Redis names nobody.
  *
  * @returns The ID of the executor, or `null` when none came, the bot cannot view the audit log or there is no
  * connection: then nothing is waited for.
@@ -77,7 +79,7 @@ export async function waitForAuditExecutor(
 	if (redis?.status !== 'ready' || keys.length === 0) return null;
 	if (!(await logger.canViewAuditLogs())) return null;
 
-	const { timeout = seconds(3), interval = 250, maxAge = seconds(5) } = options;
+	const { timeout = seconds(3), interval = 250, maxAge = seconds(3) } = options;
 	const names = keys.map((key) => getKey(logger.guild.id, key));
 	const oldest = Date.now() - maxAge;
 	const deadline = Date.now() + timeout;
@@ -90,12 +92,18 @@ export async function waitForAuditExecutor(
 			return null;
 		}
 
-		const found = readNewestExecutor(values, oldest);
-		if (found) {
-			// The entry explains this change and no other: a later change of the same thing waits for its own entry. It is
-			// deleted only while it still holds what was read, since another process may have written a newer one since.
-			await redis.eval(ConsumeScript, 1, names[found.index], values[found.index]!).catch(() => null);
-			return found.executorId;
+		const candidates = readRecentExecutors(values, oldest);
+		const executors = new Set(candidates.map((candidate) => candidate.executorId));
+		if (executors.size > 1) {
+			container.logger.debug(`[AuditTrail] ${logger.guild.id}: entries of ${[...executors].join(', ')} could explain the change, nobody named`);
+			return null;
+		}
+
+		if (candidates.length > 0) {
+			// The entries explain this change and no other: a later change of the same thing waits for its own entry. Each
+			// is deleted only while it still holds what was read, since another process may have written a newer one since.
+			for (const { index } of candidates) await redis.eval(ConsumeScript, 1, names[index], values[index]!).catch(() => null);
+			return candidates[0].executorId;
 		}
 
 		const left = deadline - Date.now();
@@ -105,21 +113,19 @@ export async function waitForAuditExecutor(
 }
 
 /**
- * The executor of the newest entry among the values read, of an entry made at `oldest` or later, and the index of its
- * key.
+ * The executors of the entries among the values read that were made at `oldest` or later, with the index of their key.
  */
-function readNewestExecutor(values: readonly (string | null)[], oldest: number): { executorId: Snowflake; index: number } | null {
-	let newest: { executorId: Snowflake; createdAt: number; index: number } | null = null;
+function readRecentExecutors(values: readonly (string | null)[], oldest: number): { executorId: Snowflake; index: number }[] {
+	const recent: { executorId: Snowflake; index: number }[] = [];
 	for (const [index, value] of values.entries()) {
 		if (value === null) continue;
 
 		const [executorId, createdAt] = value.split(':');
 		const time = Number(createdAt);
-		if (!executorId || !Number.isFinite(time) || time < oldest) continue;
-		if (newest === null || time > newest.createdAt) newest = { executorId, createdAt: time, index };
+		if (executorId && Number.isFinite(time) && time >= oldest) recent.push({ executorId, index });
 	}
 
-	return newest;
+	return recent;
 }
 
 /**
