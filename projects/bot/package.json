@@ -38,7 +38,7 @@
 		"@sapphire/pieces": "^4.4.1",
 		"@sapphire/ratelimits": "^3.0.0",
 		"@sapphire/result": "^2.8.0",
-		"@sapphire/snowflake": "^3.5.5",
+		"@sapphire/snowflake": "^4.0.0",
 		"@sapphire/time-utilities": "^1.7.14",
 		"@sapphire/utilities": "^3.18.3",
 		"@skyra/char": "^1.0.3",
