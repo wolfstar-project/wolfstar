@@ -29,7 +29,9 @@ export interface ChannelUpdateChanges {
  * awaited either.
  */
 export function getChannelUpdateAuditKeys(channelId: Snowflake, changes: ChannelUpdateChanges): AuditKey[] {
-	if (changes.thread) return [{ action: AuditLogEvent.ThreadUpdate, targetId: channelId }];
+	if (changes.thread) {
+		return changes.changedFields.length === 0 ? [] : [{ action: AuditLogEvent.ThreadUpdate, targetId: channelId, fields: changes.changedFields }];
+	}
 
 	const keys: AuditKey[] = [];
 	if (changes.changedFields.length > 0) keys.push({ action: AuditLogEvent.ChannelUpdate, targetId: channelId, fields: changes.changedFields });

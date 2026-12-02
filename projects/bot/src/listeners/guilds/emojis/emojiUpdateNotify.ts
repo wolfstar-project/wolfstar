@@ -1,3 +1,4 @@
+import { getChangedFields, getUpdateAuditKeys } from '#lib/moderation/audit/fields';
 import { readSettings } from '#lib/database';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { differenceArray } from 'wolfstar-shared';
@@ -24,7 +25,12 @@ export class UserListener extends EventGatewayListener<'emojiUpdate'> {
 				if (changes.length === 0) return null;
 
 				// Who did it, when the audit log says so:
-				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.EmojiUpdate, targetId: next.id }]);
+				// A member can only rename an emoji: the other changes the log shows (availability...) have no entry.
+				const changedBy = await getChangedByLine(
+					t,
+					logger,
+					getUpdateAuditKeys(AuditLogEvent.EmojiUpdate, next.id, getChangedFields(previous, next, [['name', 'name']]))
+				);
 				if (changedBy !== null) changes.push(changedBy);
 
 				return new EmbedBuilder()

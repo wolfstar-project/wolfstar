@@ -6,10 +6,10 @@ describe('getChannelUpdateAuditKeys', () => {
 	const bits = (allow: bigint, deny: bigint) => ({ allow, deny });
 	const none = new Map<string, { allow: bigint; deny: bigint }>();
 
-	test('GIVEN a thread THEN only its own entry is awaited', () => {
+	test('GIVEN a renamed thread THEN only its own entry is awaited, of a change of its name', () => {
 		expect(
 			getChannelUpdateAuditKeys(channelId, { thread: true, changedFields: ['name'], previousOverwrites: none, nextOverwrites: none })
-		).toEqual([{ action: AuditLogEvent.ThreadUpdate, targetId: channelId }]);
+		).toEqual([{ action: AuditLogEvent.ThreadUpdate, targetId: channelId, fields: ['name'] }]);
 	});
 
 	test('GIVEN only a rename THEN only the entry of the channel is awaited, of a change of its name, never one of its overwrites', () => {

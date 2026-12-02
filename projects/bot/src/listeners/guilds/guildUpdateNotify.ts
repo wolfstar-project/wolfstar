@@ -1,3 +1,4 @@
+import { getChangedFields, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
 import { readSettings } from '#lib/database';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { toChannelsArray } from 'wolfstar-shared';
@@ -24,6 +25,34 @@ function emptyToNull(value: string | null | undefined): string | null {
 }
 
 type ChannelFlags = Readonly<SystemChannelFlagsBitField>;
+
+/**
+ * What the log shows of the server that a member can change, named as the entries of the audit log name it (the boost
+ * tier and count are not changed by anybody, and have no entry).
+ */
+const GuildFields: AuditFieldMap<Guild> = [
+	['afkChannelId', 'afk_channel_id'],
+	['afkTimeout', 'afk_timeout'],
+	['banner', 'banner_hash'],
+	['defaultMessageNotifications', 'default_message_notifications'],
+	['description', 'description', (value: string | null | undefined) => emptyToNull(value)],
+	['discoverySplash', 'discovery_splash_hash'],
+	['explicitContentFilter', 'explicit_content_filter'],
+	['icon', 'icon_hash'],
+	['mfaLevel', 'mfa_level'],
+	['name', 'name'],
+	['ownerId', 'owner_id'],
+	['preferredLocale', 'preferred_locale'],
+	['publicUpdatesChannelId', 'public_updates_channel_id'],
+	['rulesChannelId', 'rules_channel_id'],
+	['splash', 'splash_hash'],
+	['systemChannelFlags', 'system_channel_flags', (value: ChannelFlags | null) => value?.bitField ?? null],
+	['systemChannelId', 'system_channel_id'],
+	['vanityURLCode', 'vanity_url_code', (value: string | null | undefined) => emptyToNull(value)],
+	['verificationLevel', 'verification_level'],
+	['widgetChannelId', 'widget_channel_id'],
+	['widgetEnabled', 'widget_enabled']
+];
 type Features = readonly `${GuildFeature}`[];
 
 @RegisterAsDispatchListener('guildUpdate')
@@ -43,7 +72,11 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 				if (changes.length === 0) return null;
 
 				// Who did it, when the audit log says so:
-				const changedBy = await getChangedByLine(t, logger, [{ action: AuditLogEvent.GuildUpdate, targetId: next.id }]);
+				const changedBy = await getChangedByLine(
+					t,
+					logger,
+					getUpdateAuditKeys(AuditLogEvent.GuildUpdate, next.id, getChangedFields(previous, next, GuildFields))
+				);
 				if (changedBy !== null) changes.push(changedBy);
 
 				// The components layout is an experiment, a server turns it on with `logs.components-layout`:
