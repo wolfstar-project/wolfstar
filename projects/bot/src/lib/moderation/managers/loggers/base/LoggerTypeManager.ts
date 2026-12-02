@@ -1,3 +1,4 @@
+import type { OwnDeleteSource } from '#lib/moderation/logs/ownDeletes';
 import type { LoggerManager } from '#lib/moderation/managers/LoggerManager';
 import { createReferPromise, type ReferredPromise } from '#common';
 import { seconds } from 'wolfstar-shared';
@@ -201,4 +202,6 @@ export declare namespace LoggerTypeManager {
 export interface LoggerTypeContext {
 	userId: Snowflake;
 	reason?: string | null;
+	/** Why the bot deleted messages, for a bulk deletion it made, see `bulkDeleteChannelMessages`. */
+	source?: OwnDeleteSource;
 }

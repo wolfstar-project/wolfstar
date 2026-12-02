@@ -4,6 +4,8 @@ import { toPermissionsArray } from 'wolfstar-shared';
 import { seconds } from 'wolfstar-shared';
 import { differenceBitField, differenceMap } from 'wolfstar-shared';
 import { Colors, LongWidthSpace } from '#utils/constants';
+import { getChangedByLine } from '#lib/moderation/audit/executors';
+import { getChangedChannelFields, getChannelUpdateAuditKeys, type ChannelFieldSnapshot, type OverwriteBits } from '#lib/moderation/audit/channels';
 import { getLogger } from '#utils/functions';
 import { EmbedBuilder } from '@discordjs/builders';
 import { isGuildBasedChannel, isNsfwChannel } from '@wolfstar/http-framework-utilities/gateway';
@@ -21,9 +23,21 @@ import type {
 } from '@wolfstar/plugin-gateway';
 import { ChannelType, OverwriteType } from 'discord-api-types/v10';
 
+/**
+ * The overwrites of a channel, by the ID of the role or member they are for; a thread has none of its own.
+ */
+function getOverwriteBits(channel: GuildBasedChannel): Map<string, OverwriteBits> {
+	if (channel.isThread()) return new Map();
+
+	const { cache } = (channel as NonThreadGuildBasedChannel).permissionOverwrites;
+	return new Map(cache.map((overwrite) => [overwrite.id, { allow: overwrite.allow.bitField, deny: overwrite.deny.bitField }]));
+}
+
 @RegisterAsDispatchListener('channelUpdate')
 export class UserListener extends EventGatewayListener<'channelUpdate'> {
 	public async run(old: AnyChannel | null, updated: AnyChannel) {
+		// When the event came: the entry of the audit log that explains it is not much older.
+		const receivedAt = Date.now();
 		// The channel was not cached, there is nothing to compare it with:
 		if (old === null) return;
 		if (!isGuildBasedChannel(updated)) return;
@@ -38,8 +52,21 @@ export class UserListener extends EventGatewayListener<'channelUpdate'> {
 			channelId: settings.logsChannelUpdate,
 			makeMessage: async () => {
 				const t = createTranslator(await fetchT(logger.guild));
-				const changes: string[] = [...this.differenceChannel(t, previous, next)];
+				const changes: string[] = [
+					...this.differenceChannelProperties(t, previous, next),
+					...this.differenceChannelOverwrites(t, previous, next)
+				];
 				if (changes.length === 0) return null;
+
+				// Who did it, when the audit log says so, from the entries of what the log found changed and no other:
+				const keys = getChannelUpdateAuditKeys(next.id, {
+					thread: next.isThread(),
+					changedFields: getChangedChannelFields(this.getFieldSnapshot(previous), this.getFieldSnapshot(next)),
+					previousOverwrites: getOverwriteBits(previous),
+					nextOverwrites: getOverwriteBits(next)
+				});
+				const changedBy = await getChangedByLine(t, logger, keys, { since: receivedAt });
+				if (changedBy !== null) changes.push(changedBy);
 
 				return new EmbedBuilder()
 					.setColor(Colors.Yellow)
@@ -51,7 +78,12 @@ export class UserListener extends EventGatewayListener<'channelUpdate'> {
 		});
 	}
 
-	private *differenceChannel(t: Translator, previous: GuildBasedChannel, next: GuildBasedChannel) {
+	private *differenceChannelOverwrites(t: Translator, previous: GuildBasedChannel, next: GuildBasedChannel) {
+		if (previous.type !== next.type || next.isThread()) return;
+		yield* this.differencePermissionOverwrites(t, previous as NonThreadGuildBasedChannel, next as NonThreadGuildBasedChannel);
+	}
+
+	private *differenceChannelProperties(t: Translator, previous: GuildBasedChannel, next: GuildBasedChannel) {
 		yield* this.differenceGuildChannel(t, previous, next);
 
 		const isThread = next.isThread();
@@ -74,10 +106,6 @@ export class UserListener extends EventGatewayListener<'channelUpdate'> {
 				break;
 			default:
 			// No Op
-		}
-
-		if (!isThread) {
-			yield* this.differencePermissionOverwrites(t, previous as NonThreadGuildBasedChannel, next as NonThreadGuildBasedChannel);
 		}
 	}
 
@@ -209,6 +237,25 @@ export class UserListener extends EventGatewayListener<'channelUpdate'> {
 		const previousTopic = previous.topic ?? null;
 		const nextTopic = next.topic ?? null;
 		if (previousTopic !== nextTopic) yield this.displayTopic(t, previousTopic, nextTopic);
+	}
+
+	/**
+	 * What the log compares of a channel, for the fields of the entry of the audit log that explains its change.
+	 */
+	private getFieldSnapshot(channel: GuildBasedChannel): ChannelFieldSnapshot {
+		const isText = channel.type === ChannelType.GuildText || channel.type === ChannelType.GuildAnnouncement;
+		const isVoice = channel.type === ChannelType.GuildVoice || channel.type === ChannelType.GuildStageVoice;
+		return {
+			name: channel.name ?? null,
+			parentId: this.getParentId(channel),
+			type: channel.type,
+			position: channel.isThread() ? null : (channel as NonThreadGuildBasedChannel).position,
+			nsfw: isText ? isNsfwChannel(channel) : null,
+			topic: isText ? ((channel as TextChannel).topic ?? null) : null,
+			rateLimitPerUser: channel.type === ChannelType.GuildText ? ((channel as TextChannel).rateLimitPerUser ?? 0) : null,
+			bitrate: isVoice ? (channel as VoiceChannel).bitrate : null,
+			userLimit: isVoice ? (channel as VoiceChannel).userLimit : null
+		};
 	}
 
 	/**

@@ -1,4 +1,5 @@
 import { resolveOnErrorCodes } from '#common';
+import { deleteMarkedMessage } from '#lib/moderation/logs/ownDeletes';
 import { readSettings } from '#lib/database';
 import { ScheduledTask } from '@wolfstar/plugin-scheduled-tasks';
 import { RESTJSONErrorCodes } from 'discord-api-types/v10';
@@ -34,7 +35,7 @@ export class UserTask extends ScheduledTask<'autoDeleteMessage'> {
 			return null;
 		}
 
-		const { api, messages } = this.container.gatewayClient;
+		const { api } = this.container.gatewayClient;
 
 		const message = await resolveOnErrorCodes(api.channels.getMessage(channelId, messageId), ...IgnoredCodes);
 		if (message === null || message.pinned) {
@@ -43,7 +44,7 @@ export class UserTask extends ScheduledTask<'autoDeleteMessage'> {
 		}
 
 		logger.debug(`[AutoDelete] The message ${messageId} of ${channelId} is deleted`);
-		await resolveOnErrorCodes(messages.delete(channelId, messageId, 'Auto delete'), ...IgnoredCodes);
+		await resolveOnErrorCodes(deleteMarkedMessage(channelId, messageId, { kind: 'autodelete' }, 'Auto delete'), ...IgnoredCodes);
 		return null;
 	}
 }

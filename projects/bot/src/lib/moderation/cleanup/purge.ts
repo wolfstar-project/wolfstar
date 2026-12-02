@@ -49,5 +49,5 @@ export async function runAutoPurge(purge: AutoPurge): Promise<AutoPurgeResult> {
 	});
 	if (messages.length === 0) return 0;
 
-	return bulkDeleteChannelMessages(purge.guildId, purge.channelId, messages);
+	return bulkDeleteChannelMessages(purge.guildId, purge.channelId, messages, { userId: process.env.CLIENT_ID, source: { kind: 'autopurge' } });
 }

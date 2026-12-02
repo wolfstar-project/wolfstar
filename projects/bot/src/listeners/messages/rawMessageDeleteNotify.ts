@@ -2,12 +2,15 @@ import { readSettings } from '#lib/database';
 import type { GuildTextBasedChannel } from '#lib/moderation/managers';
 import { fetchGuildT } from '#lib/moderation/common';
 import { getMessageLogButtons } from '#lib/moderation/logs/messageButtons';
+import { getOwnDeleteLine, takeOwnMessageDelete } from '#lib/moderation/logs/ownDeletes';
+import { createTranslator } from '#lib/structures/commands/utils';
 import { Colors } from '#utils/constants';
 import { createEventLogMessage, escapeMessageContent, getLogger } from '#utils/functions';
 import { getContent, getImages } from '#utils/util';
 import { channelMention, userMention } from '@discordjs/formatters';
 import { isNullish, isNullishOrEmpty } from '@sapphire/utilities';
 import { isNsfwChannel } from '@wolfstar/http-framework-utilities/gateway';
+import { fetchT } from '@wolfstar/plugin-i18next';
 import { EventGatewayListener, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
 import type { Message } from '@wolfstar/plugin-gateway';
 import type { GatewayMessageDeleteDispatchData } from 'discord-api-types/v10';
@@ -38,10 +41,13 @@ export class UserListener extends EventGatewayListener<'messageDelete'> {
 				const t = await fetchGuildT(guild);
 				const content = getContent(message);
 				const images = [...getImages(message)];
+				// The bot marks the messages it deletes, with why; a member or a moderator who deletes one leaves no mark:
+				const deletedBy = await takeOwnMessageDelete(channel.id, message.id);
+				const details = t('events/messages:logDetails', { user: userMention(message.author.id), channel: channelMention(channel.id) });
 				return createEventLogMessage({
 					color: Colors.Red,
 					title: t('events/messages:logTitleDelete'),
-					details: t('events/messages:logDetails', { user: userMention(message.author.id), channel: channelMention(channel.id) }),
+					details: deletedBy === null ? details : `${details}\n${getOwnDeleteLine(createTranslator(await fetchT(guild)), deletedBy)}`,
 					// A message with neither text nor images says so instead of staying blank; one of images only shows
 					// its gallery alone. The text is escaped so the log shows what was written, as the edit log does:
 					content: isNullishOrEmpty(content)
