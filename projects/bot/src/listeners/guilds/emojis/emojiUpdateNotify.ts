@@ -1,4 +1,4 @@
-import { getChangedFields, getUpdateAuditKeys } from '#lib/moderation/audit/fields';
+import { getChangedFields, getUpdateAuditKeys, type AuditFieldMap } from '#lib/moderation/audit/fields';
 import { readSettings } from '#lib/database';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { differenceArray } from 'wolfstar-shared';
@@ -10,6 +10,15 @@ import { EmbedBuilder } from '@discordjs/builders';
 import { fetchT } from '@wolfstar/plugin-i18next';
 import { EventGatewayListener, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
 import type { GuildEmoji } from '@wolfstar/plugin-gateway';
+
+/**
+ * What a member can change of an emoji and the log shows, named as the entries of the audit log name it: its name and
+ * the roles that can use it. The other changes the log shows (availability...) have no entry.
+ */
+const EmojiFields: AuditFieldMap<GuildEmoji> = [
+	['name', 'name'],
+	['roleIds', 'roles', (roleIds: readonly string[]) => [...roleIds].sort().join(',')]
+];
 
 @RegisterAsDispatchListener('emojiUpdate')
 export class UserListener extends EventGatewayListener<'emojiUpdate'> {
@@ -24,12 +33,11 @@ export class UserListener extends EventGatewayListener<'emojiUpdate'> {
 				const changes: string[] = [...this.differenceEmoji(t, previous, next)];
 				if (changes.length === 0) return null;
 
-				// Who did it, when the audit log says so:
-				// A member can only rename an emoji: the other changes the log shows (availability...) have no entry.
+				// Who did it, when the audit log says so, from an entry of a change the log shows:
 				const changedBy = await getChangedByLine(
 					t,
 					logger,
-					getUpdateAuditKeys(AuditLogEvent.EmojiUpdate, next.id, getChangedFields(previous, next, [['name', 'name']]))
+					getUpdateAuditKeys(AuditLogEvent.EmojiUpdate, next.id, getChangedFields(previous, next, EmojiFields))
 				);
 				if (changedBy !== null) changes.push(changedBy);
 
