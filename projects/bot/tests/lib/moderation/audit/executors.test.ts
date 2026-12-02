@@ -13,7 +13,9 @@ describe('audit executors', () => {
 	const redis = {
 		status: 'ready',
 		mget,
-		del: async (name: string) => Number(stored.delete(name)),
+		// The consume script: deletes the key only when it still holds the value read.
+		eval: async (_script: string, _keys: number, name: string, expected: string) =>
+			stored.get(name)?.value === expected ? Number(stored.delete(name)) : 0,
 		pipeline: () => {
 			const queued: [string, string, number][] = [];
 			const pipeline = {
@@ -164,9 +166,28 @@ describe('audit executors when Redis fails or a log already took the entry', () 
 		(container as any).redis = {
 			status: 'ready',
 			mget: async (...names: string[]) => names.map((name) => stored.get(name) ?? null),
-			del: async (...names: string[]) => names.filter((name) => stored.delete(name)).length
+			eval: async (_script: string, _keys: number, name: string, expected: string) =>
+				stored.get(name) === expected ? Number(stored.delete(name)) : 0
 		};
 		await expect(waitForAuditExecutor(logger, [key])).resolves.toBe('7');
 		await expect(waitForAuditExecutor(logger, [key], { timeout: 0 })).resolves.toBeNull();
+	});
+
+	test('GIVEN a newer entry written after the read THEN taking the older one does not delete it', async () => {
+		const name = `wolfstar:audit:executor:${guildId}:${key.action}:${key.targetId}`;
+		const stored = new Map<string, string>([[name, `7:${Date.now()}`]]);
+		(container as any).redis = {
+			status: 'ready',
+			mget: async (...names: string[]) => {
+				const values = names.map((entry) => stored.get(entry) ?? null);
+				// Another worker writes the entry of the next change right after this read:
+				stored.set(name, `8:${Date.now()}`);
+				return values;
+			},
+			eval: async (_script: string, _keys: number, entry: string, expected: string) =>
+				stored.get(entry) === expected ? Number(stored.delete(entry)) : 0
+		};
+		await expect(waitForAuditExecutor(logger, [key])).resolves.toBe('7');
+		expect(stored.get(name)).toMatch(/^8:/);
 	});
 });

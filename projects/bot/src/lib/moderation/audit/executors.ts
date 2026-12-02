@@ -13,6 +13,12 @@ import { seconds } from 'wolfstar-shared';
 const AuditExecutorSeconds = 30;
 
 /**
+ * Deletes the executor of an entry only when the key still holds the value given, in one step: a newer entry written
+ * meanwhile, by another process, stays for the change it explains.
+ */
+const ConsumeScript = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end`;
+
+/**
  * What a log needs of the logger of its guild to wait for an executor.
  */
 export type AuditExecutorLogger = Pick<LoggerManager, 'guild' | 'canViewAuditLogs'>;
@@ -86,8 +92,9 @@ export async function waitForAuditExecutor(
 
 		const found = readNewestExecutor(values, oldest);
 		if (found) {
-			// The entry explains this change and no other: a later change of the same thing waits for its own entry.
-			await redis.del(names[found.index]).catch(() => null);
+			// The entry explains this change and no other: a later change of the same thing waits for its own entry. It is
+			// deleted only while it still holds what was read, since another process may have written a newer one since.
+			await redis.eval(ConsumeScript, 1, names[found.index], values[found.index]!).catch(() => null);
 			return found.executorId;
 		}
 
