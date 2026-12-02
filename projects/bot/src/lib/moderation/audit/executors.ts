@@ -13,12 +13,6 @@ import { seconds } from 'wolfstar-shared';
 const AuditExecutorSeconds = 30;
 
 /**
- * Deletes the executor of an entry only when the key still holds the value given, in one step: a newer entry written
- * meanwhile, by another process, stays for the change it explains.
- */
-const ConsumeScript = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end`;
-
-/**
  * What a log needs of the logger of its guild to wait for an executor.
  */
 export type AuditExecutorLogger = Pick<LoggerManager, 'guild' | 'canViewAuditLogs'>;
@@ -44,14 +38,24 @@ function getKey(guildId: Snowflake, key: AuditKey) {
  * Remembers who made an audit log entry, under each of its keys, so the log of the event it explains says who did it.
  *
  * @remarks It is in Redis: with the broker on, the entry and the event may reach different processes. Without a
- * connection nothing is remembered.
+ * connection nothing is remembered. Each key is a hash of the entries by their ID, so the entry of a second change of
+ * the same thing never takes the place of the first one, and a log can tell when two people could have made its change.
  */
-export async function rememberAuditExecutor(guildId: Snowflake, keys: readonly AuditKey[], executorId: Snowflake, createdAt: number): Promise<void> {
+export async function rememberAuditExecutor(
+	guildId: Snowflake,
+	keys: readonly AuditKey[],
+	executorId: Snowflake,
+	createdAt: number,
+	entryId: Snowflake
+): Promise<void> {
 	const { redis } = container;
 	if (redis?.status !== 'ready' || keys.length === 0) return;
 
 	const pipeline = redis.pipeline();
-	for (const key of keys) pipeline.set(getKey(guildId, key), `${executorId}:${createdAt}`, 'EX', AuditExecutorSeconds);
+	for (const key of keys) {
+		const name = getKey(guildId, key);
+		pipeline.hset(name, entryId, `${executorId}:${createdAt}`).expire(name, AuditExecutorSeconds);
+	}
 	try {
 		await pipeline.exec();
 	} catch (error) {
@@ -84,15 +88,15 @@ export async function waitForAuditExecutor(
 	const oldest = Date.now() - maxAge;
 	const deadline = Date.now() + timeout;
 	while (true) {
-		let values: (string | null)[];
+		let hashes: Record<string, string>[];
 		try {
-			values = await redis.mget(...names);
+			hashes = await Promise.all(names.map((name) => redis.hgetall(name)));
 		} catch (error) {
 			container.logger.error(`[AuditTrail] ${logger.guild.id}: could not read the executors:`, error);
 			return null;
 		}
 
-		const candidates = readRecentExecutors(values, oldest);
+		const candidates = readRecentExecutors(hashes, oldest);
 		const executors = new Set(candidates.map((candidate) => candidate.executorId));
 		if (executors.size > 1) {
 			container.logger.debug(`[AuditTrail] ${logger.guild.id}: entries of ${[...executors].join(', ')} could explain the change, nobody named`);
@@ -100,15 +104,14 @@ export async function waitForAuditExecutor(
 		}
 
 		if (candidates.length > 0) {
-			// The entries explain this change and no other: a later change of the same thing waits for its own entry. Each
-			// is deleted only while it still holds what was read, since another process may have written a newer one since,
-			// and only the log that deletes one takes it: another log that read it at the same moment names nobody.
+			// The entries explain this change and no other: a later change of the same thing waits for its own entry. They
+			// are deleted by their ID, so an entry written since stays, and only the log that deletes one takes it: another
+			// log that read it at the same moment names nobody.
 			let consumed = false;
-			for (const { index } of candidates) {
-				if ((await redis.eval(ConsumeScript, 1, names[index], values[index]!).catch(() => 0)) === 1) consumed = true;
+			for (const { index, entryId } of candidates) {
+				if ((await redis.hdel(names[index], entryId).catch(() => 0)) === 1) consumed = true;
 			}
 
-			// An entry that changed or went since it was read was not this change's for sure: nobody is named.
 			return consumed ? candidates[0].executorId : null;
 		}
 
@@ -119,16 +122,17 @@ export async function waitForAuditExecutor(
 }
 
 /**
- * The executors of the entries among the values read that were made at `oldest` or later, with the index of their key.
+ * The executors of the entries among the hashes read that were made at `oldest` or later, with the index of their key
+ * and the ID of their entry.
  */
-function readRecentExecutors(values: readonly (string | null)[], oldest: number): { executorId: Snowflake; index: number }[] {
-	const recent: { executorId: Snowflake; index: number }[] = [];
-	for (const [index, value] of values.entries()) {
-		if (value === null) continue;
-
-		const [executorId, createdAt] = value.split(':');
-		const time = Number(createdAt);
-		if (executorId && Number.isFinite(time) && time >= oldest) recent.push({ executorId, index });
+function readRecentExecutors(hashes: readonly Record<string, string>[], oldest: number) {
+	const recent: { executorId: Snowflake; index: number; entryId: Snowflake }[] = [];
+	for (const [index, hash] of hashes.entries()) {
+		for (const [entryId, value] of Object.entries(hash)) {
+			const [executorId, createdAt] = value.split(':');
+			const time = Number(createdAt);
+			if (executorId && Number.isFinite(time) && time >= oldest) recent.push({ executorId, index, entryId });
+		}
 	}
 
 	return recent;
