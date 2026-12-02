@@ -1,11 +1,15 @@
-import { readSettings, writeSettings } from '#lib/database';
-import { applySetup, findSetupAccessProblem, findSetupChannelProblem } from '#lib/guild-setup/apply';
+import { writeSettings } from '#lib/database';
+import { applySetup, findSetupChannelProblem } from '#lib/guild-setup/apply';
 import { createSetupDraft, type SetupDraft } from '#lib/guild-setup/draft';
 import { getOnboardingChannelProblem } from '#lib/onboarding/discord';
 import { container } from '@wolfstar/http-framework';
 import { getDefaultGuildSettings, type ReadonlyGuildData } from 'wolfstar-database';
 
-vi.mock('#lib/database', () => ({ writeSettings: vi.fn(async () => undefined), readSettings: vi.fn() }));
+// A write runs what it is given on the settings the server has, as the real one does under its lock:
+const current = vi.hoisted(() => ({ settings: undefined as unknown }));
+vi.mock('#lib/database', () => ({
+	writeSettings: vi.fn(async (_guild: string, data: unknown) => (typeof data === 'function' ? data(current.settings) : data))
+}));
 vi.mock('#lib/onboarding/discord', () => ({ getOnboardingChannelProblem: vi.fn(async () => null) }));
 
 const Guild = '268792781713965056';
@@ -71,15 +75,9 @@ describe('checking and writing what the setup chose', () => {
 		vi.mocked(getOnboardingChannelProblem).mockResolvedValue(problem);
 		expect(await findSetupChannelProblem(Guild, draft({ moderationChannel: ModerationLog }))).toEqual({ channelId: ModerationLog, problem });
 	});
-
-	test('GIVEN a draft THEN it is written as the administrator', async () => {
-		await applySetup(Guild, Administrator, draft({ moderationChannel: ModerationLog }));
-		expect(vi.mocked(writeSettings).mock.calls[0]!.slice(0, 1)).toEqual([Guild]);
-		expect(vi.mocked(writeSettings).mock.calls[0]![2]).toBe(Administrator);
-	});
 });
 
-describe('checking the administrator roles the setup chose', () => {
+describe('writing what the setup chose', () => {
 	let previous: unknown;
 
 	beforeAll(() => {
@@ -92,7 +90,8 @@ describe('checking the administrator roles the setup chose', () => {
 	});
 
 	beforeEach(() => {
-		vi.mocked(readSettings).mockReset().mockResolvedValue(settings());
+		vi.mocked(writeSettings).mockClear();
+		current.settings = settings();
 	});
 
 	const manager = (overrides: Record<string, unknown> = {}) => ({
@@ -103,25 +102,45 @@ describe('checking the administrator roles the setup chose', () => {
 		...overrides
 	});
 	const choosing = (admin: string[]) => ({ ...draft(), seed: null, admin });
+	const written = () => vi.mocked(writeSettings).mock.results[0]!.value as Promise<Record<string, unknown>>;
 
-	test('GIVEN a draft that leaves the administrator roles alone THEN nothing is read', async () => {
-		expect(await findSetupAccessProblem(manager(), choosing([]))).toBeNull();
-		expect(readSettings).not.toHaveBeenCalled();
+	test('GIVEN a draft THEN it is written as the administrator', async () => {
+		expect(await applySetup(manager(), draft({ moderationChannel: ModerationLog }))).toBeNull();
+		expect(vi.mocked(writeSettings).mock.calls[0]![0]).toBe(Guild);
+		expect(vi.mocked(writeSettings).mock.calls[0]![2]).toBe(Administrator);
+		expect(await written()).toMatchObject({ moderationChannel: ModerationLog });
 	});
 
-	test('GIVEN a member a dashboard rule lets in, who is no administrator, THEN they cannot change the roles', async () => {
-		expect(await findSetupAccessProblem(manager({ manageGuild: false }), choosing([OtherRole]))).toBe('not-administrator');
+	test('GIVEN a draft that leaves the administrator roles alone THEN no access check is made', async () => {
+		const fetch = vi.fn(async () => ({ ownerId: Owner }));
+		Object.assign(container, { gatewayClient: { guilds: { fetch } } });
+		expect(await applySetup(manager({ manageGuild: false }), choosing([]))).toBeNull();
+		expect(fetch).not.toHaveBeenCalled();
 	});
 
-	test('GIVEN the owner THEN any roles are fine', async () => {
-		expect(await findSetupAccessProblem(manager({ userId: Owner, manageGuild: false }), choosing([OtherRole]))).toBeNull();
+	test('GIVEN a member a dashboard rule lets in, who is no administrator, THEN the roles are refused and nothing is written', async () => {
+		expect(await applySetup(manager({ manageGuild: false }), choosing([OtherRole]))).toBe('not-administrator');
+		expect(await written()).toEqual({});
 	});
 
-	test('GIVEN an administrator who keeps a role they hold THEN the roles are fine', async () => {
-		expect(await findSetupAccessProblem(manager(), choosing([StaffRole]))).toBeNull();
+	test('GIVEN the owner THEN any roles are written', async () => {
+		expect(await applySetup(manager({ userId: Owner, manageGuild: false }), choosing([OtherRole]))).toBeNull();
+		expect(await written()).toMatchObject({ rolesAdmin: [OtherRole] });
+	});
+
+	test('GIVEN an administrator who keeps a role they hold THEN the roles are written', async () => {
+		expect(await applySetup(manager(), choosing([StaffRole]))).toBeNull();
+		expect(await written()).toMatchObject({ rolesAdmin: [StaffRole] });
 	});
 
 	test('GIVEN an administrator who picks only roles they do not hold THEN they would lock themselves out', async () => {
-		expect(await findSetupAccessProblem(manager(), choosing([OtherRole]))).toBe('lockout');
+		expect(await applySetup(manager(), choosing([OtherRole]))).toBe('lockout');
+		expect(await written()).toEqual({});
+	});
+
+	test('GIVEN an owner who demoted the administrator since the draft was made THEN the check reads the settings at write time', async () => {
+		current.settings = settings({ rolesAdmin: [OtherRole] });
+		expect(await applySetup(manager(), choosing([StaffRole]))).toBe('not-administrator');
+		expect(await written()).toEqual({});
 	});
 });

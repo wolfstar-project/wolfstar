@@ -1,4 +1,4 @@
-import { applySetup, findSetupAccessProblem, findSetupChannelProblem } from '#lib/guild-setup/apply';
+import { applySetup, findSetupChannelProblem } from '#lib/guild-setup/apply';
 import { loadSetupDraft, saveSetupDraft } from '#lib/guild-setup/draft';
 import { encodeGuildSetupId, type GuildSetupVerb } from '#lib/guild-setup/ids';
 import { canManageServerSettingsFrom } from '#lib/structures/commands/permissions';
@@ -18,9 +18,8 @@ vi.mock('#utils/locks', async (importOriginal) => {
 	return { ...original, withSharedLock: vi.fn(original.withSharedLock) };
 });
 vi.mock('#lib/guild-setup/apply', () => ({
-	applySetup: vi.fn(async () => undefined),
-	findSetupChannelProblem: vi.fn(async () => null),
-	findSetupAccessProblem: vi.fn(async () => null)
+	applySetup: vi.fn(async () => null),
+	findSetupChannelProblem: vi.fn(async () => null)
 }));
 vi.mock('#lib/structures/commands/permissions', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/structures/commands/permissions')>()),
@@ -95,10 +94,9 @@ describe('guildSetup interaction handler', () => {
 	beforeEach(() => {
 		stored.clear();
 		vi.mocked(canManageServerSettingsFrom).mockReset().mockResolvedValue(true);
-		vi.mocked(applySetup).mockClear();
+		vi.mocked(applySetup).mockReset().mockResolvedValue(null);
 		vi.mocked(withSharedLock).mockClear();
 		vi.mocked(findSetupChannelProblem).mockReset().mockResolvedValue(null);
-		vi.mocked(findSetupAccessProblem).mockReset().mockResolvedValue(null);
 	});
 
 	async function start() {
@@ -191,7 +189,7 @@ describe('guildSetup interaction handler', () => {
 		await create().run(finish.interaction, finish.content);
 
 		expect(applySetup).toHaveBeenCalledTimes(1);
-		expect(vi.mocked(applySetup).mock.calls[0]!.slice(0, 2)).toEqual([guildId, ownerId]);
+		expect(vi.mocked(applySetup).mock.calls[0]![0]).toMatchObject({ guildId, userId: ownerId });
 		expect(finish.answers.map(([kind]) => kind)).toEqual(['defer', 'edit']);
 		expect(messageText(finish.answers[1]![1])).toContain('commands/setup:done');
 		expect(await loadSetupDraft(guildId, ownerId)).toBeNull();
@@ -220,15 +218,15 @@ describe('guildSetup interaction handler', () => {
 
 	test('GIVEN administrator roles the dashboard would refuse THEN nothing is saved and the roles step says why', async () => {
 		await start();
-		vi.mocked(findSetupAccessProblem).mockResolvedValue('not-administrator');
+		vi.mocked(applySetup).mockResolvedValue('not-administrator');
 		const finish = click('finish', (await loadSetupDraft(guildId, ownerId))!.id);
 		await create().run(finish.interaction, finish.content);
 
-		expect(applySetup).not.toHaveBeenCalled();
+		expect(applySetup).toHaveBeenCalledTimes(1);
 		expect(messageText(finish.answers[1]![1])).toContain('commands/setup:accessNotAdministrator');
 		expect((await loadSetupDraft(guildId, ownerId))!.step).toBe(3);
 
-		vi.mocked(findSetupAccessProblem).mockResolvedValue('lockout');
+		vi.mocked(applySetup).mockResolvedValue('lockout');
 		const again = click('finish', (await loadSetupDraft(guildId, ownerId))!.id);
 		await create().run(again.interaction, again.content);
 		expect(messageText(again.answers[1]![1])).toContain('commands/setup:accessLockout');

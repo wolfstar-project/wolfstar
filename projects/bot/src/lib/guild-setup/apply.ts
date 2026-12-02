@@ -1,10 +1,11 @@
-import { readSettings, writeSettings } from '#lib/database';
+import { writeSettings } from '#lib/database';
 import { checkDashboardWrite } from '#lib/database/settings/dashboardWrite';
 import { getSetupChanges, getSetupChannelFields, isEventsChannelChanged, isLogChannelChanged, type SetupDraft } from '#lib/guild-setup/draft';
 import { getOnboardingChannelProblem, type OnboardingChannelProblem } from '#lib/onboarding/discord';
 import { readRuledRolePositions, type ServerSettingsManager } from '#lib/structures/commands/permissions';
 import { container } from '@wolfstar/http-framework';
 import type { Snowflake } from 'discord-api-types/v10';
+import type { ReadonlyGuildData } from 'wolfstar-database';
 
 /**
  * A channel of the draft that the bot cannot post in.
@@ -47,14 +48,14 @@ export type SetupAccessProblem = NonNullable<ReturnType<typeof checkDashboardWri
  * changes who the administrators are, and nobody locks themselves out. A member that a dashboard rule lets manage the
  * settings is no administrator by that.
  *
- * @returns Why the roles cannot be written, `null` when the draft does not change them or they can.
+ * @param settings - The settings as they are now, read under the lock of the write.
  */
-export async function findSetupAccessProblem(manager: ServerSettingsManager, draft: SetupDraft): Promise<SetupAccessProblem | null> {
-	const { rolesAdmin } = getSetupChanges(draft);
-	if (rolesAdmin === undefined) return null;
-
+async function findAccessProblem(
+	manager: ServerSettingsManager,
+	settings: ReadonlyGuildData,
+	rolesAdmin: string[]
+): Promise<SetupAccessProblem | null> {
 	const guild = await container.gatewayClient.guilds.fetch(manager.guildId);
-	const settings = await readSettings(manager.guildId);
 	const roles = await readRuledRolePositions(manager.guildId, [manager.guildId, ...manager.roleIds], settings.permissionsRoles);
 	return checkDashboardWrite({
 		ownerId: guild.ownerId,
@@ -70,7 +71,25 @@ export async function findSetupAccessProblem(manager: ServerSettingsManager, dra
 
 /**
  * Writes what the draft chose, in one transaction, as one entry of the settings activity of the administrator.
+ *
+ * @remarks The administrator roles are checked inside that transaction, as the dashboard checks a write, on the settings
+ * as they are when it writes: an owner who demoted the administrator since cannot be undone by a draft that was checked
+ * before.
+ *
+ * @returns Why the administrator roles were refused, `null` when everything was written. Nothing is written for a refusal.
  */
-export function applySetup(guildId: Snowflake, administratorId: Snowflake, draft: SetupDraft): Promise<void> {
-	return writeSettings(guildId, getSetupChanges(draft), administratorId);
+export async function applySetup(manager: ServerSettingsManager, draft: SetupDraft): Promise<SetupAccessProblem | null> {
+	let problem = null as SetupAccessProblem | null;
+	await writeSettings(
+		manager.guildId,
+		async (settings) => {
+			const changes = getSetupChanges(draft);
+			if (changes.rolesAdmin === undefined) return changes;
+
+			problem = await findAccessProblem(manager, settings, changes.rolesAdmin);
+			return problem === null ? changes : {};
+		},
+		manager.userId
+	);
+	return problem;
 }

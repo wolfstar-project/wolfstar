@@ -1,10 +1,4 @@
-import {
-	applySetup,
-	findSetupAccessProblem,
-	findSetupChannelProblem,
-	type SetupAccessProblem,
-	type SetupChannelProblem
-} from '#lib/guild-setup/apply';
+import { applySetup, findSetupChannelProblem, type SetupAccessProblem, type SetupChannelProblem } from '#lib/guild-setup/apply';
 import {
 	clampSetupStep,
 	deleteSetupDraft,
@@ -172,15 +166,15 @@ export class UserInteractionHandler extends InteractionHandler {
 				return { kind: 'problem', draft: back, notice: describeChannelProblem(t, problem) } as const;
 			}
 
-			// The administrator roles are the dashboard's to guard: who may change them, and that nobody locks themselves out:
-			const access = await findSetupAccessProblem(manager, draft);
+			// The administrator roles are the dashboard's to guard, checked in the write itself: who may change them, and that
+			// nobody locks themselves out:
+			const access = await applySetup(manager, draft);
 			if (access !== null) {
 				const back = { ...draft, step: SetupSteps.indexOf('roles') + 1 };
 				await saveSetupDraft(guildId, ownerId, back);
 				return { kind: 'problem', draft: back, notice: describeAccessProblem(t, access) } as const;
 			}
 
-			await applySetup(guildId, ownerId, draft);
 			await deleteSetupDraft(guildId, ownerId);
 			return { kind: 'done' } as const;
 		});
