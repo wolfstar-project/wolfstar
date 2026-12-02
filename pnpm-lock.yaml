@@ -299,8 +299,8 @@ importers:
         specifier: ^2.8.0
         version: 2.8.0
       '@sapphire/snowflake':
-        specifier: ^3.5.5
-        version: 3.5.5
+        specifier: ^4.0.0
+        version: 4.0.0
       '@sapphire/time-utilities':
         specifier: ^1.7.14
         version: 1.7.14
@@ -3169,6 +3169,10 @@ packages:
   '@sapphire/snowflake@3.5.5':
     resolution: {integrity: sha512-xzvBr1Q1c4lCe7i6sRnrofxeO1QTP/LKQ6A6qy0iB4x5yfiSfARMEQEghojzTNALDTcv8En04qYNIco9/K9eZQ==}
     engines: {node: '>=v14.0.0', npm: '>=7.0.0'}
+
+  '@sapphire/snowflake@4.0.0':
+    resolution: {integrity: sha512-R/oVZIaTYqv3a2Y2GTHOKDLXSZuWyLKSFUQ+WGGIpTNv4Yz45iPOz6fSUtgFMKwVC3uK3NRBtCS4K5cmyVTMnA==}
+    engines: {node: '>=v24.0.0', npm: '>=11.0.0'}
 
   '@sapphire/stopwatch@1.5.4':
     resolution: {integrity: sha512-IVI48D2yAz411bSttXyTkBH0p2vhrXoqWLn5loDDSAAEUGkM1r5KNCX2027ifQ8svdoMkUfIGjFueR+satLeWw==}
@@ -9013,6 +9017,8 @@ snapshots:
       lodash: 4.18.1
 
   '@sapphire/snowflake@3.5.5': {}
+
+  '@sapphire/snowflake@4.0.0': {}
 
   '@sapphire/stopwatch@1.5.4':
     dependencies:
