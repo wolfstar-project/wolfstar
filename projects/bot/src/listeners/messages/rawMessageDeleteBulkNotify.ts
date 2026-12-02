@@ -31,7 +31,8 @@ export class UserListener extends EventGatewayListener<'messageDeleteBulk'> {
 		// A bulk deletion of the bot is kept in Redis, so the process that made it need not be this one; any other is
 		// looked up in the context of this process, then in the audit log:
 		const own = await takeOwnBulkDelete(data.channel_id, data.ids);
-		const contextPromise = own === null ? logger.prune.wait(data.channel_id) : Promise.resolve(own);
+		// Two bulk deletions of the bot that could be this one name nobody:
+		const contextPromise = own === null ? logger.prune.wait(data.channel_id) : Promise.resolve(own === 'conflict' ? null : own);
 
 		const settings = await readSettings(guild);
 		await logger.send({

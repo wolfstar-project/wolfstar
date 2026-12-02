@@ -190,36 +190,55 @@ function getBulkKey(channelId: Snowflake, messageIds: readonly Snowflake[]) {
 }
 
 /**
+ * What a bulk deletion of two that start at the same message is marked with: its log cannot tell whose it is, and names
+ * nobody.
+ */
+const BulkConflict = 'conflict';
+
+/**
+ * How a bulk deletion was marked, see {@linkcode markOwnBulkDelete}.
+ */
+export type OwnBulkMark = { status: 'marked'; value: string } | { status: 'conflict' } | { status: 'unavailable' };
+
+/**
  * Remembers who asked for a bulk deletion the bot is about to make, so its log says so whichever process handles the
  * event (with the broker on, a worker).
  *
- * @returns Whether it was remembered: without a connection, or when Redis fails, it was not, and the context of the
- * process is the one left.
+ * @returns `marked` with the mark written, which is the only one the deletion may forget; `conflict` when another bulk
+ * deletion starting at the same message was marked first, both then being logged with nobody named; `unavailable`
+ * without a connection, or when Redis fails, when the context of the process is the one left.
  */
-export async function markOwnBulkDelete(channelId: Snowflake, messageIds: readonly Snowflake[], deleter: OwnBulkDeleter): Promise<boolean> {
+export async function markOwnBulkDelete(channelId: Snowflake, messageIds: readonly Snowflake[], deleter: OwnBulkDeleter): Promise<OwnBulkMark> {
 	const { redis } = container;
-	if (redis?.status !== 'ready' || messageIds.length === 0) return false;
+	if (redis?.status !== 'ready' || messageIds.length === 0) return { status: 'unavailable' };
 
+	const key = getBulkKey(channelId, messageIds);
 	try {
 		const value = `${deleter.userId}|${deleter.source ? encodeOwnDeleteSource(deleter.source) : ''}`;
-		await redis.set(getBulkKey(channelId, messageIds), value, 'EX', OwnDeleteSeconds);
-		return true;
+		if ((await redis.set(key, value, 'EX', OwnDeleteSeconds, 'NX')) !== null) return { status: 'marked', value };
+
+		await redis.set(key, BulkConflict, 'EX', OwnDeleteSeconds);
+		return { status: 'conflict' };
 	} catch (error) {
 		container.logger.error(`[Logs] Could not mark the bulk deletion in ${channelId}:`, error);
-		return false;
+		return { status: 'unavailable' };
 	}
 }
 
 /**
- * Who asked for a bulk deletion of the bot, see {@linkcode markOwnBulkDelete}. It answers once.
+ * Who asked for a bulk deletion of the bot, see {@linkcode markOwnBulkDelete}, `conflict` when two could be this one.
+ * It answers once.
  */
-export async function takeOwnBulkDelete(channelId: Snowflake, messageIds: readonly Snowflake[]): Promise<OwnBulkDeleter | null> {
+export async function takeOwnBulkDelete(
+	channelId: Snowflake,
+	messageIds: readonly Snowflake[]
+): Promise<OwnBulkDeleter | typeof BulkConflict | null> {
 	const { redis } = container;
 	if (redis?.status !== 'ready' || messageIds.length === 0) return null;
 
 	try {
 		const value = await redis.getdel(getBulkKey(channelId, messageIds));
-		if (value === null) return null;
+		if (value === null || value === BulkConflict) return value;
 
 		const [userId, source = ''] = value.split('|');
 		if (!userId) return null;
@@ -232,14 +251,15 @@ export async function takeOwnBulkDelete(channelId: Snowflake, messageIds: readon
 }
 
 /**
- * Forgets a bulk deletion the bot did not make after all, see {@linkcode markOwnBulkDelete}.
+ * Forgets a bulk deletion the bot did not make after all, see {@linkcode markOwnBulkDelete}: only the mark it wrote,
+ * `value`, so the mark of another bulk deletion stays.
  */
-export async function forgetOwnBulkDelete(channelId: Snowflake, messageIds: readonly Snowflake[]): Promise<void> {
+export async function forgetOwnBulkDelete(channelId: Snowflake, messageIds: readonly Snowflake[], value: string): Promise<void> {
 	const { redis } = container;
 	if (redis?.status !== 'ready' || messageIds.length === 0) return;
 
 	try {
-		await redis.del(getBulkKey(channelId, messageIds));
+		await redis.eval(ForgetScript, 1, getBulkKey(channelId, messageIds), value);
 	} catch (error) {
 		container.logger.error(`[Logs] Could not forget the mark of the bulk deletion in ${channelId}:`, error);
 	}

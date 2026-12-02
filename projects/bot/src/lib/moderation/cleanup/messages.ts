@@ -1,5 +1,5 @@
 import type { BooleanFn } from 'wolfstar-shared';
-import { deleteMarkedMessage, forgetOwnBulkDelete, markOwnBulkDelete, type OwnBulkDeleter } from '#lib/moderation/logs/ownDeletes';
+import { deleteMarkedMessage, forgetOwnBulkDelete, markOwnBulkDelete, type OwnBulkDeleter, type OwnBulkMark } from '#lib/moderation/logs/ownDeletes';
 import type { PruneLoggerTypeManager } from '#lib/moderation/managers/loggers/PruneLoggerTypeManager';
 import { getLogger } from '#utils/functions';
 import { DiscordAPIError } from '@discordjs/rest';
@@ -93,7 +93,7 @@ export async function bulkDeleteChannelMessages(
 
 	for (let i = 0; i < ids.length; i += 100) {
 		const batch = ids.slice(i, i + 100);
-		let marked = false;
+		let mark: OwnBulkMark = { status: 'unavailable' };
 		try {
 			if (batch.length === 1) {
 				await deleteMarkedMessage(channelId, batch[0], deleter.source ?? { kind: 'prune', moderatorId: deleter.userId });
@@ -103,8 +103,9 @@ export async function bulkDeleteChannelMessages(
 
 			// Who asked is kept in Redis for the log of this batch, whichever process handles its event; without Redis, the
 			// context of this process, which holds one per channel, is set once the log of the batch before took its own:
-			marked = await markOwnBulkDelete(channelId, batch, deleter);
-			if (!marked) {
+			mark = await markOwnBulkDelete(channelId, batch, deleter);
+			// Two bulk deletions starting at the same message are logged with nobody named, see `markOwnBulkDelete`:
+			if (mark.status === 'unavailable') {
 				if (i > 0) await waitForPruneContextTaken(logger.prune, channelId);
 				logger.prune.set(channelId, { ...deleter });
 			}
@@ -112,8 +113,8 @@ export async function bulkDeleteChannelMessages(
 			deleted += (await manager.bulkDelete(channelId, batch, true)).size;
 		} catch (error) {
 			if (batch.length > 1) {
-				if (marked) await forgetOwnBulkDelete(channelId, batch);
-				else logger.prune.unset(channelId);
+				if (mark.status === 'marked') await forgetOwnBulkDelete(channelId, batch, mark.value);
+				else if (mark.status === 'unavailable') logger.prune.unset(channelId);
 			}
 
 			if (!(error instanceof DiscordAPIError) || error.code !== RESTJSONErrorCodes.UnknownMessage) throw error;

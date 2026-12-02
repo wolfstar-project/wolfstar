@@ -3,7 +3,10 @@ import {
 	deleteMarkedMessage,
 	encodeOwnDeleteSource,
 	getOwnDeleteLine,
+	forgetOwnBulkDelete,
+	markOwnBulkDelete,
 	markOwnMessageDelete,
+	takeOwnBulkDelete,
 	takeOwnMessageDelete,
 	type OwnDeleteSource
 } from '#lib/moderation/logs/ownDeletes';
@@ -123,6 +126,24 @@ describe('own message deletions', () => {
 		await markOwnMessageDelete(channelId, messageId, { kind: 'automod', ruleId: 'first' });
 		await expect(markOwnMessageDelete(channelId, messageId, { kind: 'honeypot' })).resolves.toBeNull();
 		expect(stored.get(key)?.value).toBe('automod:first');
+	});
+
+	test('GIVEN a bulk deletion THEN who asked is kept under its lowest message and read back once', async () => {
+		await expect(markOwnBulkDelete(channelId, ['9', '3', '5'], { userId: '5' })).resolves.toEqual({ status: 'marked', value: '5|' });
+		await expect(takeOwnBulkDelete(channelId, ['5', '3', '9'])).resolves.toEqual({ userId: '5' });
+		await expect(takeOwnBulkDelete(channelId, ['5', '3', '9'])).resolves.toBeNull();
+	});
+
+	test('GIVEN two bulk deletions whose batches start at the same message THEN neither is named', async () => {
+		await markOwnBulkDelete(channelId, ['3', '4'], { userId: '5' });
+		await expect(markOwnBulkDelete(channelId, ['3', '6'], { userId: '6' })).resolves.toEqual({ status: 'conflict' });
+		await expect(takeOwnBulkDelete(channelId, ['3', '4'])).resolves.toBe('conflict');
+	});
+
+	test('GIVEN a failed bulk deletion THEN only the mark it wrote is forgotten', async () => {
+		await markOwnBulkDelete(channelId, ['3', '4'], { userId: '5' });
+		await forgetOwnBulkDelete(channelId, ['3', '4'], '6|');
+		await expect(takeOwnBulkDelete(channelId, ['3', '4'])).resolves.toEqual({ userId: '5' });
 	});
 
 	test('GIVEN a report source THEN the line names the moderator', () => {

@@ -59,6 +59,14 @@ describe('the log of a bulk deletion', () => {
 		(container as any).redis = undefined;
 	});
 
+	test('GIVEN two bulk deletions of the bot that could be this one THEN nobody is named', async () => {
+		(container as any).redis = { status: 'ready', getdel: async () => 'conflict' };
+		const text = await description();
+		expect(text).toContain('events/messages:messageDeleteBulkUnknown');
+		expect(prune.wait).not.toHaveBeenCalled();
+		(container as any).redis = undefined;
+	});
+
 	test('GIVEN a deletion of a feature of the bot THEN the log says which', async () => {
 		prune.wait.mockResolvedValue({ userId: '7', source: { kind: 'autopurge' } });
 		const text = await description();
