@@ -2,6 +2,8 @@ import type { Translator } from '#lib/structures/commands/utils';
 import { userMention } from '@discordjs/formatters';
 import { container } from '@wolfstar/http-framework';
 import type { Snowflake } from 'discord-api-types/v10';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { seconds } from 'wolfstar-shared';
 
 /**
  * How long a deletion the bot is about to make is remembered, which is how long Discord may take to tell it.
@@ -32,6 +34,11 @@ const DeleteSourceKeys = {
  * Deletes a mark only when it is still the one given, in one step: the mark of another deletion stays.
  */
 const ForgetScript = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end`;
+
+/**
+ * What a mark starts with while its deletion is pending, see {@linkcode confirmOwnMessageDelete}.
+ */
+const PendingPrefix = 'pending:';
 
 function getKey(channelId: Snowflake, messageId: Snowflake) {
 	return `wolfstar:logs:own-delete:${channelId}:${messageId}`;
@@ -88,7 +95,8 @@ export async function markOwnMessageDelete(channelId: Snowflake, messageId: Snow
 	const { redis } = container;
 	if (redis?.status !== 'ready') return null;
 
-	const value = encodeOwnDeleteSource(source);
+	// Pending until Discord deleted it, see `confirmOwnMessageDelete`:
+	const value = `${PendingPrefix}${encodeOwnDeleteSource(source)}`;
 	try {
 		return (await redis.set(getKey(channelId, messageId), value, 'EX', OwnDeleteSeconds, 'NX')) === null ? null : value;
 	} catch (error) {
@@ -98,15 +106,59 @@ export async function markOwnMessageDelete(channelId: Snowflake, messageId: Snow
 }
 
 /**
- * Why the bot deleted a message, see {@linkcode markOwnMessageDelete}. It answers once: the mark is taken.
+ * Confirms a mark once Discord deleted the message, see {@linkcode markOwnMessageDelete}: until then the deletion may
+ * still fail (the author deleted the message first), and the log of the deleted message does not name the bot for it.
+ *
+ * @param pending - The mark `markOwnMessageDelete` wrote.
  */
-export async function takeOwnMessageDelete(channelId: Snowflake, messageId: Snowflake): Promise<OwnDeleteSource | null> {
+export async function confirmOwnMessageDelete(channelId: Snowflake, messageId: Snowflake, pending: string): Promise<void> {
+	const { redis } = container;
+	if (redis?.status !== 'ready' || !pending.startsWith(PendingPrefix)) return;
+
+	try {
+		// The mark is there only while it is this deletion's, since none is written over another:
+		await redis.set(getKey(channelId, messageId), pending.slice(PendingPrefix.length), 'EX', OwnDeleteSeconds, 'XX');
+	} catch (error) {
+		container.logger.error(`[Logs] Could not confirm the deletion of ${messageId} in ${channelId}:`, error);
+	}
+}
+
+export interface TakeOwnMessageDeleteOptions {
+	/** How long a pending deletion is waited for, 3 seconds by default. */
+	timeout?: number;
+	/** How often its mark is read meanwhile, every 250 milliseconds by default. */
+	interval?: number;
+}
+
+/**
+ * Why the bot deleted a message, see {@linkcode markOwnMessageDelete}. A deletion still pending is waited for: it is
+ * named once Discord confirmed it, and not when it failed (the mark goes) or is still pending at the end. It answers
+ * once: the mark is taken.
+ */
+export async function takeOwnMessageDelete(
+	channelId: Snowflake,
+	messageId: Snowflake,
+	options: TakeOwnMessageDeleteOptions = {}
+): Promise<OwnDeleteSource | null> {
 	const { redis } = container;
 	if (redis?.status !== 'ready') return null;
 
+	const { timeout = seconds(3), interval = 250 } = options;
+	const key = getKey(channelId, messageId);
+	const deadline = Date.now() + timeout;
 	try {
-		const value = await redis.getdel(getKey(channelId, messageId));
-		return value === null ? null : decodeOwnDeleteSource(value);
+		while (true) {
+			const value = await redis.get(key);
+			if (value === null) return null;
+			if (!value.startsWith(PendingPrefix)) {
+				const taken = await redis.getdel(key);
+				return taken === null || taken.startsWith(PendingPrefix) ? null : decodeOwnDeleteSource(taken);
+			}
+
+			const left = deadline - Date.now();
+			if (left <= 0) return null;
+			await sleep(Math.min(interval, left));
+		}
 	} catch (error) {
 		container.logger.error(`[Logs] Could not read the mark of the deletion of ${messageId} in ${channelId}:`, error);
 		return null;
@@ -142,11 +194,13 @@ export async function deleteMarkedMessage(channelId: Snowflake, messageId: Snowf
 	const mark = await markOwnMessageDelete(channelId, messageId, source);
 	try {
 		await container.gatewayClient.messages.delete(channelId, messageId, reason);
-		return true;
 	} catch (error) {
 		if (mark !== null) await forgetOwnMessageDelete(channelId, messageId, mark);
 		throw error;
 	}
+
+	if (mark !== null) await confirmOwnMessageDelete(channelId, messageId, mark);
+	return true;
 }
 
 /**

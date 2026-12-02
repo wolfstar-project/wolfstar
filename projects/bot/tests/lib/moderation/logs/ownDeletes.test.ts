@@ -5,6 +5,8 @@ import {
 	getOwnDeleteLine,
 	forgetOwnBulkDelete,
 	markOwnBulkDelete,
+	confirmOwnMessageDelete,
+	forgetOwnMessageDelete,
 	markOwnMessageDelete,
 	takeOwnBulkDelete,
 	takeOwnMessageDelete,
@@ -24,12 +26,14 @@ describe('own message deletions', () => {
 		status: 'ready',
 		set: vi.fn(async (name: string, value: string, _mode: string, seconds: number, condition?: string) => {
 			if (condition === 'NX' && stored.has(name)) return null;
+			if (condition === 'XX' && !stored.has(name)) return null;
 			stored.set(name, { value, seconds });
 			return 'OK';
 		}),
 		eval: vi.fn(async (_script: string, _keys: number, name: string, expected: string) =>
 			stored.get(name)?.value === expected ? Number(stored.delete(name)) : 0
 		),
+		get: vi.fn(async (name: string) => stored.get(name)?.value ?? null),
 		getdel: vi.fn(async (name: string) => {
 			const entry = stored.get(name);
 			stored.delete(name);
@@ -79,9 +83,11 @@ describe('own message deletions', () => {
 		expect(decodeOwnDeleteSource('report:')).toBeNull();
 	});
 
-	test('GIVEN a mark THEN it is kept 30 seconds and taken once', async () => {
-		await markOwnMessageDelete(channelId, messageId, { kind: 'honeypot' });
-		expect(stored.get(key)).toEqual({ value: 'honeypot', seconds: 30 });
+	test('GIVEN a mark THEN it is pending for 30 seconds, confirmed once the deletion is made, and taken once', async () => {
+		const mark = await markOwnMessageDelete(channelId, messageId, { kind: 'honeypot' });
+		expect(stored.get(key)).toEqual({ value: 'pending:honeypot', seconds: 30 });
+		await confirmOwnMessageDelete(channelId, messageId, mark!);
+		expect(stored.get(key)?.value).toBe('honeypot');
 		await expect(takeOwnMessageDelete(channelId, messageId)).resolves.toEqual({ kind: 'honeypot' });
 		await expect(takeOwnMessageDelete(channelId, messageId)).resolves.toBeNull();
 	});
@@ -96,11 +102,12 @@ describe('own message deletions', () => {
 
 	test('GIVEN a deletion THEN the message is marked before it is deleted', async () => {
 		remove.mockImplementation(async () => {
-			expect(stored.get(key)?.value).toBe('autodelete');
+			expect(stored.get(key)?.value).toBe('pending:autodelete');
 		});
 		await expect(deleteMarkedMessage(channelId, messageId, { kind: 'autodelete' }, 'Auto delete')).resolves.toBe(true);
 		expect(remove).toHaveBeenCalledWith(channelId, messageId, 'Auto delete');
-		expect(stored.has(key)).toBe(true);
+		// Discord deleted it: the mark is confirmed for the log.
+		expect(stored.get(key)?.value).toBe('autodelete');
 	});
 
 	test('GIVEN a deletion Discord refuses THEN the mark is forgotten and the error thrown', async () => {
@@ -113,7 +120,7 @@ describe('own message deletions', () => {
 		await markOwnMessageDelete(channelId, messageId, { kind: 'automod', ruleId: 'first' });
 		remove.mockRejectedValue(apiError(RESTJSONErrorCodes.UnknownMessage));
 		await expect(deleteMarkedMessage(channelId, messageId, { kind: 'autodelete' })).rejects.toBeInstanceOf(DiscordAPIError);
-		expect(stored.get(key)?.value).toBe('automod:first');
+		expect(stored.get(key)?.value).toBe('pending:automod:first');
 	});
 
 	test('GIVEN a message its author deleted just before THEN the mark this deletion wrote is forgotten', async () => {
@@ -125,7 +132,27 @@ describe('own message deletions', () => {
 	test('GIVEN a mark already there THEN another is not written over it', async () => {
 		await markOwnMessageDelete(channelId, messageId, { kind: 'automod', ruleId: 'first' });
 		await expect(markOwnMessageDelete(channelId, messageId, { kind: 'honeypot' })).resolves.toBeNull();
-		expect(stored.get(key)?.value).toBe('automod:first');
+		expect(stored.get(key)?.value).toBe('pending:automod:first');
+	});
+
+	test('GIVEN a deletion still pending when its event comes THEN the log waits for it to be confirmed', async () => {
+		const mark = await markOwnMessageDelete(channelId, messageId, { kind: 'report', moderatorId: '5' });
+		setTimeout(() => void confirmOwnMessageDelete(channelId, messageId, mark!), 30);
+		await expect(takeOwnMessageDelete(channelId, messageId, { timeout: 1000, interval: 10 })).resolves.toEqual({
+			kind: 'report',
+			moderatorId: '5'
+		});
+	});
+
+	test('GIVEN a deletion that fails while its event is handled, the author having deleted the message THEN nobody is named', async () => {
+		const mark = await markOwnMessageDelete(channelId, messageId, { kind: 'report', moderatorId: '5' });
+		setTimeout(() => void forgetOwnMessageDelete(channelId, messageId, mark!), 30);
+		await expect(takeOwnMessageDelete(channelId, messageId, { timeout: 1000, interval: 10 })).resolves.toBeNull();
+	});
+
+	test('GIVEN a deletion still pending when the log gives up THEN nobody is named', async () => {
+		await markOwnMessageDelete(channelId, messageId, { kind: 'honeypot' });
+		await expect(takeOwnMessageDelete(channelId, messageId, { timeout: 50, interval: 10 })).resolves.toBeNull();
 	});
 
 	test('GIVEN a bulk deletion THEN who asked is kept under its lowest message and read back once', async () => {
@@ -176,7 +203,7 @@ describe('own message deletions when Redis fails', () => {
 	beforeEach(() => {
 		previousRedis = (container as any).redis;
 		previousGateway = container.gatewayClient;
-		(container as any).redis = { status: 'ready', set: vi.fn(failure), getdel: vi.fn(failure), del: vi.fn(failure) };
+		(container as any).redis = { status: 'ready', set: vi.fn(failure), get: vi.fn(failure), getdel: vi.fn(failure), del: vi.fn(failure) };
 		container.gatewayClient = { messages: { delete: remove } } as never;
 		remove.mockClear();
 	});

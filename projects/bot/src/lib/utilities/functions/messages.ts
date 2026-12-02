@@ -1,5 +1,5 @@
 import { floatPromise } from '#common';
-import { detachOwnDeleteMark, forgetOwnMessageDelete } from '#lib/moderation/logs/ownDeletes';
+import { confirmOwnMessageDelete, detachOwnDeleteMark, forgetOwnMessageDelete } from '#lib/moderation/logs/ownDeletes';
 import { DiscordAPIError } from '@discordjs/rest';
 import { minutes } from 'wolfstar-shared';
 import type { MessageResponseOptions, PartialMessage } from '@wolfstar/http-framework';
@@ -68,6 +68,8 @@ async function deleteMessageImmediately<T extends Message | PartialMessage>(mess
 		throw error;
 	}
 
+	// Discord deleted it: the log of the deleted message may say the auto-moderation did.
+	if (mark !== null) await confirmOwnMessageDelete(message.channelId, message.id, mark);
 	return message;
 }
 

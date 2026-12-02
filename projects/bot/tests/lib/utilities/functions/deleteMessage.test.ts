@@ -26,6 +26,7 @@ describe('deleteMessage and the marks of the deletions of the bot', () => {
 			status: 'ready',
 			set: async (name: string, value: string, ...options: unknown[]) => {
 				if (options.includes('NX') && stored.has(name)) return null;
+				if (options.includes('XX') && !stored.has(name)) return null;
 				stored.set(name, value);
 				return 'OK';
 			},
