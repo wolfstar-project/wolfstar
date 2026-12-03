@@ -150,6 +150,10 @@ export async function loadAll() {
 	logger.debug('[Startup] The application emojis were read');
 	await container.redis.connect();
 	logger.debug('[Startup] Redis connected');
+	// Every process reads the snapshot: the gateway and the workers both send the logs. It never throws, and without
+	// it no experiment is on:
+	await container.experiments?.start();
+	logger.debug(`[Startup] The experiments of Ring were read: ${container.experiments?.loaded ?? 'no Ring'}`);
 	await ensureBrokerGroup();
 	// With the broker on, what a process changes reaches the workers too, which are no shards:
 	await startWorkerMessageRelay();
