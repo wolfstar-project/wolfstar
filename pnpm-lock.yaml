@@ -3822,8 +3822,8 @@ packages:
     resolution: {integrity: sha512-BMlIGYnaORMgp7lD03XIsqJRtlp4kfjRMmQN8q+iniMoYgf+jrx6TOxzQpKDqjgXuWRYG1BkrvtglaNB5UV9kA==}
     engines: {node: '>=20'}
 
-  '@wolfstar/vite-server@0.5.2':
-    resolution: {integrity: sha512-2pzut70xnnrem79xC5/T7/Ccc7Napqn+NYvEnjvLRgw5+XpSDcmBrosJ8qsJQyFzPQ6qIvFz/2UZEl1KIFXl9g==}
+  '@wolfstar/vite-server@0.5.3':
+    resolution: {integrity: sha512-QqO2MWzwlCpTwVENsU1vxYoTNs/T5NaudlQK4jG834rfQX9Na6COETmocA/k0lOboKv6yArfmMzq7zF3It5g7g==}
     engines: {node: '>=22'}
     peerDependencies:
       vite: ^8.4.0
@@ -9371,7 +9371,7 @@ snapshots:
       '@wolfstar/kit': 0.3.1(magicast@0.5.5)
       '@wolfstar/nitro-server': 0.2.14(magicast@0.5.5)(vite@8.4.0)
       '@wolfstar/schema': 0.12.0(magicast@0.5.5)
-      '@wolfstar/vite-server': 0.5.2(magicast@0.5.5)(vite@8.4.0)
+      '@wolfstar/vite-server': 0.5.3(magicast@0.5.5)(vite@8.4.0)
       chokidar: 6.0.0
       citty: 0.2.2
       colorette: 2.0.20
@@ -9488,7 +9488,7 @@ snapshots:
   '@wolfstar/nitro-server@0.2.14(magicast@0.5.5)(vite@8.4.0)':
     dependencies:
       '@wolfstar/schema': 0.12.0(magicast@0.5.5)
-      '@wolfstar/vite-server': 0.5.2(magicast@0.5.5)(vite@8.4.0)
+      '@wolfstar/vite-server': 0.5.3(magicast@0.5.5)(vite@8.4.0)
       chokidar: 6.0.0
       picomatch: 4.0.7
     optionalDependencies:
@@ -9702,7 +9702,7 @@ snapshots:
 
   '@wolfstar/start-banner@2.1.3': {}
 
-  '@wolfstar/vite-server@0.5.2(magicast@0.5.5)(vite@8.4.0)':
+  '@wolfstar/vite-server@0.5.3(magicast@0.5.5)(vite@8.4.0)':
     dependencies:
       '@wolfstar/schema': 0.12.0(magicast@0.5.5)
       srvx: 1.0.8
