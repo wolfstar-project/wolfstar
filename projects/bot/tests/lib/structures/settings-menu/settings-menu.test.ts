@@ -11,6 +11,7 @@ import {
 	SettingsMenuLifetime,
 	getLanguageFlag,
 	getSettingKind,
+	getSettingTitle,
 	getVisibleGroups,
 	getVisibleKeys,
 	getResetKeys,
@@ -348,6 +349,12 @@ describe('settings menu', () => {
 				await expect(claimSettingsExpiredNotice('1', '3')).resolves.toBe(true);
 				await expect(claimSettingsExpiredNotice('4', '2')).resolves.toBe(true);
 			});
+		});
+
+		test('GIVEN the module of the logs of the events THEN it is called Events, the other modules by their path', () => {
+			expect(getSettingTitle(resolveSettingGroup('logs')!)).toBe('Events');
+			expect(getSettingTitle(resolveSettingGroup('join-guard')!)).toBe('Join Guard');
+			expect(getSettingTitle(resolveSettingGroup('logs.ignore')!)).toBe('Ignore');
 		});
 
 		test('GIVEN a group with more keys than a page THEN it is paginated', () => {

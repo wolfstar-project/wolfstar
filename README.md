@@ -169,6 +169,8 @@ Thank you to all the people who already contributed to WolfStar Project!
 AI-assisted contributions are welcome. Read the [AI policy](AI_POLICY.md) before
 you open a pull request.
 
+For Discord messages and controls, follow the [design contract](DESIGN.md).
+
 <a href="https://github.com/wolfstar-project/wolfstar/graphs/contributors">
     <img src="https://contrib.rocks/image?repo=wolfstar-project/wolfstar" />
 </a>
