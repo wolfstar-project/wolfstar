@@ -7,12 +7,13 @@ import { DiscordAPIError } from '@discordjs/rest';
 import { AuditLogEvent, ChannelType, RESTJSONErrorCodes } from 'discord-api-types/v10';
 
 vi.mock('#lib/database', () => ({ hasGuildSettings: vi.fn(async () => false) }));
-vi.mock('#lib/guild-setup/command', () => ({ addSetupCommand: vi.fn(async () => true) }));
+vi.mock('#lib/guild-setup/command', () => ({ addSetupCommand: vi.fn(async () => '268792781713965061') }));
 vi.mock('@wolfstar/plugin-i18next', async (importOriginal) => ({
 	...(await importOriginal<typeof import('@wolfstar/plugin-i18next')>()),
-	fetchT: vi.fn(async () => (key: string) => key)
+	fetchT: vi.fn(async () => (key: string, options?: Record<string, unknown>) => (options ? `${key} ${JSON.stringify(options)}` : key))
 }));
 
+const SetupCommandId = '268792781713965061';
 const GuildId = '268792781713965056';
 const OwnerId = '268792781713965057';
 const SystemChannel = '268792781713965058';
@@ -121,7 +122,10 @@ describe('offering the setup to a server the bot joined', () => {
 		expect(await offerGuildSetup(guild())).toBe(true);
 		expect(getAuditLogs).toHaveBeenCalledWith(GuildId, { action_type: AuditLogEvent.BotAdd, limit: 10 });
 		expect(createDM).toHaveBeenCalledWith(InviterId);
-		expect(createMessage.mock.calls.at(-1)).toEqual(['dm', expect.objectContaining({ content: 'commands/setup:welcome' })]);
+		const [channel, body] = createMessage.mock.calls.at(-1)!;
+		expect(channel).toBe('dm');
+		expect(JSON.stringify(body)).toContain(`</setup:${SetupCommandId}>`);
+		expect(JSON.stringify(body)).toContain(`/guilds/${GuildId}/manage`);
 	});
 
 	test('GIVEN an audit log the bot cannot read THEN the owner is thanked', async () => {

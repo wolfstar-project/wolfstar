@@ -71,11 +71,11 @@ describe('the setup command of a server', () => {
 		expect(entries.has(command)).toBe(false);
 	});
 
-	test('GIVEN a withdrawn command WHEN a server gets it THEN it is created there without the fields Discord refuses on a server', async () => {
+	test('GIVEN a withdrawn command WHEN a server gets it THEN it is created there without the fields Discord refuses on a server, and its ID is returned', async () => {
 		const command = {} as unknown as typeof Command;
 		withdrawSetupCommand(registryWith(command).registry, command);
 
-		expect(await addSetupCommand(GuildId, ApplicationId)).toBe(true);
+		expect(await addSetupCommand(GuildId, ApplicationId)).toBe('1');
 
 		expect(createGuildCommand).toHaveBeenCalledWith(ApplicationId, GuildId, {
 			type: 1,
@@ -88,7 +88,7 @@ describe('the setup command of a server', () => {
 	test('GIVEN a server the bot left WHEN it gets the command THEN nothing is thrown and it is not added', async () => {
 		createGuildCommand.mockRejectedValue(missingAccess());
 
-		expect(await addSetupCommand(GuildId, ApplicationId)).toBe(false);
+		expect(await addSetupCommand(GuildId, ApplicationId)).toBeNull();
 	});
 
 	test('GIVEN a server with the command WHEN it is set up THEN only /setup is removed', async () => {

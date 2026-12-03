@@ -2,6 +2,7 @@ import { resolveOnErrorCodes } from '#common';
 import { hasGuildSettings } from '#lib/database';
 import { addSetupCommand } from '#lib/guild-setup/command';
 import { renderSetupAnnouncement } from '#lib/guild-setup/render';
+import { renderSetupWelcome } from '#lib/guild-setup/welcome';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { container } from '@wolfstar/http-framework';
 import { fetchT } from '@wolfstar/plugin-i18next';
@@ -65,16 +66,13 @@ async function findInviter(guild: Guild): Promise<Snowflake | null> {
 /**
  * Thanks who added the bot, or the owner when the audit log does not say, in a direct message that points to `/setup`.
  */
-async function thankInviter(guild: Guild, t: Translator): Promise<boolean> {
+async function thankInviter(guild: Guild, t: Translator, setupCommandId: Snowflake | null): Promise<boolean> {
 	const { api } = container.gatewayClient;
 	const userId = (await findInviter(guild)) ?? guild.ownerId;
 	const channel = await resolveOnErrorCodes(api.users.createDM(userId), RESTJSONErrorCodes.CannotSendMessagesToThisUser);
 	if (channel === null) return false;
 	const sent = await resolveOnErrorCodes(
-		api.channels.createMessage(channel.id, {
-			content: t('commands/setup:welcome', { name: guild.name }),
-			allowed_mentions: { parse: [] }
-		}),
+		api.channels.createMessage(channel.id, renderSetupWelcome(t, { userId, guildId: guild.id, guildName: guild.name, setupCommandId })),
 		RESTJSONErrorCodes.CannotSendMessagesToThisUser
 	);
 	return sent !== null;
@@ -105,13 +103,16 @@ export async function offerGuildSetup(guild: Guild): Promise<boolean> {
 	if (first === null) return skip('it was offered the setup within the last week');
 
 	// The direct message points to the command, so the server has it before anything is sent:
-	await addSetupCommand(guild.id).catch((error) => container.logger.warn(`[Setup] Could not add /setup to ${guild.id}:`, error));
+	const setupCommandId = await addSetupCommand(guild.id).catch((error) => {
+		container.logger.warn(`[Setup] Could not add /setup to ${guild.id}:`, error);
+		return null;
+	});
 
 	const t = createTranslator(await fetchT(guild));
 	const posted = await postAnnouncement(guild, t);
 	if (!posted) container.logger.debug(`[Setup] Could not post the setup in any channel of ${guild.id}`);
 
-	const thanked = await thankInviter(guild, t);
+	const thanked = await thankInviter(guild, t, setupCommandId);
 	if (!thanked) container.logger.debug(`[Setup] Could not thank who added the bot to ${guild.id} in a direct message`);
 	if (!posted && !thanked) container.logger.warn(`[Setup] Could not tell ${guild.id} about the setup in a channel nor in private`);
 	return posted || thanked;
