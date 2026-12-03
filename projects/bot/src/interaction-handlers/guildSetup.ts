@@ -82,18 +82,15 @@ export class UserInteractionHandler extends InteractionHandler {
 		// A click can wait for the lock behind a Finish, longer than the three seconds Discord gives to answer:
 		const deferred = await interaction.deferUpdate();
 
-		// Two clicks in a row each read the draft and write it back, so they take turns:
-		const result = await withSharedLock(getSetupLockKey(guildId, ownerId), async () => {
+		// Two clicks in a row each read the draft and write it back, so they take turns. The panel is shown inside that turn: a
+		// reply sent after it could pass the one of a later click and put an older panel over the newer draft:
+		return withSharedLock(getSetupLockKey(guildId, ownerId), async () => {
 			const draft = await loadSetupDraft(guildId, ownerId);
-			if (draft === null) return null;
-			const changed = this.change(draft, action, values, guildId, data, t);
-			if (changed === null) return null;
+			const changed = draft === null ? null : this.change(draft, action, values, guildId, data, t);
+			if (changed === null) return deferred.update(renderStatusUpdate('error', t(`${Root}:expired`)));
 			await saveSetupDraft(guildId, ownerId, changed.draft);
-			return changed;
+			return deferred.update(await renderSetup(t, guildId, ownerId, changed.draft, changed.notice));
 		});
-
-		if (result === null) return deferred.update(renderStatusUpdate('error', t(`${Root}:expired`)));
-		return deferred.update(await renderSetup(t, guildId, ownerId, result.draft, result.notice));
 	}
 
 	/**
