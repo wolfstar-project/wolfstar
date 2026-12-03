@@ -123,11 +123,11 @@ environment.
 
 <div id="-translating-wolfstar">
 
-## 🉑 Translating WolfStar <a href="https://translation.wolfstar.rocks" target="_blank"><img src="https://img.shields.io/badge/Localization-Tolgee-1D2A3A?logo=tolgee&logoColor=white" align="right" width="30%"></a>
+## 🉑 Translating WolfStar <a href="https://app.tolgee.io/projects/33602/community" target="_blank"><img src="https://docs.tolgee.io/img/badges/translate-with-tolgee.svg" alt="Translate with Tolgee" align="right"></a>
 
 We use **Tolgee** to translate WolfStar's messages into different languages. If
 you'd like to help by contributing new translations or improving existing ones,
-[**click here**](https://translation.wolfstar.rocks). Thanks for any
+[**click here**](https://app.tolgee.io/projects/33602/community). Thanks for any
 contributions!
 
 </div>
