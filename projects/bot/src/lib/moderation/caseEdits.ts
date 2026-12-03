@@ -1,6 +1,7 @@
 import { fetchUserReportEnabled, readSettings } from '#lib/database';
 import { withSharedLock } from '#utils/locks';
 import { getAction } from '#lib/moderation/actions';
+import { downloadCaseProof, getCaseProofProblem, type ProofFailureKey } from '#lib/moderation/caseProof';
 import { fetchGuildT, getTitle, getTranslationKey } from '#lib/moderation/common/util';
 import type { ModerationManager } from '#lib/moderation/managers/ModerationManager';
 import { formatGuildTimestamp, getModeration } from '#utils/functions';
@@ -36,16 +37,6 @@ export const MaximumCaseReasonLength = 500;
  * The most characters the note of the moderators on a case holds.
  */
 export const MaximumCaseStaffNoteLength = 1000;
-
-/**
- * The largest proof a moderator gives, 10 MB: what a bot uploads to a guild with no boost.
- */
-export const MaximumCaseProofSize = 10 * 1024 * 1024;
-
-/**
- * The hosts Discord serves the attachments of an interaction from.
- */
-const AttachmentHosts = new Set(['cdn.discordapp.com', 'media.discordapp.net']);
 
 /**
  * What an edit can change of a case, as it is before or after the edit.
@@ -286,23 +277,7 @@ async function notifyCaseUserWithWarning(
 	else if (result === 'failed') outcome.warnings.push(t('commands/case:notifyUndelivered'));
 }
 
-type ProofFailureKey =
-	| 'commands/case:proofNoChannel'
-	| 'commands/case:proofTooLarge'
-	| 'commands/case:proofInvalidType'
-	| 'commands/case:proofFailed';
 type ProofResult = { ok: true; value: NonNullable<CaseEditValues['proof']> } | { ok: false; key: ProofFailureKey };
-
-/**
- * Whether a file can be the proof of a case: an image or a video the bot can upload again.
- *
- * @returns Why it cannot be, or `null` when it can.
- */
-export function getCaseProofProblem(attachment: Pick<APIAttachment, 'size' | 'content_type'>): ProofFailureKey | null {
-	if (attachment.size > MaximumCaseProofSize) return 'commands/case:proofTooLarge';
-	if (!/^(?:image|video)\//.test(attachment.content_type ?? '')) return 'commands/case:proofInvalidType';
-	return null;
-}
 
 /**
  * Keeps the proof of a case. The link of a file given in a modal stops working after a while, so the bot sends the file
@@ -315,16 +290,10 @@ async function storeCaseProof(entry: ModerationManager.Entry, attachment: APIAtt
 	const { moderationChannel } = await readSettings(entry.guild.id);
 	if (isNullish(moderationChannel)) return { ok: false, key: 'commands/case:proofNoChannel' };
 
+	const download = await downloadCaseProof(attachment);
+	if (!download.ok) return download;
+
 	try {
-		const url = new URL(attachment.url);
-		if (url.protocol !== 'https:' || !AttachmentHosts.has(url.hostname)) return { ok: false, key: 'commands/case:proofFailed' };
-
-		const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
-		if (!response.ok) return { ok: false, key: 'commands/case:proofFailed' };
-
-		const data = Buffer.from(await response.arrayBuffer());
-		if (data.byteLength > MaximumCaseProofSize) return { ok: false, key: 'commands/case:proofTooLarge' };
-
 		const t = await fetchGuildT(entry.guild);
 		const body: RESTPostAPIChannelMessageJSONBody = {
 			content: t('commands/case:proofMessage', { caseId: entry.id }),
@@ -332,7 +301,7 @@ async function storeCaseProof(entry: ModerationManager.Entry, attachment: APIAtt
 		};
 		const message = (await container.rest.post(Routes.channelMessages(moderationChannel), {
 			body,
-			files: [{ name: attachment.filename, data, contentType: attachment.content_type }]
+			files: [{ name: attachment.filename, data: download.data, contentType: attachment.content_type }]
 		})) as RESTPostAPIChannelMessageResult;
 		return { ok: true, value: { channelId: moderationChannel, messageId: message.id } };
 	} catch (error) {

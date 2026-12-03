@@ -1,4 +1,5 @@
-import { canEditCaseDuration, getCaseChanges, getCaseProofProblem, MaximumCaseProofSize, resolveCaseDuration } from '#lib/moderation/caseEdits';
+import { canEditCaseDuration, getCaseChanges, resolveCaseDuration } from '#lib/moderation/caseEdits';
+import { getCaseProofProblem, MaximumCaseProofSize } from '#lib/moderation/caseProof';
 import { ModerationManagerEntry } from '#lib/moderation/managers/ModerationManagerEntry';
 import type { ModerationRecord } from '#lib/moderation/managers/ModerationRecord';
 import { TypeMetadata, TypeVariation } from '#utils/moderationConstants';
