@@ -1,4 +1,5 @@
 import { hasGuildSettings } from '#lib/database';
+import { addSetupCommand } from '#lib/guild-setup/command';
 import { offerGuildSetup } from '#lib/guild-setup/offer';
 import { container } from '@wolfstar/http-framework';
 import type { Guild } from '@wolfstar/plugin-gateway';
@@ -6,6 +7,7 @@ import { DiscordAPIError } from '@discordjs/rest';
 import { ChannelType, RESTJSONErrorCodes } from 'discord-api-types/v10';
 
 vi.mock('#lib/database', () => ({ hasGuildSettings: vi.fn(async () => false) }));
+vi.mock('#lib/guild-setup/command', () => ({ addSetupCommand: vi.fn(async () => true) }));
 vi.mock('@wolfstar/plugin-i18next', async (importOriginal) => ({
 	...(await importOriginal<typeof import('@wolfstar/plugin-i18next')>()),
 	fetchT: vi.fn(async () => (key: string) => key)
@@ -54,6 +56,7 @@ describe('offering the setup to a server the bot joined', () => {
 		createMessage.mockReset().mockResolvedValue({ id: '1' });
 		createDM.mockReset().mockResolvedValue({ id: 'dm' });
 		vi.mocked(hasGuildSettings).mockResolvedValue(false);
+		vi.mocked(addSetupCommand).mockClear();
 		Object.assign(container, {
 			redis: { set: async (key: string) => (offered.has(key) ? null : (offered.add(key), 'OK')) },
 			gatewayClient: {
@@ -75,12 +78,14 @@ describe('offering the setup to a server the bot joined', () => {
 		expect(createMessage).toHaveBeenCalledTimes(1);
 		expect(createMessage.mock.calls[0]![0]).toBe(SystemChannel);
 		expect(JSON.stringify(createMessage.mock.calls[0]![1])).toContain('guildSetup');
+		expect(addSetupCommand).toHaveBeenCalledWith(GuildId);
 	});
 
 	test('GIVEN a server that has settings THEN nothing is posted', async () => {
 		vi.mocked(hasGuildSettings).mockResolvedValue(true);
 		expect(await offerGuildSetup(guild())).toBe(false);
 		expect(createMessage).not.toHaveBeenCalled();
+		expect(addSetupCommand).not.toHaveBeenCalled();
 	});
 
 	test('GIVEN a server the bot joined long ago (a reconnect) THEN nothing is posted', async () => {

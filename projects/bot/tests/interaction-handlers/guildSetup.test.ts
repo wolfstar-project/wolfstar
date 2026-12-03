@@ -1,4 +1,5 @@
 import { applySetup, findSetupChannelProblem } from '#lib/guild-setup/apply';
+import { removeSetupCommand } from '#lib/guild-setup/command';
 import { loadSetupDraft, saveSetupDraft } from '#lib/guild-setup/draft';
 import { encodeGuildSetupId, type GuildSetupVerb } from '#lib/guild-setup/ids';
 import { canManageServerSettingsFrom } from '#lib/structures/commands/permissions';
@@ -13,6 +14,7 @@ vi.mock('#lib/database', () => ({
 	readSettings: vi.fn(async () => ({ ...getDefaultGuildSettings(), id: '254360814063058944' })),
 	hasGuildSettings: vi.fn(async () => false)
 }));
+vi.mock('#lib/guild-setup/command', () => ({ removeSetupCommand: vi.fn(async () => true) }));
 vi.mock('#utils/locks', async (importOriginal) => {
 	const original = await importOriginal<typeof import('#utils/locks')>();
 	return { ...original, withSharedLock: vi.fn(original.withSharedLock) };
@@ -97,6 +99,7 @@ describe('guildSetup interaction handler', () => {
 		vi.mocked(applySetup).mockReset().mockResolvedValue(null);
 		vi.mocked(withSharedLock).mockClear();
 		vi.mocked(findSetupChannelProblem).mockReset().mockResolvedValue(null);
+		vi.mocked(removeSetupCommand).mockClear();
 	});
 
 	async function start() {
@@ -231,6 +234,7 @@ describe('guildSetup interaction handler', () => {
 		expect(finish.answers.map(([kind]) => kind)).toEqual(['defer', 'edit']);
 		expect(messageText(finish.answers[1]![1])).toContain('commands/setup:done');
 		expect(await loadSetupDraft(guildId, ownerId)).toBeNull();
+		expect(removeSetupCommand).toHaveBeenCalledWith(guildId);
 	});
 
 	test('GIVEN a channel the bot cannot post in THEN nothing is saved and the channels step says which', async () => {
@@ -241,6 +245,7 @@ describe('guildSetup interaction handler', () => {
 
 		expect(applySetup).not.toHaveBeenCalled();
 		expect(messageText(finish.answers[1]![1])).toContain('commands/setup:channelMissingPermissions');
+		expect(removeSetupCommand).not.toHaveBeenCalled();
 		expect((await loadSetupDraft(guildId, ownerId))!.step).toBe(2);
 	});
 

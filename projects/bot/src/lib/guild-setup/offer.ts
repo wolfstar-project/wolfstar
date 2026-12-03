@@ -1,5 +1,6 @@
 import { resolveOnErrorCodes } from '#common';
 import { hasGuildSettings } from '#lib/database';
+import { addSetupCommand } from '#lib/guild-setup/command';
 import { renderSetupAnnouncement } from '#lib/guild-setup/render';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { container } from '@wolfstar/http-framework';
@@ -73,8 +74,9 @@ async function messageOwner(guild: Guild, t: Translator): Promise<boolean> {
 }
 
 /**
- * Offers the first setup to a server the bot just joined: one message with a button that opens it, in the system
- * channel or the first channel the bot can write in, or a direct message to the owner when it can write in none.
+ * Offers the first setup to a server the bot just joined: `/setup` in that server, and one message with a button that
+ * opens it, in the system channel or the first channel the bot can write in, or a direct message to the owner when it
+ * can write in none.
  *
  * @remarks A server that has settings already, one the bot joined a while ago (a reconnect), and one that was offered
  * the setup within the last week get nothing. The invite asks for no permission, so the bot posts where everyone can.
@@ -94,6 +96,9 @@ export async function offerGuildSetup(guild: Guild): Promise<boolean> {
 	// Several processes can see the same guild join, only the first one to mark it offers:
 	const first = await container.redis.set(`wolfstar:setup:offered:${guild.id}`, '1', 'EX', OfferedSeconds, 'NX');
 	if (first === null) return skip('it was offered the setup within the last week');
+
+	// The owner's message points to the command, so the server has it before anything is sent:
+	await addSetupCommand(guild.id).catch((error) => container.logger.warn(`[Setup] Could not add /setup to ${guild.id}:`, error));
 
 	const t = createTranslator(await fetchT(guild));
 	if (await postAnnouncement(guild, t)) return true;

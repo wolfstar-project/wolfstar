@@ -15,6 +15,7 @@ import {
 	type SetupDraft,
 	type SetupModule
 } from '#lib/guild-setup/draft';
+import { removeSetupCommand } from '#lib/guild-setup/command';
 import { decodeGuildSetupId, type GuildSetupAction } from '#lib/guild-setup/ids';
 import { getSetupLockKey, openSetupDraft, renderSetup } from '#lib/guild-setup/session';
 import { canManageServerSettingsFrom, getServerSettingsManager, type ServerSettingsManager } from '#lib/structures/commands/permissions';
@@ -190,6 +191,9 @@ export class UserInteractionHandler extends InteractionHandler {
 		if (result.kind === 'problem') {
 			return deferred.update(await renderSetup(t, guildId, ownerId, result.draft, result.notice));
 		}
+
+		// The server is set up, `/settings server` changes it from now on. A command left behind still opens the setup:
+		await removeSetupCommand(guildId).catch((error) => this.container.logger.warn(`[Setup] Could not remove /setup from ${guildId}:`, error));
 
 		const guild = await this.container.gatewayClient.guilds.fetch(guildId);
 		return deferred.update(renderStatusUpdate('success', t(`${Root}:done`, { name: guild.name })));

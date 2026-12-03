@@ -167,10 +167,6 @@
 		"examples": ["server", "user"],
 		"reminder": "A menu closes 15 minutes after it was last used: run the command again to open it."
 	},
-	"/setup": {
-		"extendedHelp": "Opens the setup menu for the server. Select Modules, Channels, Roles or Language to make your choices. Select Review to check them, then press **Finish setup** to save. You can also use the [dashboard](https://wolfstar.rocks).",
-		"reminder": "Only members who manage the settings of the server can use it, and your choices wait an hour for you to come back."
-	},
 	"/slowmode": {
 		"extendedHelp": "Sets the slowmode of the channel: how long each member waits between two messages, from 0 to 6 hours. `0` or `reset` turns it off.",
 		"examples": ["duration:10s", "duration:5m", "duration:reset"],
