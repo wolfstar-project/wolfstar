@@ -411,6 +411,7 @@ export abstract class ModerationCommand<Type extends TypeVariation, ValueType> e
 		return {
 			// The `authored` option has priority over the setting, `false` hides the name and `true` shows it:
 			moderator: (args.authored ?? settings.moderatorNameDisplay) ? context.moderator : null,
+			...(args.proof === undefined ? {} : { proof: args.proof }),
 			sendDirectMessage:
 				// `notify: false` disables
 				args.notify !== false &&

@@ -1,4 +1,5 @@
 import { getAppealUrl, shouldLinkAppeal } from '#lib/moderation/appeals';
+import { downloadCaseProof } from '#lib/moderation/caseProof';
 import { classifyDirectMessageError, type DirectMessageFailure } from '#lib/moderation/common/directMessage';
 import type { TypeVariation } from '#utils/moderationConstants';
 import { fetchGuildT, getTranslationKey } from '#lib/moderation/common';
@@ -15,7 +16,7 @@ import { userMention } from '@discordjs/formatters';
 import { cutText, isNullish, isNullishOrEmpty, isNullishOrZero, type Awaitable } from '@sapphire/utilities';
 import { container } from '@wolfstar/http-framework';
 import type { Guild, User } from '@wolfstar/plugin-gateway';
-import { ComponentType, MessageFlags, type RESTPostAPIChannelMessageJSONBody, type Snowflake } from 'discord-api-types/v10';
+import { ComponentType, MessageFlags, type APIAttachment, type APIComponentInContainer, type Snowflake } from 'discord-api-types/v10';
 
 export abstract class ModerationAction<ContextType = never, Type extends TypeVariation = TypeVariation> {
 	/**
@@ -352,7 +353,15 @@ export abstract class ModerationAction<ContextType = never, Type extends TypeVar
 
 		try {
 			const target = await entry.fetchUser();
-			await target.send(await this.#buildDirectMessage(guild, entry, data));
+			const proof = await this.#readProof(entry, data);
+			try {
+				await target.send(await this.#buildDirectMessage(guild, entry, data, proof));
+			} catch (error) {
+				// A file can be what Discord refuses, and the user is told about the case all the same:
+				if (proof === null || classifyDirectMessageError(error) !== 'failed') throw error;
+				container.logger.debug(`${this.logPrefix} Direct message to ${entry.userId} not delivered with the proof, sending it without`);
+				await target.send(await this.#buildDirectMessage(guild, entry, data, null));
+			}
 			container.logger.debug(`${this.logPrefix} Direct message sent to ${entry.userId}`);
 		} catch (error) {
 			// Whatever stops the message, the case has to be made: the user not being told is only said in the answer.
@@ -386,7 +395,12 @@ export abstract class ModerationAction<ContextType = never, Type extends TypeVar
 	 * @remarks The case has no number yet: the message is sent before the case is written, since a ban or a kick leaves
 	 * the user with no server in common with the bot, which then cannot write to them.
 	 */
-	async #buildDirectMessage(guild: Guild, entry: ModerationManager.Entry, data: ModerationAction.Data<ContextType>) {
+	async #buildDirectMessage(
+		guild: Guild,
+		entry: ModerationManager.Entry,
+		data: ModerationAction.Data<ContextType>,
+		proof: DirectMessageProof | null
+	) {
 		const guildT = await fetchGuildT(guild);
 		const t = createTranslator(guildT as unknown as Parameters<typeof createTranslator>[0]);
 		const undo = entry.isUndo();
@@ -398,6 +412,23 @@ export abstract class ModerationAction<ContextType = never, Type extends TypeVar
 			lines.push(t('commands/moderation:moderationDmDuration', { duration: t('globals:durationValue', { value: entry.duration }) }));
 		} else if (this.isUndoActionAvailable && !undo) {
 			lines.push(t('commands/moderation:moderationDmDuration', { duration: t('commands/moderation:moderationDmPermanent') }));
+		}
+
+		// The proof is shown between the duration and the reason, in its own part of the container:
+		const parts: APIComponentInContainer[] = [];
+		if (proof !== null) {
+			lines.push(t('commands/moderation:moderationDmProof'));
+			parts.push({ type: ComponentType.TextDisplay, content: lines.splice(0).join('\n') });
+			parts.push({
+				type: ComponentType.MediaGallery,
+				items: [
+					{
+						media: { url: `attachment://${proof.name}` },
+						description: t('commands/moderation:moderationDmProofDescription'),
+						spoiler: true
+					}
+				]
+			});
 		}
 
 		lines.push(
@@ -412,18 +443,42 @@ export abstract class ModerationAction<ContextType = never, Type extends TypeVar
 		}
 
 		lines.push(`-# ${t('commands/moderation:moderationDmFooter')}`);
+		parts.push({ type: ComponentType.TextDisplay, content: lines.join('\n') });
 		return {
-			components: [
-				{
-					type: ComponentType.Container,
-					accent_color: getTypeColor(entry),
-					components: [{ type: ComponentType.TextDisplay, content: lines.join('\n') }]
-				}
-			],
+			components: [{ type: ComponentType.Container as const, accent_color: getTypeColor(entry), components: parts }],
+			...(proof === null ? {} : { files: [{ name: proof.name, data: proof.data, contentType: proof.contentType }] }),
 			flags: MessageFlags.IsComponentsV2,
 			allowed_mentions: { parse: [] }
-		} satisfies RESTPostAPIChannelMessageJSONBody;
+		};
 	}
+
+	/**
+	 * Reads the proof the moderator gave, which the direct message shows. The case has no number yet, so the file is the
+	 * one of the command, sent with the message instead of linked: the link of a file of an interaction stops working
+	 * after a while. A proof that cannot be read does not keep the message from being sent, and the answer of the
+	 * command tells it as it does for the moderation log.
+	 *
+	 * @returns The file, `null` for an undo, which has no proof of its own, and when there is no file to show.
+	 */
+	async #readProof(entry: ModerationManager.Entry, data: ModerationAction.Data<ContextType>): Promise<DirectMessageProof | null> {
+		if (isNullish(data.proof) || entry.isUndo()) return null;
+
+		const download = await downloadCaseProof(data.proof);
+		if (!download.ok) return null;
+
+		const extension =
+			/\.([a-z0-9]{1,5})$/i.exec(data.proof.filename)?.[1] ?? data.proof.content_type?.split('/')[1]?.replace(/[^a-z0-9]/gi, '') ?? 'bin';
+		return { name: `proof.${extension.toLowerCase()}`, data: download.data, contentType: data.proof.content_type };
+	}
+}
+
+/**
+ * The file of a proof, as the direct message of a case carries it.
+ */
+interface DirectMessageProof {
+	name: string;
+	data: Buffer;
+	contentType: string | undefined;
 }
 
 export declare namespace ModerationAction {
@@ -448,6 +503,11 @@ export declare namespace ModerationAction {
 		sendDirectMessage?: boolean;
 		reinviteUrl?: string;
 		moderator?: User | null;
+
+		/**
+		 * The file the moderator gave as the proof of the case, which the direct message shows.
+		 */
+		proof?: APIAttachment;
 
 		/**
 		 * Whether an undo takes a target that is no longer under the action as done, and finishes the case: an appeal that
