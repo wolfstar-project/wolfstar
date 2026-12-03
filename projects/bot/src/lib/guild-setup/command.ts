@@ -44,13 +44,13 @@ function getGuildCommandBody(): RESTPostAPIChatInputApplicationCommandsJSONBody 
 /**
  * Adds `/setup` to a server. Discord replaces a command of the same name, so adding it again changes nothing.
  *
- * @returns Whether the server has the command.
+ * @returns The ID of the command in the server, to mention it, or `null` when the server does not have it.
  */
-export async function addSetupCommand(guildId: Snowflake, applicationId: Snowflake = process.env.CLIENT_ID): Promise<boolean> {
+export async function addSetupCommand(guildId: Snowflake, applicationId: Snowflake = process.env.CLIENT_ID): Promise<Snowflake | null> {
 	const body = getGuildCommandBody();
 	if (body === null) {
 		container.logger.warn(`[Setup] Could not add /setup to ${guildId}: the command is not loaded`);
-		return false;
+		return null;
 	}
 
 	const created = await resolveOnErrorCodes(
@@ -58,7 +58,7 @@ export async function addSetupCommand(guildId: Snowflake, applicationId: Snowfla
 		...GoneCodes
 	);
 	container.logger.debug(`[Setup] ${created === null ? 'Could not add' : 'Added'} /setup to ${guildId}`);
-	return created !== null;
+	return created?.id ?? null;
 }
 
 /**
