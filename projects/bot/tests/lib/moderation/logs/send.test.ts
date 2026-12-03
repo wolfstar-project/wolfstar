@@ -1,6 +1,8 @@
 import { sendLogMessage } from '#lib/moderation/logs/send';
 import { readSettings } from '#lib/database/settings/functions';
 import { sendThroughLogWebhook } from '#lib/moderation/logs/webhooks';
+import { ExperimentKeys } from '#utils/experiments';
+import { container } from '@wolfstar/http-framework';
 import { ChannelType, MessageFlags } from 'discord-api-types/v10';
 
 vi.mock('#lib/database/settings/functions', () => ({ readSettings: vi.fn() }));
@@ -149,13 +151,21 @@ describe('sendLogMessage', () => {
 	describe('components layout', () => {
 		const embedLog = { embeds: [{ description: 'A log', footer: { text: 'Role Created' } }] };
 
+		const isEligible = vi.fn<(key: string, type: string, id: string) => boolean>();
+
 		beforeEach(() => {
+			isEligible.mockReturnValue(true);
+			container.experiments = { isEligible } as never;
 			vi.mocked(readSettings).mockResolvedValue({
 				logsWebhooks: false,
 				modulesLogs: true,
 				logsComponentsLayout: true,
 				timeFormat: 'ShortDateTime'
 			} as never);
+		});
+
+		afterEach(() => {
+			container.experiments = null;
 		});
 
 		test('GIVEN the layout turned on THEN the embed of the log of an event is sent as components', async () => {
@@ -167,6 +177,30 @@ describe('sendLogMessage', () => {
 			expect(sent.embeds).toBeUndefined();
 			expect(sent.components).toHaveLength(1);
 			expect(sent.flags).toBe(MessageFlags.IsComponentsV2);
+		});
+
+		test('GIVEN the layout turned on THEN the experiment is asked about the guild', async () => {
+			await sendLogMessage(createChannel() as never, 'logsRoleCreate', embedLog);
+
+			expect(isEligible).toHaveBeenCalledWith(ExperimentKeys.LogsComponentsLayout, 'guild', guildId);
+		});
+
+		test('GIVEN the layout turned on and the experiment off for the server THEN the log stays an embed', async () => {
+			isEligible.mockReturnValue(false);
+			const channel = createChannel();
+
+			await sendLogMessage(channel as never, 'logsRoleCreate', embedLog);
+
+			expect(channel.send).toHaveBeenCalledWith(embedLog);
+		});
+
+		test('GIVEN no Ring THEN the log stays an embed', async () => {
+			container.experiments = null;
+			const channel = createChannel();
+
+			await sendLogMessage(channel as never, 'logsRoleCreate', embedLog);
+
+			expect(channel.send).toHaveBeenCalledWith(embedLog);
 		});
 
 		test.each(['moderationChannel', 'reportsChannel', 'honeypotLogChannel'])('GIVEN the layout turned on THEN %s stays an embed', async (key) => {

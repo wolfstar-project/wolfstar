@@ -2,6 +2,7 @@ import { getSentryIntegrations } from '#utils/sentry';
 import { envParseString } from '@wolfstar/env-utilities';
 import { initializeSentry, setInvite, setRepository } from '@wolfstar/shared-http-pieces';
 import { PermissionFlagsBits } from 'discord-api-types/v10';
+import '#lib/setup/experiments';
 import '#lib/setup/prisma';
 import '#lib/setup/redis';
 import '#lib/setup/serializers';
