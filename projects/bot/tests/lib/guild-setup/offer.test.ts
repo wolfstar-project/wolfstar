@@ -1,3 +1,4 @@
+import { DiscordSnowflake } from '@sapphire/snowflake';
 import { hasGuildSettings } from '#lib/database';
 import { addSetupCommand } from '#lib/guild-setup/command';
 import { offerGuildSetup } from '#lib/guild-setup/offer';
@@ -33,6 +34,10 @@ function guild(overrides: Record<string, unknown> = {}) {
 	} as unknown as Guild;
 }
 
+function botAdd(timestamp: number, targetId = BotId) {
+	return { id: DiscordSnowflake.generate({ timestamp }).toString(), action_type: AuditLogEvent.BotAdd, target_id: targetId, user_id: InviterId };
+}
+
 function forbidden() {
 	return new DiscordAPIError(
 		{ code: RESTJSONErrorCodes.MissingAccess, message: 'Missing Access' },
@@ -59,9 +64,7 @@ describe('offering the setup to a server the bot joined', () => {
 		offered.clear();
 		createMessage.mockReset().mockResolvedValue({ id: '1' });
 		createDM.mockReset().mockResolvedValue({ id: 'dm' });
-		getAuditLogs
-			.mockReset()
-			.mockResolvedValue({ audit_log_entries: [{ action_type: AuditLogEvent.BotAdd, target_id: BotId, user_id: InviterId }] });
+		getAuditLogs.mockReset().mockResolvedValue({ audit_log_entries: [botAdd(Date.now())] });
 		vi.stubEnv('CLIENT_ID', BotId);
 		vi.mocked(hasGuildSettings).mockResolvedValue(false);
 		vi.mocked(addSetupCommand).mockClear();
@@ -135,7 +138,19 @@ describe('offering the setup to a server the bot joined', () => {
 	});
 
 	test('GIVEN an audit log that names another bot THEN the owner is thanked', async () => {
-		getAuditLogs.mockResolvedValueOnce({ audit_log_entries: [{ action_type: AuditLogEvent.BotAdd, target_id: '1', user_id: InviterId }] });
+		getAuditLogs.mockResolvedValueOnce({ audit_log_entries: [botAdd(Date.now(), '1')] });
+		expect(await offerGuildSetup(guild())).toBe(true);
+		expect(createDM).toHaveBeenCalledWith(OwnerId);
+	});
+
+	test('GIVEN an audit log Discord fails to answer THEN the owner is thanked', async () => {
+		getAuditLogs.mockRejectedValueOnce(new Error('Service Unavailable'));
+		expect(await offerGuildSetup(guild())).toBe(true);
+		expect(createDM).toHaveBeenCalledWith(OwnerId);
+	});
+
+	test('GIVEN only the entry of an earlier invite THEN the owner is thanked, not who invited the bot before', async () => {
+		getAuditLogs.mockResolvedValueOnce({ audit_log_entries: [botAdd(Date.now() - 60 * 60_000)] });
 		expect(await offerGuildSetup(guild())).toBe(true);
 		expect(createDM).toHaveBeenCalledWith(OwnerId);
 	});

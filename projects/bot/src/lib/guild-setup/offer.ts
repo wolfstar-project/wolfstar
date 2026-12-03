@@ -4,6 +4,7 @@ import { addSetupCommand } from '#lib/guild-setup/command';
 import { renderSetupAnnouncement } from '#lib/guild-setup/render';
 import { renderSetupWelcome } from '#lib/guild-setup/welcome';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
+import { DiscordSnowflake } from '@sapphire/snowflake';
 import { container } from '@wolfstar/http-framework';
 import { fetchT } from '@wolfstar/plugin-i18next';
 import type { Guild } from '@wolfstar/plugin-gateway';
@@ -50,16 +51,32 @@ async function postAnnouncement(guild: Guild, t: Translator): Promise<boolean> {
 }
 
 /**
- * Who added the bot to the server, from the audit log: the member who manages it and invited the bot. `null` when the
- * audit log cannot be read or does not name them.
+ * How long before the join an entry of the audit log may be dated, since the clock of the process and the one of
+ * Discord are not the same.
+ */
+const InviteClockSkew = minutes(1);
+
+/**
+ * Who added the bot to the server, from the audit log: the member who manages it and invited the bot. Only the entry of
+ * this invite counts, so a server that removed the bot and invited it again does not thank who invited it before.
+ *
+ * @returns The user, or `null` when the audit log cannot be read or does not name them, and the owner is thanked.
  */
 async function findInviter(guild: Guild): Promise<Snowflake | null> {
-	const log = await resolveOnErrorCodes(
-		container.gatewayClient.api.guilds.getAuditLogs(guild.id, { action_type: AuditLogEvent.BotAdd, limit: 10 }),
-		RESTJSONErrorCodes.MissingAccess,
-		RESTJSONErrorCodes.MissingPermissions
+	const log = await container.gatewayClient.api.guilds
+		.getAuditLogs(guild.id, { action_type: AuditLogEvent.BotAdd, limit: 10 })
+		.catch((error: unknown) => {
+			// The owner is thanked instead, a welcome is worth more than knowing who to send it to:
+			container.logger.debug(`[Setup] Could not read the audit log of ${guild.id}, thanking the owner:`, error);
+			return null;
+		});
+	const since = (guild.joinedTimestamp ?? Date.now()) - InviteClockSkew;
+	const entry = log?.audit_log_entries.find(
+		(entry) =>
+			entry.action_type === AuditLogEvent.BotAdd &&
+			entry.target_id === process.env.CLIENT_ID &&
+			DiscordSnowflake.timestampFrom(entry.id) >= since
 	);
-	const entry = log?.audit_log_entries.find((entry) => entry.action_type === AuditLogEvent.BotAdd && entry.target_id === process.env.CLIENT_ID);
 	return entry?.user_id ?? null;
 }
 
