@@ -47,6 +47,14 @@ export function readSettings(guild: GuildResolvable): Awaitable<ReadonlyGuildDat
 	return cache.get(id) ?? processFetch(id);
 }
 
+/**
+ * Whether the guild has settings stored: someone changed a setting for it, here or on the dashboard. A guild the bot
+ * just joined has none, and its settings read as the defaults until the first write creates its rows.
+ */
+export async function hasGuildSettings(guild: GuildResolvable): Promise<boolean> {
+	return (await fetchGuildData(container.prisma.orm, resolveGuildId(guild))) !== null;
+}
+
 export function readSettingsPermissionNodes(settings: ReadonlyGuildData) {
 	return getSettingsContext(settings).permissionNodes;
 }
