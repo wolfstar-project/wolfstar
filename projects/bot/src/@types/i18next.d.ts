@@ -2106,6 +2106,7 @@ declare module "i18next" {
         announcement: "## Thanks for adding WolfStar!\nWolfStar moderates this server: filters unwanted messages, keeps a history of every case and logs what happens.\nSet it up in a minute: pick the modules, the channels it posts in, the roles of your staff and its language. Every choice stays editable afterwards in the settings or on the dashboard.";
         announcementButton: "Start setup";
         announcementOwner: "Thanks for adding WolfStar to **{{name}}**! I could not post in any channel of the server. Run `/setup` in it to set me up.";
+        alreadySetUp: "This server is already set up, so I took this command away. Change its settings with `/settings server` or on the [dashboard](https://wolfstar.rocks).";
         notManager: "Only members who manage the settings of the server can set WolfStar up.";
         expired: "This setup expired. Run `/setup` to start it again.";
         wrongUser: "This setup is another administrator's. Run `/setup` to open your own.";

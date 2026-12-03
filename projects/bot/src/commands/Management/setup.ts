@@ -1,7 +1,9 @@
-import { withdrawSetupCommand } from '#lib/guild-setup/command';
+import { hasGuildSettings } from '#lib/database';
+import { removeSetupCommand, withdrawSetupCommand } from '#lib/guild-setup/command';
 import { openSetupDraft, renderSetup } from '#lib/guild-setup/session';
 import { RequiresServerSettingsManagement } from '#lib/structures/commands/permissions';
 import { createTranslator, type GuildChatInputInteraction } from '#lib/structures/commands/utils';
+import { renderStatusUpdate } from '#utils/status';
 import { Command, RegisterCommand } from '@wolfstar/http-framework';
 import { applyLocalizedBuilder, getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
@@ -34,6 +36,15 @@ export class UserCommand extends Command {
 	public override async chatInputRun(interaction: GuildChatInputInteraction) {
 		const t = createTranslator(getSupportedUserLanguageT(interaction));
 		const deferred = await interaction.defer({ flags: MessageFlags.Ephemeral });
+
+		// A server that was set up on the dashboard still has the command, as only the setup of Discord removes it:
+		if (await hasGuildSettings(interaction.guildId)) {
+			await removeSetupCommand(interaction.guildId).catch((error) =>
+				this.container.logger.warn(`[Setup] Could not remove /setup from ${interaction.guildId}:`, error)
+			);
+			return deferred.update(renderStatusUpdate('info', t('commands/setup:alreadySetUp')));
+		}
+
 		const draft = await openSetupDraft(interaction.guildId, interaction.user.id);
 		return deferred.update(await renderSetup(t, interaction.guildId, interaction.user.id, draft));
 	}
