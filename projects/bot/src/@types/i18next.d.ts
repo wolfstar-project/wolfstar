@@ -1520,7 +1520,7 @@ declare module "i18next" {
         moderationOutputReason: "**Reason:** {{reason}}";
         moderationOutputPermanent: "permanent";
         moderationDmFooter: "To stop receiving these messages, use /settings user.";
-        moderationDmAppeal: "**Appeal:** you can ask the moderators to undo this on {{url}}.";
+        moderationDmAppeal: "**Appeal:** [Ask the moderators to undo this]({{url}})";
         historyDescription: "Display the count of moderation cases from this server or from a user.";
         historyFooterNew: "This user has {{warnings}} {{warningsText}}, {{mutes}} {{mutesText}}, {{kicks}} {{kicksText}}, and {{bans}} {{bansText}}";
         historyFooterWarning_one: "warning";
@@ -1783,6 +1783,8 @@ declare module "i18next" {
         moderationOutputSentence: "{{sentence}}.";
         moderationDmBy: "By {{moderator}}";
         moderationDmDuration: "**Duration:** {{duration}}";
+        moderationDmProof: "**Proof:**";
+        moderationDmProofDescription: "The proof the moderator gave for this case";
         moderationDmReason: "**Reason:**";
         moderationDmNoReason: "No reason provided";
         moderationDmPermanent: "Permanent";
