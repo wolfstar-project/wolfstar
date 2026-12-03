@@ -1,6 +1,7 @@
 import { readSettings } from '#lib/database';
 import { UserListener } from '#root/listeners/guilds/guildUpdateNotify';
 import { getLogger } from '#utils/functions';
+import { container } from '@wolfstar/http-framework';
 
 vi.mock('#lib/database', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/database')>()),
@@ -49,8 +50,10 @@ function createGuild(overrides: Record<string, unknown> = {}) {
 async function render(
 	previous: ReturnType<typeof createGuild>,
 	next: ReturnType<typeof createGuild>,
-	componentsLayout = true
+	componentsLayout = true,
+	eligible = true
 ): Promise<LogMessage | null> {
+	container.experiments = { isEligible: () => eligible } as never;
 	let message: LogMessage | null = null;
 	vi.mocked(readSettings).mockResolvedValue({ logsServerUpdate: '1', logsComponentsLayout: componentsLayout } as never);
 	vi.mocked(getLogger).mockResolvedValue({
@@ -94,6 +97,12 @@ describe('guildUpdateNotify', () => {
 
 	test('GIVEN the components layout is off THEN the log is still the embed', async () => {
 		const log = await render(createGuild({ description: 'Hello' }), createGuild({ description: 'Bye' }), false);
+		expect(log?.data?.description).toContain('serverUpdateDescription');
+		expect(log?.components).toBeUndefined();
+	});
+
+	test('GIVEN the layout turned on and the experiment off for the server THEN the log is still the embed', async () => {
+		const log = await render(createGuild({ description: 'Hello' }), createGuild({ description: 'Bye' }), true, false);
 		expect(log?.data?.description).toContain('serverUpdateDescription');
 		expect(log?.components).toBeUndefined();
 	});

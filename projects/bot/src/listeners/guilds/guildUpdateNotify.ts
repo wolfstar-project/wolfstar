@@ -5,6 +5,7 @@ import { toChannelsArray } from 'wolfstar-shared';
 import { differenceArray, differenceBitField, seconds } from 'wolfstar-shared';
 import { toCodeSpanText } from '#lib/moderation/logs/layout';
 import { Colors } from '#utils/constants';
+import { usesComponentsLayout } from '#utils/experiments';
 import { getChangedByLine } from '#lib/moderation/audit/executors';
 import { createEventLogMessage, getLogger } from '#utils/functions';
 import { EmbedBuilder } from '@discordjs/builders';
@@ -82,8 +83,8 @@ export class UserListener extends EventGatewayListener<'guildUpdate'> {
 				);
 				if (changedBy !== null) changes.push(changedBy);
 
-				// The components layout is an experiment, a server turns it on with `logs.components-layout`:
-				if (!settings.logsComponentsLayout) {
+				// The components layout is an experiment, a server turns it on with `logs.components-layout` where it is eligible:
+				if (!usesComponentsLayout(settings, next.id)) {
 					return new EmbedBuilder()
 						.setColor(Colors.Yellow)
 						.setAuthor({ name: `${next.name} (${next.id})`, iconURL: next.iconURL({ size: 64, extension: 'png' }) ?? undefined })
