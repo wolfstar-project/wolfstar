@@ -13,6 +13,7 @@ import { getCaseTypeEmojiKey, getModerationDirectMessageTitle, quoteLines } from
 import { createTranslator } from '#lib/structures/commands/utils';
 import { Emojis } from '#utils/emojis';
 import { userMention } from '@discordjs/formatters';
+import { DiscordAPIError } from '@discordjs/rest';
 import { cutText, isNullish, isNullishOrEmpty, isNullishOrZero, type Awaitable } from '@sapphire/utilities';
 import { container } from '@wolfstar/http-framework';
 import type { Guild, User } from '@wolfstar/plugin-gateway';
@@ -357,8 +358,9 @@ export abstract class ModerationAction<ContextType = never, Type extends TypeVar
 			try {
 				await target.send(await this.#buildDirectMessage(guild, entry, data, proof));
 			} catch (error) {
-				// A file can be what Discord refuses, and the user is told about the case all the same:
-				if (proof === null || classifyDirectMessageError(error) !== 'failed') throw error;
+				// A file can be what Discord refuses (too large, not valid), and the user is told about the case all the same. A
+				// timeout or a server error may have delivered the first message, which a second one would repeat:
+				if (proof === null || !isRefusedProof(error)) throw error;
 				container.logger.debug(`${this.logPrefix} Direct message to ${entry.userId} not delivered with the proof, sending it without`);
 				await target.send(await this.#buildDirectMessage(guild, entry, data, null));
 			}
@@ -470,6 +472,14 @@ export abstract class ModerationAction<ContextType = never, Type extends TypeVar
 			/\.([a-z0-9]{1,5})$/i.exec(data.proof.filename)?.[1] ?? data.proof.content_type?.split('/')[1]?.replace(/[^a-z0-9]/gi, '') ?? 'bin';
 		return { name: `proof.${extension.toLowerCase()}`, data: download.data, contentType: data.proof.content_type };
 	}
+}
+
+/**
+ * Whether Discord refused a message because of what it carries: a request it does not accept (400) or one that is too
+ * large (413), and not a failure that may have delivered it.
+ */
+function isRefusedProof(error: unknown) {
+	return error instanceof DiscordAPIError && (error.status === 400 || error.status === 413);
 }
 
 /**

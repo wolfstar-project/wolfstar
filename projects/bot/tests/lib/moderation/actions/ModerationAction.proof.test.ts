@@ -1,7 +1,9 @@
 import { ModerationActionBan } from '#lib/moderation/actions/ModerationActionBan';
 import type { ModerationAction } from '#lib/moderation/actions/base/ModerationAction';
 import { TypeVariation } from '#utils/moderationConstants';
+import { DiscordAPIError } from '@discordjs/rest';
 import { container } from '@wolfstar/http-framework';
+import moderationStrings from '../../../../src/locales/en-US/commands/moderation.json' with { type: 'json' };
 import { ComponentType, MessageFlags, type APIAttachment } from 'discord-api-types/v10';
 
 vi.mock('#lib/moderation/common', async (original) => ({
@@ -75,6 +77,10 @@ describe('the direct message of a case', () => {
 		expect(send.mock.calls[0]![0].files).toBeUndefined();
 	});
 
+	test('GIVEN the text of the appeal THEN it is a masked link to the page', () => {
+		expect(moderationStrings.moderationDmAppeal).toMatch(/\[[^\]]+\]\(\{\{url\}\}\)/);
+	});
+
 	test('GIVEN a proof THEN the image is sent with the message, hidden behind a spoiler, between the duration and the reason', async () => {
 		await tell({ proof: image() });
 
@@ -117,14 +123,22 @@ describe('the direct message of a case', () => {
 	});
 
 	test('GIVEN Discord refuses the message with the file THEN it is sent again without it', async () => {
-		send.mockRejectedValueOnce(new Error('Request entity too large'));
+		send.mockRejectedValueOnce(new DiscordAPIError({ code: 0, message: 'Request entity too large' }, 0, 413, 'POST', '', {}));
 
-		const data: ModerationAction.Data<never> = { proof: image() };
-		await tell(data);
+		await tell({ proof: image() });
 
 		expect(send).toHaveBeenCalledTimes(2);
 		expect(send.mock.calls[0]![0].files).toHaveLength(1);
 		expect(send.mock.calls[1]![0].files).toBeUndefined();
-		expect(data.directMessageFailure).toBeUndefined();
+		expect(container.logger.error).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN a failure that may have delivered the message THEN it is not sent a second time', async () => {
+		send.mockRejectedValueOnce(new Error('socket hang up'));
+
+		await tell({ proof: image() });
+
+		expect(send).toHaveBeenCalledOnce();
+		expect(container.logger.error).toHaveBeenCalledOnce();
 	});
 });
