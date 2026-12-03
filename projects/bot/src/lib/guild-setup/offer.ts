@@ -21,24 +21,17 @@ const OfferWindow = minutes(5);
  */
 const OfferedSeconds = days(7) / 1000;
 
-/**
- * How many text channels of the server the bot tries after the system channel, since the bot cannot tell which ones it can
- * write in before it tries.
- */
-const FallbackChannels = 10;
-
 const IgnoredCodes = [RESTJSONErrorCodes.MissingAccess, RESTJSONErrorCodes.MissingPermissions, RESTJSONErrorCodes.UnknownChannel] as const;
 
 /**
- * The channels the bot tries to post in, the system channel first and then the first text channels of the server.
+ * The channels the bot tries to post in, the system channel first and then every text channel in the server.
  */
 async function getCandidateChannels(guild: Guild): Promise<Snowflake[]> {
 	const channels = await container.gatewayClient.api.guilds.getChannels(guild.id);
 	const text = channels
 		.filter((channel) => channel.type === ChannelType.GuildText)
 		.sort((a, b) => getPosition(a) - getPosition(b))
-		.map((channel) => channel.id)
-		.slice(0, FallbackChannels);
+		.map((channel) => channel.id);
 	return [...new Set([...(guild.systemChannelId === null ? [] : [guild.systemChannelId]), ...text])];
 }
 
