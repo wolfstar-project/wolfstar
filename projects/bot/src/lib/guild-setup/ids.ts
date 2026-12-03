@@ -9,7 +9,8 @@ const GuildSetupHandlerName = 'guildSetup';
 /**
  * What a component of the setup does:
  * - `start`: the button of the message the bot posts when it joins (the ID carries the guild).
- * - `next`, `back`: moves one step.
+ * - `section`: opens the section selected in the menu.
+ * - `refresh`: shows the current section and choices again.
  * - `goto`: jumps to the step in `extra`, from the review.
  * - `toggle`: flips the module in `extra`.
  * - `channel`: sets the channel `extra` names (`moderation`, `automod` or `events`) from the select menu.
@@ -18,7 +19,7 @@ const GuildSetupHandlerName = 'guildSetup';
  * - `finish`: writes the settings.
  * - `cancel`: leaves the setup.
  */
-const GuildSetupVerbs = ['start', 'next', 'back', 'goto', 'toggle', 'channel', 'roles', 'language', 'finish', 'cancel'] as const;
+const GuildSetupVerbs = ['start', 'section', 'refresh', 'goto', 'toggle', 'channel', 'roles', 'language', 'finish', 'cancel'] as const;
 
 export type GuildSetupVerb = (typeof GuildSetupVerbs)[number];
 

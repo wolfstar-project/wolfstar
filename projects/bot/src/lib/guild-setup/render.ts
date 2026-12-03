@@ -1,16 +1,9 @@
 import { getLanguageName, MaximumSelectValues } from '#lib/structures/settings-menu/values';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
 import { Colors } from '#utils/constants';
+import { Emojis, getEmojiComponent } from '#utils/emojis';
 import { channelMention, roleMention } from '@discordjs/formatters';
-import {
-	getSetupChannelFields,
-	SetupModules,
-	SetupRecommendedModules,
-	SetupSteps,
-	type SetupDraft,
-	type SetupModule,
-	type SetupStep
-} from '#lib/guild-setup/draft';
+import { getSetupChannelFields, SetupModules, SetupSteps, type SetupDraft, type SetupModule, type SetupStep } from '#lib/guild-setup/draft';
 import { encodeGuildSetupId, type GuildSetupVerb } from '#lib/guild-setup/ids';
 import {
 	ButtonStyle,
@@ -18,7 +11,6 @@ import {
 	ComponentType,
 	MessageFlags,
 	SelectMenuDefaultValueType,
-	SeparatorSpacingSize,
 	type APIActionRowComponent,
 	type APIComponentInMessageActionRow,
 	type APIInteractionResponseCallbackData,
@@ -30,6 +22,7 @@ import {
 } from 'discord-api-types/v10';
 
 const Root = 'commands/setup';
+const AccentColor = 0x5865f2;
 
 const StepNames = {
 	modules: `${Root}:stepModules`,
@@ -125,24 +118,17 @@ export function renderSetupAnnouncement(t: Translator, guildId: Snowflake): REST
 }
 
 function renderModules(context: SetupContext): APIComponentInContainer[] {
-	const { t, ownerId, draft, guildName } = context;
-	return [
-		text(`### ${t(`${Root}:modulesTitle`, { name: guildName })}\n${t(`${Root}:modulesDescription`)}`),
-		...SetupModules.map<APIComponentInContainer>((key) => {
-			const on = draft.modules[key];
-			const recommended = SetupRecommendedModules.includes(key) ? ` · ${t(`${Root}:recommended`)}` : '';
-			return {
-				type: ComponentType.Section,
-				components: [text(`**${t(ModuleLabels[key])}**${recommended}\n-# ${t(ModuleDescriptions[key])}`)],
-				accessory: {
-					type: ComponentType.Button,
-					style: on ? ButtonStyle.Success : ButtonStyle.Secondary,
-					label: t(on ? `${Root}:moduleOn` : `${Root}:moduleOff`),
-					custom_id: id(ownerId, 'toggle', key)
-				}
-			};
-		})
-	];
+	const { t, ownerId, draft } = context;
+	return SetupModules.map<APIComponentInContainer>((key) => ({
+		type: ComponentType.Section,
+		components: [text(`**${t(ModuleLabels[key])}**\n-# ${t(ModuleDescriptions[key])}`)],
+		accessory: {
+			type: ComponentType.Button,
+			style: ButtonStyle.Secondary,
+			emoji: getEmojiComponent(draft.modules[key] ? 'Checked' : 'Unchecked'),
+			custom_id: id(ownerId, 'toggle', key)
+		}
+	}));
 }
 
 function renderChannelPicker(
@@ -175,10 +161,7 @@ function renderChannels(context: SetupContext): APIComponentInContainer[] {
 		...(fields.events ? renderChannelPicker(context, 'events', draft.eventsChannel, `${Root}:channelEvents`) : [])
 	];
 
-	return [
-		text(`### ${t(`${Root}:channelsTitle`)}\n${t(`${Root}:channelsDescription`)}`),
-		...(pickers.length === 0 ? [text(t(`${Root}:channelsNone`))] : pickers)
-	];
+	return [text(t(`${Root}:channelsDescription`)), ...(pickers.length === 0 ? [text(t(`${Root}:channelsNone`))] : pickers)];
 }
 
 function renderRolePicker(
@@ -205,7 +188,7 @@ function renderRolePicker(
 function renderRoles(context: SetupContext): APIComponentInContainer[] {
 	const { t, draft } = context;
 	return [
-		text(`### ${t(`${Root}:rolesTitle`)}\n${t(`${Root}:rolesDescription`)}`),
+		text(t(`${Root}:rolesDescription`)),
 		...renderRolePicker(context, 'admin', draft.admin, `${Root}:rolesAdmin`, `${Root}:pickAdminRoles`),
 		...renderRolePicker(context, 'moderator', draft.moderator, `${Root}:rolesModerator`, `${Root}:pickModeratorRoles`),
 		...renderRolePicker(context, 'muted', draft.muted === null ? [] : [draft.muted], `${Root}:rolesMuted`, `${Root}:pickMutedRole`)
@@ -223,7 +206,7 @@ export function getLanguageOptions(languages: readonly string[], current: string
 function renderLanguage(context: SetupContext): APIComponentInContainer[] {
 	const { t, ownerId, draft, languages } = context;
 	return [
-		text(`### ${t(`${Root}:languageTitle`)}\n${t(`${Root}:languageDescription`)}`),
+		text(t(`${Root}:languageDescription`)),
 		row({
 			type: ComponentType.StringSelect,
 			custom_id: id(ownerId, 'language'),
@@ -241,37 +224,43 @@ function renderLanguage(context: SetupContext): APIComponentInContainer[] {
 /**
  * Describes what a finished setup will write, a line each, as the review shows it.
  */
-function describeSetupDraft(t: Translator, draft: SetupDraft): string[] {
+function describeSetupDraft(t: Translator, draft: SetupDraft): Record<Exclude<SetupStep, 'review'>, string[]> {
 	const notSet = t(`${Root}:unchanged`);
 	const channel = (value: Snowflake | null) => (value === null ? notSet : channelMention(value));
 	const fields = getSetupChannelFields(draft);
 	const on = SetupModules.filter((key) => draft.modules[key]).map((key) => t(ModuleLabels[key]));
 
-	return [
-		t(`${Root}:reviewModules`, { value: on.length === 0 ? t(`${Root}:reviewModulesNone`) : on.join(', ') }),
-		...(fields.moderation ? [t(`${Root}:reviewModerationLog`, { value: channel(draft.moderationChannel) })] : []),
-		...(fields.automod ? [t(`${Root}:reviewAutomodLog`, { value: channel(draft.automodChannel) })] : []),
-		...(fields.events ? [t(`${Root}:reviewEventLog`, { value: channel(draft.eventsChannel) })] : []),
-		t(`${Root}:reviewAdmin`, { value: mentions(draft.admin, roleMention, notSet) }),
-		t(`${Root}:reviewModerator`, { value: mentions(draft.moderator, roleMention, notSet) }),
-		t(`${Root}:reviewMuted`, { value: draft.muted === null ? notSet : roleMention(draft.muted) }),
-		t(`${Root}:reviewLanguage`, { value: `${getLanguageName(draft.language)} (\`${draft.language}\`)` })
-	];
+	return {
+		modules: [t(`${Root}:reviewModules`, { value: on.length === 0 ? t(`${Root}:reviewModulesNone`) : on.join(', ') })],
+		channels: [
+			...(fields.moderation ? [t(`${Root}:reviewModerationLog`, { value: channel(draft.moderationChannel) })] : []),
+			...(fields.automod ? [t(`${Root}:reviewAutomodLog`, { value: channel(draft.automodChannel) })] : []),
+			...(fields.events ? [t(`${Root}:reviewEventLog`, { value: channel(draft.eventsChannel) })] : [])
+		],
+		roles: [
+			t(`${Root}:reviewAdmin`, { value: mentions(draft.admin, roleMention, notSet) }),
+			t(`${Root}:reviewModerator`, { value: mentions(draft.moderator, roleMention, notSet) }),
+			t(`${Root}:reviewMuted`, { value: draft.muted === null ? notSet : roleMention(draft.muted) })
+		],
+		language: [t(`${Root}:reviewLanguage`, { value: `${getLanguageName(draft.language)} (\`${draft.language}\`)` })]
+	};
 }
 
 function renderReview(context: SetupContext): APIComponentInContainer[] {
 	const { t, ownerId, draft, guildName } = context;
+	const summaries = describeSetupDraft(t, draft);
 	return [
 		text(`### ${t(`${Root}:reviewTitle`)}\n${t(`${Root}:reviewDescription`, { name: guildName })}`),
-		text(describeSetupDraft(t, draft).join('\n')),
-		row(
-			...SetupSteps.slice(0, -1).map<APIComponentInMessageActionRow>((step, index) => ({
+		...(['modules', 'channels', 'roles', 'language'] as const).map<APIComponentInContainer>((step, index) => ({
+			type: ComponentType.Section,
+			components: [text(summaries[step].length === 0 ? `**${t(StepNames[step])}**: ${t(`${Root}:unchanged`)}` : summaries[step].join('\n'))],
+			accessory: {
 				type: ComponentType.Button,
 				style: ButtonStyle.Secondary,
-				label: `${t(`${Root}:edit`)} · ${t(StepNames[step])}`,
+				emoji: getEmojiComponent('Edit'),
 				custom_id: id(ownerId, 'goto', String(index + 1))
-			}))
-		)
+			}
+		}))
 	];
 }
 
@@ -284,39 +273,56 @@ const StepRenderers = {
 } as const satisfies Record<SetupStep, (context: SetupContext) => APIComponentInContainer[]>;
 
 /**
- * Renders the step the draft is on: a container with its heading, its controls and, under it, the buttons that move
- * between steps. The message is private to the administrator.
+ * Renders the private setup panel with a section menu, setting rows and a review before saving.
  */
 export function renderSetupStep(context: SetupContext): APIInteractionResponseCallbackData {
 	const { t, ownerId, draft, notice } = context;
 	const step = SetupSteps[draft.step - 1] ?? SetupSteps[0];
-	const last = draft.step >= SetupSteps.length;
+	const last = step === 'review';
 
-	const header = `## ${t(`${Root}:title`, { name: context.guildName })}\n-# ${t(`${Root}:stepOf`, { step: draft.step, total: SetupSteps.length, name: t(StepNames[step]) })}`;
+	const header = `## ${t(`${Root}:title`, { name: context.guildName })}\n-# ${t(`${Root}:menuSubtitle`, { name: context.guildName })}`;
 	const components: APIMessageTopLevelComponent[] = [
 		{
 			type: ComponentType.Container,
-			accent_color: Colors.Green,
+			accent_color: AccentColor,
 			components: [
-				...(notice ? [text(`⚠️ ${notice}`)] : []),
-				text(header),
-				{ type: ComponentType.Separator, divider: true, spacing: SeparatorSpacingSize.Small },
-				...StepRenderers[step](context)
+				...(notice ? [text(`${Emojis.Warning} ${notice}`)] : []),
+				{
+					type: ComponentType.Section,
+					components: [text(header)],
+					accessory: {
+						type: ComponentType.Button,
+						style: ButtonStyle.Secondary,
+						emoji: getEmojiComponent('Refresh'),
+						custom_id: id(ownerId, 'refresh')
+					}
+				},
+				row({
+					type: ComponentType.StringSelect,
+					custom_id: id(ownerId, 'section'),
+					options: SetupSteps.map((section) => ({ label: t(StepNames[section]), value: section, default: section === step }))
+				})
 			]
 		},
-		row(
-			{
-				type: ComponentType.Button,
-				style: ButtonStyle.Secondary,
-				label: t(`${Root}:back`),
-				custom_id: id(ownerId, 'back'),
-				disabled: draft.step <= 1
-			},
-			last
-				? { type: ComponentType.Button, style: ButtonStyle.Success, label: t(`${Root}:finish`), custom_id: id(ownerId, 'finish', draft.id) }
-				: { type: ComponentType.Button, style: ButtonStyle.Primary, label: t(`${Root}:next`), custom_id: id(ownerId, 'next') },
-			{ type: ComponentType.Button, style: ButtonStyle.Secondary, label: t(`${Root}:cancel`), custom_id: id(ownerId, 'cancel') }
-		)
+		{
+			type: ComponentType.Container,
+			accent_color: AccentColor,
+			components: [
+				...StepRenderers[step](context),
+				row(
+					last
+						? {
+								type: ComponentType.Button,
+								style: ButtonStyle.Success,
+								label: t(`${Root}:finish`),
+								custom_id: id(ownerId, 'finish', draft.id)
+							}
+						: { type: ComponentType.Button, style: ButtonStyle.Primary, label: t(StepNames.review), custom_id: id(ownerId, 'goto', '5') },
+					{ type: ComponentType.Button, style: ButtonStyle.Secondary, label: t(`${Root}:cancel`), custom_id: id(ownerId, 'cancel') }
+				),
+				text(`-# ${t(`${Root}:unsaved`)}`)
+			]
+		}
 	];
 
 	return { components, flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2, allowed_mentions: { parse: [] } };

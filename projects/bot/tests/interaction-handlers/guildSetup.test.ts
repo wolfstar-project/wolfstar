@@ -127,28 +127,54 @@ describe('guildSetup interaction handler', () => {
 
 	test('GIVEN another administrator THEN the setup is refused', async () => {
 		await start();
-		const other = click('next', '', { userId: '1', sessionId: ownerId });
+		const other = click('refresh', '', { userId: '1', sessionId: ownerId });
 		await create().run(other.interaction, other.content);
 		expect(messageText(other.answers[0]![1])).toContain('commands/setup:wrongUser');
 	});
 
 	test('GIVEN a setup that expired THEN the click says so', async () => {
-		const { interaction, content, answers } = click('next');
+		const { interaction, content, answers } = click('refresh');
 		await create().run(interaction, content);
 		expect(answers.map(([kind]) => kind)).toEqual(['defer', 'edit']);
 		expect(messageText(answers[1]![1])).toContain('commands/setup:expired');
 	});
 
-	test('GIVEN a switch and Continue THEN the choices are kept for the next click', async () => {
+	test('GIVEN the section menu THEN sections open in any order and keep the choices without writing settings', async () => {
 		await start();
-		for (const [verb, extra] of [
-			['toggle', 'modulesRoles'],
-			['next', '']
+		const toggle = click('toggle', 'modulesRoles');
+		await create().run(toggle.interaction, toggle.content);
+		for (const [section, step] of [
+			['review', 5],
+			['roles', 3],
+			['channels', 2],
+			['language', 4],
+			['modules', 1]
 		] as const) {
-			const { interaction, content } = click(verb, extra);
+			const { interaction, content } = click('section', '', { values: [section] });
 			await create().run(interaction, content);
+			expect(await loadSetupDraft(guildId, ownerId)).toMatchObject({ step, modules: { modulesRoles: true } });
 		}
-		expect(await loadSetupDraft(guildId, ownerId)).toMatchObject({ step: 2, modules: { modulesRoles: true } });
+		expect(applySetup).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN Refresh THEN the same draft and section are shown without writing settings', async () => {
+		await start();
+		const draft = (await loadSetupDraft(guildId, ownerId))!;
+		await saveSetupDraft(guildId, ownerId, { ...draft, step: 3, admin: [ownerId] });
+		const refresh = click('refresh');
+		await create().run(refresh.interaction, refresh.content);
+		expect(await loadSetupDraft(guildId, ownerId)).toMatchObject({ id: draft.id, step: 3, admin: [ownerId] });
+		expect(refresh.answers.map(([kind]) => kind)).toEqual(['defer', 'edit']);
+		expect(applySetup).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN an unknown section THEN the draft stays unchanged and nothing is saved', async () => {
+		await start();
+		const draft = await loadSetupDraft(guildId, ownerId);
+		const invalid = click('section', '', { values: ['unknown'] });
+		await create().run(invalid.interaction, invalid.content);
+		expect(await loadSetupDraft(guildId, ownerId)).toEqual(draft);
+		expect(applySetup).not.toHaveBeenCalled();
 	});
 
 	test('GIVEN a channel picked and then cleared THEN the draft follows', async () => {
@@ -185,11 +211,23 @@ describe('guildSetup interaction handler', () => {
 
 	test('GIVEN Finish THEN the settings are written once, as the administrator, and the draft is gone', async () => {
 		await start();
+		for (const [verb, extra, values] of [
+			['section', '', ['roles']],
+			['roles', 'moderator', [ownerId]],
+			['section', '', ['modules']],
+			['toggle', 'modulesRoles', []],
+			['goto', '5', []]
+		] as const) {
+			const edit = click(verb, extra, { values: [...values] });
+			await create().run(edit.interaction, edit.content);
+		}
+		expect(applySetup).not.toHaveBeenCalled();
 		const finish = click('finish', (await loadSetupDraft(guildId, ownerId))!.id);
 		await create().run(finish.interaction, finish.content);
 
 		expect(applySetup).toHaveBeenCalledTimes(1);
 		expect(vi.mocked(applySetup).mock.calls[0]![0]).toMatchObject({ guildId, userId: ownerId });
+		expect(vi.mocked(applySetup).mock.calls[0]![1]).toMatchObject({ step: 5, moderator: [ownerId], modules: { modulesRoles: true } });
 		expect(finish.answers.map(([kind]) => kind)).toEqual(['defer', 'edit']);
 		expect(messageText(finish.answers[1]![1])).toContain('commands/setup:done');
 		expect(await loadSetupDraft(guildId, ownerId)).toBeNull();

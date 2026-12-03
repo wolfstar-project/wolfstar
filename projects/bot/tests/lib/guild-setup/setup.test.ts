@@ -12,6 +12,7 @@ import {
 import { decodeGuildSetupId, encodeGuildSetupId } from '#lib/guild-setup/ids';
 import { getLanguageOptions, renderSetupAnnouncement, renderSetupStep, type SetupContext } from '#lib/guild-setup/render';
 import type { Translator } from '#lib/structures/commands/utils';
+import { ContainerBuilder } from '@discordjs/builders';
 import { container } from '@wolfstar/http-framework';
 import { ComponentType, type APIContainerComponent } from 'discord-api-types/v10';
 import { getDefaultGuildSettings, type ReadonlyGuildData } from 'wolfstar-database';
@@ -201,9 +202,9 @@ describe('the custom IDs', () => {
 	test('GIVEN an action THEN it comes back the way it went in', () => {
 		const customId = encodeGuildSetupId({ sessionId: Owner, verb: 'toggle', extra: 'modulesAutomod' });
 		expect(decodeGuildSetupId(customId.split('.').slice(1))).toEqual({ sessionId: Owner, verb: 'toggle', extra: 'modulesAutomod' });
-		expect(decodeGuildSetupId(encodeGuildSetupId({ sessionId: Owner, verb: 'next', extra: '' }).split('.').slice(1))).toEqual({
+		expect(decodeGuildSetupId(encodeGuildSetupId({ sessionId: Owner, verb: 'refresh', extra: '' }).split('.').slice(1))).toEqual({
 			sessionId: Owner,
-			verb: 'next',
+			verb: 'refresh',
 			extra: ''
 		});
 	});
@@ -223,7 +224,15 @@ describe('the message the bot posts when it joins', () => {
 });
 
 describe('the steps', () => {
-	test('GIVEN the first step THEN every module has a switch and Back is off', () => {
+	test.each([1, 2, 3, 4, 5])('GIVEN section %i THEN Discord accepts the component structure within its limit', (step) => {
+		const message = renderSetupStep(context(draft({ step })));
+		for (const component of message.components as APIContainerComponent[]) {
+			expect(() => new ContainerBuilder(component).toJSON()).not.toThrow();
+		}
+		expect(flatten(message.components).length).toBeLessThanOrEqual(40);
+	});
+
+	test('GIVEN modules THEN every module has a switch and Review opens the summary', () => {
 		const actions = ids(draft());
 		expect(actions.filter((action) => action.verb === 'toggle').map((action) => action.extra)).toEqual([
 			'modulesAutomod',
@@ -231,8 +240,18 @@ describe('the steps', () => {
 			'modulesRoles',
 			'modulesLogs'
 		]);
-		const back = render(draft()).find((component) => component.custom_id?.endsWith('.back'));
-		expect(back?.disabled).toBe(true);
+		expect(actions.find((action) => action.verb === 'goto')?.extra).toBe('5');
+		expect(actions.some((action) => action.verb === 'finish')).toBe(false);
+	});
+
+	test.each([1, 2, 3, 4, 5])('GIVEN section %i THEN the menu shows all sections and selects the current one', (step) => {
+		const menu = render(draft({ step })).find((component) => component.custom_id?.endsWith('.section')) as
+			| { options: { value: string; default?: boolean }[] }
+			| undefined;
+		expect(menu?.options.map((option) => option.value)).toEqual(['modules', 'channels', 'roles', 'language', 'review']);
+		expect(menu?.options.filter((option) => option.default).map((option) => option.value)).toEqual([
+			['modules', 'channels', 'roles', 'language', 'review'][step - 1]
+		]);
 	});
 
 	test('GIVEN the channels step THEN a menu is shown for each module that is on', () => {
@@ -273,12 +292,11 @@ describe('the steps', () => {
 		expect(ids(draft({ step: 4 })).some((action) => action.verb === 'language')).toBe(true);
 	});
 
-	test('GIVEN the review THEN it can go back to each step and Finish replaces Continue', () => {
+	test('GIVEN the review THEN each summary opens its section and Finish saves the current draft', () => {
 		const review = draft({ step: 5 });
 		const actions = ids(review);
 		expect(actions.filter((action) => action.verb === 'goto').map((action) => action.extra)).toEqual(['1', '2', '3', '4']);
 		expect(actions.find((action) => action.verb === 'finish')?.extra).toBe(review.id);
-		expect(actions.some((action) => action.verb === 'next')).toBe(false);
 	});
 
 	test('GIVEN a notice THEN it is the first line of the step', () => {

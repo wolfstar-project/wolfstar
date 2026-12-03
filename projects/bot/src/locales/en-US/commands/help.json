@@ -168,7 +168,7 @@
 		"reminder": "A menu closes 15 minutes after it was last used: run the command again to open it."
 	},
 	"/setup": {
-		"extendedHelp": "Opens the first setup of the server, one step at a time: the modules, the channels I post in, the roles of your staff and my language. Nothing is saved until you press **Finish**, and the same steps are on the [dashboard](https://wolfstar.rocks).",
+		"extendedHelp": "Opens the setup menu for the server. Select Modules, Channels, Roles or Language to make your choices. Select Review to check them, then press **Finish setup** to save. You can also use the [dashboard](https://wolfstar.rocks).",
 		"reminder": "Only members who manage the settings of the server can use it, and your choices wait an hour for you to come back."
 	},
 	"/slowmode": {

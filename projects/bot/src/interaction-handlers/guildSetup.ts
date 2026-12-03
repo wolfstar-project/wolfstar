@@ -111,11 +111,13 @@ export class UserInteractionHandler extends InteractionHandler {
 		let notice: string | null = null;
 
 		switch (action.verb) {
-			case 'next':
-				next = { ...draft, step: clampSetupStep(draft.step + 1) };
+			case 'section': {
+				const index = SetupSteps.findIndex((section) => section === values[0]);
+				if (index === -1) return null;
+				next = { ...draft, step: index + 1 };
 				break;
-			case 'back':
-				next = { ...draft, step: clampSetupStep(draft.step - 1) };
+			}
+			case 'refresh':
 				break;
 			case 'goto':
 				next = { ...draft, step: clampSetupStep(Number(action.extra)) };
