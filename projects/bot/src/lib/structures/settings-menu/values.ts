@@ -142,9 +142,19 @@ export function getSettingMaximumValues(key: SchemaKey) {
 const MaximumTextValues = 100;
 
 /**
- * The title of a group, from the last part of its path: `ignored-roles` is `Ignored Roles`.
+ * The modules the dashboard and the menu call by another name than their path: the `logs` keys are the Events module.
+ * The path stays as it is, it is what the exports of the settings and the `/settings` keys name.
+ */
+const ModuleTitles: Readonly<Record<string, string>> = { logs: 'Events' };
+
+/**
+ * The title of a group, from the last part of its path: `ignored-roles` is `Ignored Roles`. A module that has a name
+ * of its own, see {@linkcode ModuleTitles}, is called by it.
  */
 export function getSettingTitle(group: SchemaGroup) {
+	const module = ModuleTitles[getSchemaPath(group)];
+	if (module !== undefined) return module;
+
 	return group.key
 		.split('-')
 		.map((part) => toTitleCase(part))

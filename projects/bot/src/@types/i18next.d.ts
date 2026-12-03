@@ -3531,7 +3531,7 @@ declare module "i18next" {
         channelsLogsMessageUpdate: "The channel I will send a message to when a message has been updated.";
         channelsLogsMessageUpdateNsfw: "The channel I will send a message to when a message from an NSFW channel has been updated.";
         channelsLogsModeration: "The channel for moderation logs, once enabled, I will post all my moderation cases there. If `events.ban-remove` and/or `events.ban-remove` are enabled, I will automatically post anonymous logs.";
-        channelsLogsPrune: "The channel for prune logs, same requirement as normal message logs, but will only send prune messages.";
+        channelsLogsPrune: "The channel for the logs of messages deleted in bulk, for example with a prune, same requirement as normal message logs, but will only send those.";
         channelsLogsReactionEmojiAdd: "The channel for the reaction logs, if set, I will send a message when the first reaction of an emoji is added to a message. Toggle `logs.reaction-emoji-include-twemoji` to include the default emojis.";
         channelsLogsReactionEmojiRemove: "The channel for the removed reaction logs, if set, I will send a message when a reaction is removed from a message. Toggle `logs.reaction-emoji-include-twemoji` to include the default emojis.";
         channelsLogsReactionEmojiIncludeTwemoji: "Whether the reaction logs should include the default (Twemoji) emojis.";
@@ -3719,7 +3719,7 @@ declare module "i18next" {
           logsMessageUpdate: "Message Edit Logs";
           logsMessageUpdateNsfw: "NSFW Message Edit Logs";
           logsMessageUpdateStyle: "Message Edit Log Style";
-          logsPrune: "Prune Logs";
+          logsPrune: "Bulk Delete Logs";
           logsReactionEmojiAdd: "Reaction Add Logs";
           logsReactionEmojiRemove: "Reaction Remove Logs";
           logsReactionEmojiIncludeTwemoji: "Include Twemoji in Reaction Logs";

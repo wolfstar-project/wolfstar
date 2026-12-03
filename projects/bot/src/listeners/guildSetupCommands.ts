@@ -8,14 +8,16 @@ import { EventGatewayListener, RegisterAsGatewayListener } from '@wolfstar/plugi
 export class UserListener extends EventGatewayListener<'clientReady'> {
 	public async run() {
 		const { gatewayClient, logger } = this.container;
+
+		// The guilds are in the cache of the gateway, whose keys are their IDs:
 		const store = gatewayClient.cache?.guilds;
-		if (store === undefined || !isIterableCache(store)) return;
+		if (!store || !isIterableCache(store)) return;
 
 		let guildIds: string[];
 		try {
 			guildIds = await store.keys();
 		} catch (error) {
-			logger.error('[Setup] Could not list guilds for command sync:', error);
+			logger.warn('[Setup] Could not list the servers to sync /setup:', error);
 			return;
 		}
 
