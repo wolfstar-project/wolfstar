@@ -4,7 +4,7 @@ import { giveAntiNukeRolesBack } from '#lib/moderation/antinuke/punish';
 import { decodeAntiNukeIncidentAction } from '#lib/moderation/antinuke/render';
 import { createTranslator } from '#lib/structures/commands/utils';
 import { renderStatus } from '#utils/status';
-import { userMention } from '@discordjs/formatters';
+import { roleMention, userMention } from '@discordjs/formatters';
 import { DiscordAPIError } from '@discordjs/rest';
 import { InteractionHandler } from '@wolfstar/http-framework';
 import { decodeCustomIdContent, getDefaultExpiredReply } from '@wolfstar/http-framework-utilities';
@@ -29,13 +29,14 @@ export class UserInteractionHandler extends InteractionHandler {
 			return interaction.reply(renderStatus('error', getDefaultExpiredReply()));
 		}
 
+		// Deferred first: who is trusted is read from the database, which may take longer than an interaction waits.
+		const deferred = await interaction.defer({ flags: MessageFlags.Ephemeral });
 		const t = createTranslator(getSupportedUserLanguageT(interaction));
 		const userId = interaction.user.id;
 		if (!(await readAntiNukeTrust(guildId, userId))) {
-			return interaction.reply(renderStatus('error', t('commands/anti-nuke:deniedNotTrusted')));
+			return deferred.update(renderStatus('error', t('commands/anti-nuke:deniedNotTrusted')));
 		}
 
-		const deferred = await interaction.defer({ flags: MessageFlags.Ephemeral });
 		const { prisma, gatewayClient } = this.container;
 		const [incident, guild] = await Promise.all([
 			fetchAntiNukeIncident(prisma.orm, guildId, action.incidentId),
@@ -61,10 +62,22 @@ export class UserInteractionHandler extends InteractionHandler {
 		const user = userMention(incident.executorId);
 		try {
 			const reason = t(`${Root}:rolesBackReason`, { user: interaction.user.username, id: incident.id });
-			const given = await giveAntiNukeRolesBack(guild, incident.executorId, incident.takenRoles, reason);
-			if (given === null) {
+			const result = await giveAntiNukeRolesBack(guild, incident.executorId, incident.takenRoles, reason);
+			if (result === null) {
 				await reopenAntiNukeIncident(prisma, incident.id, 'RolesReturned');
 				return deferred.update(renderStatus('warning', t(`${Root}:givenBackGone`, { user })));
+			}
+
+			const { given, blocked } = result;
+			if (blocked.length > 0) {
+				// The roles above the bot are given back once it is moved, with another click:
+				await reopenAntiNukeIncident(prisma, incident.id, 'RolesReturned');
+				this.container.logger.debug(
+					`[AntiNuke] ${guildId}: ${blocked.length} roles of incident ${incident.id} are above the bot, the incident stays open`
+				);
+				return deferred.update(
+					renderStatus('warning', t(`${Root}:givenBackBlocked`, { user, count: given.length, roles: blocked.map(roleMention).join(', ') }))
+				);
 			}
 
 			this.container.logger.debug(

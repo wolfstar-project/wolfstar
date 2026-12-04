@@ -2677,12 +2677,13 @@ declare module "i18next" {
         resolvedDismissed: "{{user}} dismissed this incident {{time}}.";
         buttonGiveRolesBack: "Give roles back";
         buttonDismiss: "Dismiss";
-        directMessage: "The Anti-Nuke stopped somebody in **{{guild}}**:";
+        directMessage: "The Anti-Nuke stopped somebody in {{guild}}:";
         caseReason: "Anti-Nuke: {{count}} actions of the {{category}} category within {{window}}";
         rolesReason: "Anti-Nuke: incident {{id}}";
         rolesBackReason: "Anti-Nuke: roles given back by {{user}}, incident {{id}}";
         givenBack: "I gave {{user}} back {{count}} roles.";
         givenBackNone: "{{user}} has every role back already, or the roles are gone.";
+        givenBackBlocked: "I gave {{user}} back {{count}} roles, but {{roles}} are not below my highest role. Move my role above them and click again: the incident stays open until then.";
         givenBackGone: "{{user}} is no longer a member of the server.";
         givenBackFailed: "I could not give the roles back: {{reason}}";
         dismissed: "The incident is dismissed.";

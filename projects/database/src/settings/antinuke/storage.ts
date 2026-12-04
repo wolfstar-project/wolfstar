@@ -48,6 +48,7 @@ function toIncident(row: IncidentRow): AntiNukeIncident {
 		outcome: row.outcome,
 		detail: row.detail,
 		entries: Array.isArray(row.entries) ? row.entries : [],
+		actionCount: row.actionCount,
 		takenRoles: row.takenRoles.map(String),
 		caseId: row.caseId,
 		channelId: toSnowflake(row.channelId),
@@ -132,6 +133,7 @@ export async function createAntiNukeIncident(
 			outcome: data.outcome,
 			detail: data.detail,
 			entries: data.entries.slice(0, MaximumAntiNukeIncidentEntries) as AntiNukeIncidentEntry[],
+			actionCount: Math.max(data.actionCount, data.entries.length),
 			takenRoles: data.takenRoles.map(BigInt),
 			caseId: data.caseId
 		});
@@ -167,34 +169,46 @@ export async function fetchRecentAntiNukeIncidents(orm: Orm, guildId: Snowflake,
 }
 
 /**
- * Adds actions to an incident that is still open, up to {@linkcode MaximumAntiNukeIncidentEntries}: who crossed a
- * threshold keeps acting while the punishment is on its way.
+ * How many times an append is tried when another process changed the incident between the read and the write.
+ */
+const AppendAttempts = 5;
+
+/**
+ * Adds an action to an incident that is still open: who crossed a threshold keeps acting while the punishment is on its
+ * way. It is listed up to {@linkcode MaximumAntiNukeIncidentEntries}, and always counted.
+ *
+ * @remarks The actions of a nuke reach several processes at once, so the write only applies to the incident as it was
+ * read (its count is the version), and is tried again with what the other process wrote, instead of overwriting it.
+ *
  * @param db The database to write through.
  * @param incidentId The ID of the incident.
- * @param entries The actions to add; one already listed is left out.
- * @returns The incident as it is after, `null` when it is gone.
+ * @param entry The action; one already listed is not listed again, but still counted.
+ * @param weight How many actions it stands for.
+ * @returns The incident as it is after, `null` when it is gone or kept changing.
  */
 export async function appendAntiNukeIncidentEntries(
 	db: Database,
 	incidentId: string,
-	entries: readonly AntiNukeIncidentEntry[]
+	entry: AntiNukeIncidentEntry,
+	weight = 1
 ): Promise<AntiNukeIncident | null> {
 	if (!isRowId(incidentId)) return null;
 
 	const id = BigInt(incidentId);
-	return db.transaction(async (tx) => {
-		const row = await tx.orm.public.AntiNukeIncident.first({ id });
+	for (let attempt = 0; attempt < AppendAttempts; ++attempt) {
+		const row = await db.orm.public.AntiNukeIncident.first({ id });
 		if (row === null) return null;
 
 		const current = Array.isArray(row.entries) ? row.entries : [];
-		const known = new Set(current.map((entry) => entry.id));
-		const added = entries.filter((entry) => !known.has(entry.id));
-		if (added.length === 0) return toIncident(row);
+		const listed = current.some((listedEntry) => listedEntry.id === entry.id) || current.length >= MaximumAntiNukeIncidentEntries;
+		const [updated] = await db.orm.public.AntiNukeIncident.where({ id, actionCount: row.actionCount }).updateAll({
+			entries: listed ? current : [...current, entry],
+			actionCount: row.actionCount + Math.max(1, Math.trunc(weight))
+		});
+		if (updated !== undefined) return toIncident(updated);
+	}
 
-		const next = [...current, ...added].slice(0, MaximumAntiNukeIncidentEntries);
-		const [updated] = await tx.orm.public.AntiNukeIncident.where({ id }).updateAll({ entries: next });
-		return updated === undefined ? null : toIncident(updated);
-	});
+	return null;
 }
 
 /**

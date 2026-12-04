@@ -58,6 +58,7 @@ describe('renderAntiNukeIncident', () => {
 		outcome: 'Punished',
 		detail: null,
 		entries: [{ id: '5', action: AuditLogEvent.RoleCreate, targetId: '30', targetName: '[x](https://evil.example)', at: 0 }],
+		actionCount: 1,
 		takenRoles: ['40'],
 		caseId: null,
 		channelId: null,

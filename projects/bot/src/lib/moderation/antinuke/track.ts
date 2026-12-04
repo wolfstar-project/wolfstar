@@ -148,7 +148,7 @@ async function handleAntiNukeAction(guild: Guild, executorId: Snowflake, action:
 		return;
 	}
 
-	const count = await countAntiNukeActions(guild.id, executorId, action.category, action, policy.window);
+	const { count, added } = await countAntiNukeActions(guild.id, executorId, action.category, action, policy.window);
 	if (!isAntiNukeThresholdCrossed(policy, count)) {
 		container.logger.debug(
 			`[AntiNuke] ${guild.id}: ${executorId} made ${count}/${policy.threshold} ${action.category} actions within ${policy.window}s`
@@ -159,7 +159,8 @@ async function handleAntiNukeAction(guild: Guild, executorId: Snowflake, action:
 	const context: ResponseContext = { guild, executorId, category: action.category, policy, watchBots: settings.antiNukeWatchBots, count };
 	const open = await readOpenAntiNukeIncident(guild.id, executorId, action.category);
 	if (open !== null) {
-		await appendToAntiNukeIncident(guild, open, action.entry, member?.user?.bot ?? false);
+		// An entry the gateway gave again was already added to it:
+		if (added) await appendToAntiNukeIncident(guild, open, action, member?.user?.bot ?? false);
 		await retryFailedPunishment(context, open);
 		return;
 	}
@@ -177,9 +178,8 @@ async function handleAntiNukeAction(guild: Guild, executorId: Snowflake, action:
 		const { data, bot } = await respond(context);
 		const entries = await readAntiNukeRecentEntries(guild.id, executorId, action.category, policy.window);
 		const incident = await openAntiNukeIncident(guild, {
-			data: { ...data, entries: entries.length === 0 ? [action.entry] : entries },
-			bot,
-			count
+			data: { ...data, entries: entries.length === 0 ? [action.entry] : entries, actionCount: count },
+			bot
 		});
 		recorded = incident !== null;
 	} finally {
@@ -211,7 +211,7 @@ interface ResponseContext {
  *
  * @returns What the incident records, but its actions, and whether the executor is an app.
  */
-async function respond(context: ResponseContext): Promise<{ data: Omit<AntiNukeIncidentCreateData, 'entries'>; bot: boolean }> {
+async function respond(context: ResponseContext): Promise<{ data: Omit<AntiNukeIncidentCreateData, 'entries' | 'actionCount'>; bot: boolean }> {
 	const { guild, executorId, category, policy, count } = context;
 	const target = await readAntiNukeTarget(guild, executorId);
 	const response = planAntiNukeResponse(policy, target, context.watchBots);

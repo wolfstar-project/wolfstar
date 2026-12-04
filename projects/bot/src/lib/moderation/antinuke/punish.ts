@@ -150,21 +150,36 @@ async function stripRoles(guild: Guild, member: GuildMember, userId: Snowflake, 
 }
 
 /**
+ * What giving the roles of an incident back did.
+ */
+export interface AntiNukeRolesBack {
+	/**
+	 * The roles given back.
+	 */
+	readonly given: readonly Snowflake[];
+	/**
+	 * The roles that still exist but are not below the highest role of the bot, which it cannot give until it is moved
+	 * above them.
+	 */
+	readonly blocked: readonly Snowflake[];
+}
+
+/**
  * Gives a member back the roles an incident took, the ones that still exist and the bot can give; the roles they got
- * meanwhile are kept.
+ * meanwhile are kept. A role that was deleted, or is managed by an integration, cannot be given back and is left out.
  *
  * @param guild - The guild.
  * @param userId - The member.
  * @param roleIds - The roles the incident took.
  * @param reason - The reason of the edit.
- * @returns The roles given back, `null` when the user is no longer a member.
+ * @returns The roles given back and the ones above the bot, `null` when the user is no longer a member.
  */
 export async function giveAntiNukeRolesBack(
 	guild: Guild,
 	userId: Snowflake,
 	roleIds: readonly Snowflake[],
 	reason: string
-): Promise<Snowflake[] | null> {
+): Promise<AntiNukeRolesBack | null> {
 	const { gatewayClient } = container;
 	const member = await gatewayClient.members.fetch(guild.id, userId).catch(() => null);
 	if (member === null) return null;
@@ -173,16 +188,18 @@ export async function giveAntiNukeRolesBack(
 	const ownHighest = await me.roles.fetchHighest();
 	const current = new Set(member.roles.ids);
 	const given: Snowflake[] = [];
+	const blocked: Snowflake[] = [];
 	for (const roleId of roleIds) {
 		if (current.has(roleId)) continue;
 
 		const role = await gatewayClient.roles.fetch(guild.id, roleId).catch(() => null);
-		if (role === null || role.managed || ownHighest === null || ownHighest.comparePositionTo(role) <= 0) continue;
-		given.push(roleId);
+		if (role === null || role.managed) continue;
+		if (ownHighest === null || ownHighest.comparePositionTo(role) <= 0) blocked.push(roleId);
+		else given.push(roleId);
 	}
-	if (given.length === 0) return [];
+	if (given.length === 0) return { given, blocked };
 
 	await Promise.all(given.map((roleId) => markOwnRoleChange(guild.id, userId, roleId, 'add')));
 	await gatewayClient.api.guilds.editMember(guild.id, userId, { roles: [...current, ...given] }, { reason });
-	return given;
+	return { given, blocked };
 }

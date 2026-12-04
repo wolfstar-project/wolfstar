@@ -461,6 +461,7 @@ namespace public {
     outcome          pg.enum(AntiNukeOutcome)
     detail           String?
     entries          AntiNukeIncidentEntries      @default(sql`'[]'::jsonb`)
+    actionCount      Int                          @default(0) @map("action_count")
     takenRoles       BigInt[]                     @default([]) @noCheck(elementNotNull) @map("taken_roles")
     caseId           Int?                         @map("case_id")
     channelId        BigInt?                      @map("channel_id")

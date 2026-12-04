@@ -38,12 +38,24 @@ function getOpenIncidentKey(guildId: Snowflake, executorId: Snowflake, category:
 const localOpenIncidents = new Map<string, { readonly id: string; readonly expiresAt: number }>();
 
 /**
+ * Forgets the open incidents of this process whose window ended, as Redis expires its keys: an incident is only read
+ * again when the same executor acts, so one who never does would stay.
+ */
+function sweepLocalOpenIncidents(now: number) {
+	for (const [key, incident] of localOpenIncidents) {
+		if (incident.expiresAt <= now) localOpenIncidents.delete(key);
+	}
+}
+
+/**
  * Remembers the incident opened for who crossed the threshold of a category, for the window of its policy, so the
  * actions they keep making are added to it instead of opening another one.
  */
 async function rememberOpenIncident(guildId: Snowflake, executorId: Snowflake, category: AntiNukeCategory, incidentId: string, window: number) {
 	const key = getOpenIncidentKey(guildId, executorId, category);
-	localOpenIncidents.set(key, { id: incidentId, expiresAt: Date.now() + window * 1000 });
+	const now = Date.now();
+	sweepLocalOpenIncidents(now);
+	localOpenIncidents.set(key, { id: incidentId, expiresAt: now + window * 1000 });
 
 	const { redis } = container;
 	if (redis?.status !== 'ready') return;
@@ -101,7 +113,6 @@ export function releaseAntiNukeIncidentClaim(guildId: Snowflake, executorId: Sno
 export interface AntiNukeIncidentReport {
 	readonly data: AntiNukeIncidentCreateData;
 	readonly bot: boolean;
-	readonly count: number;
 }
 
 /**
@@ -135,7 +146,7 @@ export async function openAntiNukeIncident(guild: Guild, report: AntiNukeInciden
 	const view: Omit<AntiNukeIncidentView, 'alertRoleId' | 'buttons'> = {
 		incident,
 		bot: report.bot,
-		count: report.count,
+		count: incident.actionCount,
 		window: policy.window,
 		duration: policy.duration,
 		timeFormat
@@ -187,11 +198,16 @@ async function notifyOwner(guild: Guild, t: ReturnType<typeof createTranslator>,
  *
  * @param guild - The guild.
  * @param incidentId - The incident.
- * @param entry - The action.
+ * @param action - The action, and how many actions it stands for.
  * @param bot - Whether the executor is an app.
  */
-export async function appendToAntiNukeIncident(guild: Guild, incidentId: string, entry: AntiNukeIncidentEntry, bot: boolean): Promise<void> {
-	const incident = await appendAntiNukeIncidentEntries(container.prisma, incidentId, [entry]);
+export async function appendToAntiNukeIncident(
+	guild: Guild,
+	incidentId: string,
+	action: { readonly entry: AntiNukeIncidentEntry; readonly weight: number },
+	bot: boolean
+): Promise<void> {
+	const incident = await appendAntiNukeIncidentEntries(container.prisma, incidentId, action.entry, action.weight);
 	if (incident === null || incident.channelId === null || incident.messageId === null) return;
 	if (!(await claimOnce(`antinuke-edit:${incidentId}`, Math.ceil(EditDelay / 1000)))) return;
 
@@ -217,7 +233,7 @@ export async function refreshAntiNukeIncidentMessage(guild: Guild, incidentId: s
 		const body = renderAntiNukeIncident(t, {
 			incident,
 			bot: executorBot,
-			count: incident.entries.length,
+			count: incident.actionCount,
 			window: policy.window,
 			duration: policy.duration,
 			alertRoleId: settings.antiNukeAlertRole,

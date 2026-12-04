@@ -148,6 +148,11 @@ export interface AntiNukeIncident {
 	readonly outcome: AntiNukeOutcome;
 	readonly detail: string | null;
 	readonly entries: readonly AntiNukeIncidentEntry[];
+	/**
+	 * How many actions the executor made, the ones past {@linkcode MaximumAntiNukeIncidentEntries} and the ones an entry
+	 * stands for (a prune of members) included.
+	 */
+	readonly actionCount: number;
 	readonly takenRoles: readonly Snowflake[];
 	readonly caseId: number | null;
 	readonly channelId: Snowflake | null;
@@ -168,6 +173,10 @@ export interface AntiNukeIncidentCreateData {
 	readonly outcome: AntiNukeOutcome;
 	readonly detail: string | null;
 	readonly entries: readonly AntiNukeIncidentEntry[];
+	/**
+	 * How many actions crossed the threshold.
+	 */
+	readonly actionCount: number;
 	readonly takenRoles: readonly Snowflake[];
 	readonly caseId: number | null;
 }

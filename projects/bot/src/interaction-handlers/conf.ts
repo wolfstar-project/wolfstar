@@ -5,7 +5,8 @@ import { type ReadonlyGuildData } from 'wolfstar-database';
 import { fetchUserReportEnabled, toggleUserReportEnabled } from '#lib/database';
 import { canManageServerSettingsFrom, CommandPermissionLevel, hasCommandPermissionLevel } from '#lib/structures/commands/permissions';
 import { isHoneypotSettingsWrite, writeHoneypotSettings } from '#lib/moderation/honeypot/settings';
-import { readAntiNukeWriteDenial } from '#lib/moderation/antinuke/access';
+import { AntiNukeDenialKeys, readAntiNukeWriteDenial } from '#lib/moderation/antinuke/access';
+import { getAntiNukeWriteDenial } from '#lib/moderation/antinuke/trust';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { downloadConfigurationFile } from '#lib/database/settings/transfer/attachment';
 import { MaximumConfigurationFileSize } from '#lib/database/settings/transfer/format';
@@ -368,15 +369,30 @@ export class UserInteractionHandler extends InteractionHandler {
 		if (confirmed === null) return null;
 		if (!confirmed) return interaction.followup(renderStatus('info', t('commands/conf:menuResetCancelled')));
 
-		// A reset of the honeypot takes the warning off its channel, as `/honeypot disable` does:
+		// Who may change the Anti-Nuke is read again from the settings the write is made on, since it may have changed
+		// while the prompt waited: the keys of the Anti-Nuke are left out when the user may no longer reset them.
 		const data = Object.assign({}, ...keys.map((key) => reset(key))) as Partial<ReadonlyGuildData>;
+		const ownerId = (await container.gatewayClient.guilds.resolve(guildId))?.ownerId ?? null;
+		let lateDenial: ReturnType<typeof getAntiNukeWriteDenial> = null;
+		const allowed = (settings: ReadonlyGuildData): Partial<ReadonlyGuildData> => {
+			lateDenial = getAntiNukeWriteDenial(Object.keys(data), settings, ownerId, interaction.user.id);
+			if (lateDenial === null) return data;
+			return Object.fromEntries(Object.entries(data).filter(([key]) => !key.startsWith('antiNuke'))) as Partial<ReadonlyGuildData>;
+		};
+
+		// A reset of the honeypot takes the warning off its channel, as `/honeypot disable` does:
 		let notes: string[] = [];
 		if (isHoneypotSettingsWrite(Object.keys(data))) {
-			const written = await writeHoneypotSettings(guildId, data as never, interaction.user.id, t);
+			const written = await writeHoneypotSettings(guildId, allowed as never, interaction.user.id, t);
 			if (!written.ok) return interaction.followup(renderStatus('error', written.error));
 			notes = written.notes;
 		} else {
-			await writeSettings(guildId, data, interaction.user.id);
+			await writeSettings(guildId, allowed, interaction.user.id);
+		}
+
+		const denied = lateDenial as ReturnType<typeof getAntiNukeWriteDenial>;
+		if (denied !== null && Object.keys(data).every((key) => key.startsWith('antiNuke'))) {
+			return interaction.followup(renderStatus('error', t(AntiNukeDenialKeys[denied])));
 		}
 
 		// The click was answered with the prompt, so the menu is edited as the message of the bot it is:
