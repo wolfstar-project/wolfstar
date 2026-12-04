@@ -1,7 +1,6 @@
 import type { Translator } from '#lib/structures/commands/utils';
 import { getWebsiteUrl } from '#utils/website';
-import { chatInputApplicationCommandMention, inlineCode, userMention } from '@discordjs/formatters';
-import { container } from '@wolfstar/http-framework';
+import { inlineCode, userMention } from '@discordjs/formatters';
 import {
 	ButtonStyle,
 	ComponentType,
@@ -27,19 +26,22 @@ export interface SetupWelcome {
 	readonly userId: Snowflake;
 	readonly guildId: Snowflake;
 	readonly guildName: string;
-	/** The ID of `/setup` in the server, `null` when it could not be added. */
-	readonly setupCommandId: Snowflake | null;
+	/** Where the setup starts: the message with its button, or the server when the bot could post it nowhere. */
+	readonly setupUrl: string;
 }
 
 /**
  * The direct message that thanks who added the bot to a server: what to do first, `/setup` before the rest, and the
- * links to the dashboard of the server and to the support server.
+ * links to the setup, to the dashboard of the server and to the support server.
+ *
+ * @remarks The commands are written as code and not mentioned: a direct message cannot open a command that only runs
+ * in a server, so Discord shows its mention as plain text. The button to the setup takes its place.
  */
 export function renderSetupWelcome(t: Translator, welcome: SetupWelcome): RESTPostAPIChannelMessageJSONBody {
 	const steps = [
-		t(`${Root}:welcomeStepSetup`, { command: mentionCommand('setup', welcome.setupCommandId) }),
-		t(`${Root}:welcomeStepCommands`, { command: mentionCommand('commands', getGlobalCommandId('commands')) }),
-		t(`${Root}:welcomeStepSettings`, { command: mentionCommand('settings server', getGlobalCommandId('settings')) })
+		t(`${Root}:welcomeStepSetup`, { command: inlineCode('/setup') }),
+		t(`${Root}:welcomeStepCommands`, { command: inlineCode('/commands') }),
+		t(`${Root}:welcomeStepSettings`, { command: inlineCode('/settings server') })
 	];
 
 	return {
@@ -60,6 +62,7 @@ export function renderSetupWelcome(t: Translator, welcome: SetupWelcome): RESTPo
 					{
 						type: ComponentType.ActionRow,
 						components: [
+							{ type: ComponentType.Button, style: ButtonStyle.Link, label: t(`${Root}:welcomeOpenSetup`), url: welcome.setupUrl },
 							{
 								type: ComponentType.Button,
 								style: ButtonStyle.Link,
@@ -73,18 +76,6 @@ export function renderSetupWelcome(t: Translator, welcome: SetupWelcome): RESTPo
 			}
 		]
 	};
-}
-
-/**
- * Mentions a command, so a click writes it, or writes it as text when Discord gave it no ID. The mention of a subcommand
- * takes its path as it is written.
- */
-function mentionCommand(path: string, id: Snowflake | null): string {
-	return id === null ? inlineCode(`/${path}`) : chatInputApplicationCommandMention(path, id);
-}
-
-function getGlobalCommandId(name: string): Snowflake | null {
-	return container.applicationCommandRegistry?.getLoadedChatInputCommands().get(name)?.getGlobalId() ?? null;
 }
 
 function text(content: string): APITextDisplayComponent {

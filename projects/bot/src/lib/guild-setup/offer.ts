@@ -5,6 +5,7 @@ import { renderSetupAnnouncement } from '#lib/guild-setup/render';
 import { renderSetupWelcome } from '#lib/guild-setup/welcome';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { DiscordSnowflake } from '@sapphire/snowflake';
+import { messageLink } from '@discordjs/formatters';
 import { container } from '@wolfstar/http-framework';
 import { fetchT } from '@wolfstar/plugin-i18next';
 import type { Guild } from '@wolfstar/plugin-gateway';
@@ -41,13 +42,18 @@ function getPosition(channel: object): number {
 	return 'position' in channel && typeof channel.position === 'number' ? channel.position : 0;
 }
 
-async function postAnnouncement(guild: Guild, t: Translator): Promise<boolean> {
+/**
+ * Posts the message with the button that opens the setup.
+ *
+ * @returns The link to the message, or `null` when the bot could post in no channel.
+ */
+async function postAnnouncement(guild: Guild, t: Translator): Promise<string | null> {
 	const body = renderSetupAnnouncement(t, guild.id);
 	for (const channelId of await getCandidateChannels(guild)) {
 		const sent = await resolveOnErrorCodes(container.gatewayClient.api.channels.createMessage(channelId, body), ...IgnoredCodes);
-		if (sent !== null) return true;
+		if (sent !== null) return messageLink(channelId, sent.id, guild.id);
 	}
-	return false;
+	return null;
 }
 
 /**
@@ -83,13 +89,13 @@ async function findInviter(guild: Guild): Promise<Snowflake | null> {
 /**
  * Thanks who added the bot, or the owner when the audit log does not say, in a direct message that points to `/setup`.
  */
-async function thankInviter(guild: Guild, t: Translator, setupCommandId: Snowflake | null): Promise<boolean> {
+async function thankInviter(guild: Guild, t: Translator, setupUrl: string): Promise<boolean> {
 	const { api } = container.gatewayClient;
 	const userId = (await findInviter(guild)) ?? guild.ownerId;
 	const channel = await resolveOnErrorCodes(api.users.createDM(userId), RESTJSONErrorCodes.CannotSendMessagesToThisUser);
 	if (channel === null) return false;
 	const sent = await resolveOnErrorCodes(
-		api.channels.createMessage(channel.id, renderSetupWelcome(t, { userId, guildId: guild.id, guildName: guild.name, setupCommandId })),
+		api.channels.createMessage(channel.id, renderSetupWelcome(t, { userId, guildId: guild.id, guildName: guild.name, setupUrl })),
 		RESTJSONErrorCodes.CannotSendMessagesToThisUser
 	);
 	return sent !== null;
@@ -119,17 +125,18 @@ export async function offerGuildSetup(guild: Guild): Promise<boolean> {
 	const first = await container.redis.set(`wolfstar:setup:offered:${guild.id}`, '1', 'EX', OfferedSeconds, 'NX');
 	if (first === null) return skip('it was offered the setup within the last week');
 
-	// The direct message points to the command, so the server has it before anything is sent:
-	const setupCommandId = await addSetupCommand(guild.id).catch((error) => {
+	// The messages point to the command, so the server has it before anything is sent:
+	await addSetupCommand(guild.id).catch((error) => {
 		container.logger.warn(`[Setup] Could not add /setup to ${guild.id}:`, error);
-		return null;
 	});
 
 	const t = createTranslator(await fetchT(guild));
-	const posted = await postAnnouncement(guild, t);
+	const announcement = await postAnnouncement(guild, t);
+	const posted = announcement !== null;
 	if (!posted) container.logger.debug(`[Setup] Could not post the setup in any channel of ${guild.id}`);
 
-	const thanked = await thankInviter(guild, t, setupCommandId);
+	// The button of the direct message leads to the setup, or to the server when there is no message to show:
+	const thanked = await thankInviter(guild, t, announcement ?? `https://discord.com/channels/${guild.id}`);
 	if (!thanked) container.logger.debug(`[Setup] Could not thank who added the bot to ${guild.id} in a direct message`);
 	if (!posted && !thanked) container.logger.warn(`[Setup] Could not tell ${guild.id} about the setup in a channel nor in private`);
 	return posted || thanked;

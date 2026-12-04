@@ -2113,6 +2113,7 @@ declare module "i18next" {
         welcomeStepSetup: "Run {{command}} in the server to pick the modules, the channels I post in, the roles of your staff and my language";
         welcomeStepCommands: "Browse every command with {{command}}";
         welcomeStepSettings: "Change any choice later with {{command}}";
+        welcomeOpenSetup: "Start setup";
         welcomeDashboard: "Dashboard";
         welcomeSupport: "Support server";
         goodbyeTitle: "Goodbye!";
