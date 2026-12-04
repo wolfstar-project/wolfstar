@@ -21,17 +21,26 @@ export async function fetchGuildTranslator(guildId: Snowflake): Promise<Translat
 /**
  * Why a member cannot report a subject, before they are asked for a reason.
  *
+ * @remarks A bot cannot be reported: it is not a member the moderators can talk to, and what it does is decided by
+ * whoever added it, who the moderators can reach by removing it.
+ *
  * @param t - The function to translate with, in the language of the member.
  * @returns The translated reason, or `null` when the subject can be reported.
  */
-export async function getReportDenial(t: Translator, guildId: Snowflake, reporterId: Snowflake, targetId: Snowflake): Promise<string | null> {
+export async function getReportDenial(
+	t: Translator,
+	guildId: Snowflake,
+	reporterId: Snowflake,
+	subject: Pick<ReportSubject, 'targetId' | 'targetBot'>
+): Promise<string | null> {
 	const settings = await readSettings(guildId);
 	// `/report` is denied before it asks anything, this is for the form that was open when the module was turned off:
 	if (!settings.modulesReports) return t('preconditions:disabledModuleReports');
 	if (settings.reportsChannel === null) return t('commands/report:notConfigured');
 	if (settings.reportsBlockedUsers.includes(reporterId)) return t('commands/report:blocked');
-	if (targetId === reporterId) return t('commands/report:targetSelf');
-	if (targetId === container.gatewayClient.user?.id) return t('commands/report:targetWolf');
+	if (subject.targetId === reporterId) return t('commands/report:targetSelf');
+	if (subject.targetId === container.gatewayClient.user?.id) return t('commands/report:targetWolf');
+	if (subject.targetBot === true) return t('commands/report:targetBot');
 	return null;
 }
 
@@ -73,7 +82,7 @@ export async function submitReportOutcome(
 	subject: ReportSubject,
 	reason: string
 ): Promise<ReportSubmission> {
-	const denial = await getReportDenial(t, guildId, reporterId, subject.targetId);
+	const denial = await getReportDenial(t, guildId, reporterId, subject);
 	if (denial !== null) {
 		container.logger.debug(`[REPORTS] ${reporterId} of ${guildId} was refused a report of ${subject.targetId}`);
 		return { kind: 'error', text: denial };

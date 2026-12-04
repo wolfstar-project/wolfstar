@@ -1,5 +1,5 @@
 import { getAppealUrl, shouldLinkAppeal } from '#lib/moderation/appeals';
-import { downloadCaseProof } from '#lib/moderation/caseProof';
+import { downloadCaseProof, uploadCaseProof } from '#lib/moderation/caseProof';
 import { classifyDirectMessageError, type DirectMessageFailure } from '#lib/moderation/common/directMessage';
 import type { TypeVariation } from '#utils/moderationConstants';
 import { fetchGuildT, getTranslationKey } from '#lib/moderation/common';
@@ -419,13 +419,17 @@ export abstract class ModerationAction<ContextType = never, Type extends TypeVar
 		// The proof is shown between the duration and the reason, in its own part of the container:
 		const parts: APIComponentInContainer[] = [];
 		if (proof !== null) {
-			lines.push(t('commands/moderation:moderationDmProof'));
+			lines.push(
+				proof.file === undefined
+					? t('commands/moderation:moderationDmProofLink', { url: proof.url })
+					: t('commands/moderation:moderationDmProof')
+			);
 			parts.push({ type: ComponentType.TextDisplay, content: lines.splice(0).join('\n') });
 			parts.push({
 				type: ComponentType.MediaGallery,
 				items: [
 					{
-						media: { url: `attachment://${proof.name}` },
+						media: { url: proof.url },
 						description: t('commands/moderation:moderationDmProofDescription'),
 						spoiler: true
 					}
@@ -448,7 +452,7 @@ export abstract class ModerationAction<ContextType = never, Type extends TypeVar
 		parts.push({ type: ComponentType.TextDisplay, content: lines.join('\n') });
 		return {
 			components: [{ type: ComponentType.Container as const, accent_color: getTypeColor(entry), components: parts }],
-			...(proof === null ? {} : { files: [{ name: proof.name, data: proof.data, contentType: proof.contentType }] }),
+			...(proof?.file === undefined ? {} : { files: [proof.file] }),
 			flags: MessageFlags.IsComponentsV2,
 			allowed_mentions: { parse: [] }
 		};
@@ -456,9 +460,10 @@ export abstract class ModerationAction<ContextType = never, Type extends TypeVar
 
 	/**
 	 * Reads the proof the moderator gave, which the direct message shows. The case has no number yet, so the file is the
-	 * one of the command, sent with the message instead of linked: the link of a file of an interaction stops working
-	 * after a while. A proof that cannot be read does not keep the message from being sent, and the answer of the
-	 * command tells it as it does for the moderation log.
+	 * one of the command: it is uploaded to the CDN when that is set up, and the message links it from there, or else it
+	 * is sent with the message, since the link of a file of an interaction stops working after a while. A proof that cannot
+	 * be read does not keep the message from being sent, and the answer of the command tells it as it does for the
+	 * moderation log.
 	 *
 	 * @returns The file, `null` for an undo, which has no proof of its own, and when there is no file to show.
 	 */
@@ -468,9 +473,13 @@ export abstract class ModerationAction<ContextType = never, Type extends TypeVar
 		const download = await downloadCaseProof(data.proof);
 		if (!download.ok) return null;
 
+		const uploaded = await uploadCaseProof(download.data, data.proof.content_type?.split(';')[0]?.trim().toLowerCase());
+		if (uploaded !== null) return { url: uploaded };
+
 		const extension =
 			/\.([a-z0-9]{1,5})$/i.exec(data.proof.filename)?.[1] ?? data.proof.content_type?.split('/')[1]?.replace(/[^a-z0-9]/gi, '') ?? 'bin';
-		return { name: `proof.${extension.toLowerCase()}`, data: download.data, contentType: data.proof.content_type };
+		const name = `proof.${extension.toLowerCase()}`;
+		return { url: `attachment://${name}`, file: { name, data: download.data, contentType: data.proof.content_type } };
 	}
 }
 
@@ -483,12 +492,12 @@ function isRefusedProof(error: unknown) {
 }
 
 /**
- * The file of a proof, as the direct message of a case carries it.
+ * The proof of a case, as the direct message shows it: a link to the file on the CDN, or the file that goes with the
+ * message.
  */
 interface DirectMessageProof {
-	name: string;
-	data: Buffer;
-	contentType: string | undefined;
+	url: string;
+	file?: { name: string; data: Buffer; contentType: string | undefined };
 }
 
 export declare namespace ModerationAction {
