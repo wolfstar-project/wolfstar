@@ -50,10 +50,11 @@ const PortableTypes = new Set<SchemaKeyType>([
 ]);
 
 /**
- * Whether the value of a setting is the same in every server, so it goes in the file.
+ * Whether the value of a setting is the same in every server, so it goes in the file. The settings of the Anti-Nuke
+ * never do: only the owner and the immune users write them, and an import is made by an administrator.
  */
 export function isPortableKey(key: SchemaKey): boolean {
-	return PortableTypes.has(key.type);
+	return PortableTypes.has(key.type) && !key.name.startsWith('anti-nuke.');
 }
 
 /**

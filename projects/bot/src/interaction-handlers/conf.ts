@@ -5,6 +5,7 @@ import { type ReadonlyGuildData } from 'wolfstar-database';
 import { fetchUserReportEnabled, toggleUserReportEnabled } from '#lib/database';
 import { canManageServerSettingsFrom, CommandPermissionLevel, hasCommandPermissionLevel } from '#lib/structures/commands/permissions';
 import { isHoneypotSettingsWrite, writeHoneypotSettings } from '#lib/moderation/honeypot/settings';
+import { readAntiNukeWriteDenial } from '#lib/moderation/antinuke/access';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { downloadConfigurationFile } from '#lib/database/settings/transfer/attachment';
 import { MaximumConfigurationFileSize } from '#lib/database/settings/transfer/format';
@@ -103,6 +104,9 @@ export class UserInteractionHandler extends InteractionHandler {
 
 			const key = this.getKey(action);
 			if (key === null || action.verb !== 'submit') return fail(t('commands/conf:getNoExt', { key: action.target }));
+
+			const denial = await readAntiNukeWriteDenial(guildId, interaction.user.id, [key.property]);
+			if (denial !== null) return fail(t(denial));
 			return this.submit(interaction, guildId, action, key);
 		}
 
@@ -124,6 +128,11 @@ export class UserInteractionHandler extends InteractionHandler {
 
 		const key = this.getKey(action);
 		if (key === null) return fail(t('commands/conf:getNoExt', { key: action.target }));
+
+		// Only the owner and the immune users change the Anti-Nuke, which an administrator could otherwise turn off; the
+		// editor of a key is not even opened for the others:
+		const denial = await readAntiNukeWriteDenial(guildId, interaction.user.id, [key.property]);
+		if (denial !== null) return fail(t(denial));
 
 		switch (action.verb) {
 			case 'toggle':
@@ -332,7 +341,15 @@ export class UserInteractionHandler extends InteractionHandler {
 	 */
 	private async resetGroup(interaction: ComponentInteraction, guildId: Snowflake, action: SettingsMenuAction, t: Translator) {
 		const group = resolveSettingGroup(action.target) ?? getConfigurableGroups();
-		const keys = getResetKeys(group);
+		// The keys of the Anti-Nuke are reset only by who may change them; a reset of every setting leaves them to the others:
+		const all = getResetKeys(group);
+		const denial = await readAntiNukeWriteDenial(
+			guildId,
+			interaction.user.id,
+			all.map((key) => key.property)
+		);
+		const keys = denial === null ? all : all.filter((key) => !key.property.startsWith('antiNuke'));
+		if (keys.length === 0 && denial !== null) return interaction.reply(renderStatus('error', t(denial)));
 		const module = group.parent === null ? t('commands/conf:menuModuleGeneral') : getSettingTitle(group);
 
 		const prompter = new MessagePrompter(t('commands/conf:menuResetConfirm', { count: keys.length, module }), 'confirm', {

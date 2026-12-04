@@ -14,6 +14,7 @@ export const Tables = [
 	'GuildCommands',
 	'GuildHoneypot',
 	'GuildJoinGuard',
+	'GuildAntiNuke',
 	'GuildOnboarding',
 	'GuildLogs',
 	'GuildLogsOptions',
@@ -150,6 +151,16 @@ export const Columns = {
 		joinGuardSharedBans: ['sharedBans', 'value'],
 		joinGuardAllowedUsers: ['allowedUsers', 'snowflakes'],
 		joinGuardAllowedRoles: ['allowedRoles', 'snowflakes']
+	}),
+	// The policies and the incidents are rows of their own, see `settings/antinuke/storage.ts`:
+	...columns('GuildAntiNuke', {
+		antiNukeEnabled: ['enabled', 'value'],
+		antiNukeLogChannel: ['logChannelId', 'snowflake'],
+		antiNukeAlertRole: ['alertRoleId', 'snowflake'],
+		antiNukeNotifyOwner: ['notifyOwner', 'value'],
+		antiNukeWatchBots: ['watchBots', 'value'],
+		antiNukeImmuneUsers: ['immuneUsers', 'snowflakes'],
+		antiNukeImmuneRoles: ['immuneRoles', 'snowflakes']
 	}),
 	// Only the switch: the log channel, the message and the stages are written with the revision of the row, see
 	// `settings/onboarding/storage.ts`.

@@ -2,6 +2,7 @@ import { SchemaGroup, type NonEmptyArray } from '#lib/database/settings/schema/S
 import { SchemaKey, type ConfigurableKeyValueOptions } from '#lib/database/settings/schema/SchemaKey';
 import {
 	JoinGuardMinimumTrustLimits,
+	MaximumAntiNukeImmuneEntries,
 	MaximumJoinGuardDirectMessageLength,
 	MaximumModerationResponseLength,
 	type GuildDataKey
@@ -167,6 +168,28 @@ export function getConfiguration() {
 			array: true
 		},
 		joinGuardAllowedRoles: { type: 'role', name: 'join-guard.allowed-roles', description: 'settings:joinGuardAllowedRoles', array: true },
+
+		// Anti-Nuke. The policies and the incidents are rows of their own; only the owner and the immune users write these
+		// keys, and only the owner the immune lists (`getAntiNukeWriteDenial`):
+		antiNukeEnabled: { type: 'boolean', name: 'anti-nuke.enabled', description: 'settings:antiNukeEnabled' },
+		antiNukeLogChannel: { type: 'guildTextChannel', name: 'anti-nuke.log-channel', description: 'settings:antiNukeLogChannel' },
+		antiNukeAlertRole: { type: 'role', name: 'anti-nuke.alert-role', description: 'settings:antiNukeAlertRole' },
+		antiNukeNotifyOwner: { type: 'boolean', name: 'anti-nuke.notify-owner', description: 'settings:antiNukeNotifyOwner', default: true },
+		antiNukeWatchBots: { type: 'boolean', name: 'anti-nuke.watch-bots', description: 'settings:antiNukeWatchBots' },
+		antiNukeImmuneUsers: {
+			type: 'user',
+			name: 'anti-nuke.immune-users',
+			description: 'settings:antiNukeImmuneUsers',
+			array: true,
+			maximum: MaximumAntiNukeImmuneEntries
+		},
+		antiNukeImmuneRoles: {
+			type: 'role',
+			name: 'anti-nuke.immune-roles',
+			description: 'settings:antiNukeImmuneRoles',
+			array: true,
+			maximum: MaximumAntiNukeImmuneEntries
+		},
 
 		// Onboarding. The stages, the log channel and the verification message are rows of their own, which `/settings onboarding` and the dashboard edit:
 		onboardingEnabled: { type: 'boolean', name: 'onboarding.enabled', description: 'settings:onboardingEnabled' },
