@@ -102,6 +102,12 @@ export function getProofUploadConfig(): { uploadUrl: string; publicUrl: string; 
 
 	const publicUrl = envParseString('CDN_URL', DefaultCdnUrl).replace(/\/+$/, '');
 	const uploadUrl = envParseString('CDN_UPLOAD_URL', publicUrl).replace(/\/+$/, '');
+
+	// The token and the file never travel in the clear: a host that is not https turns uploads off.
+	if (!uploadUrl.startsWith('https://') || !publicUrl.startsWith('https://')) {
+		container.logger.warn('[MODERATION] CDN_URL and CDN_UPLOAD_URL must be https links, so proofs are not uploaded');
+		return null;
+	}
 	return { uploadUrl, publicUrl, token };
 }
 
