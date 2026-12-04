@@ -1784,6 +1784,7 @@ declare module "i18next" {
         moderationDmBy: "By {{moderator}}";
         moderationDmDuration: "**Duration:** {{duration}}";
         moderationDmProof: "**Proof:**";
+        moderationDmProofLink: "**Proof:** [View Evidence]({{url}})";
         moderationDmProofDescription: "The proof the moderator gave for this case";
         moderationDmReason: "**Reason:**";
         moderationDmNoReason: "No reason provided";
