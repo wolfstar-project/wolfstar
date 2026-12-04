@@ -244,9 +244,11 @@ async function respond(context: ResponseContext): Promise<{ data: Omit<AntiNukeI
  */
 async function retryFailedPunishment(context: ResponseContext, incidentId: string): Promise<void> {
 	const { guild } = context;
+	// The claim comes first: every action of a nuke reaches this, and the incident is read once in the interval at most.
+	if (!(await claimOnce(`antinuke-retry:${incidentId}`, RetryInterval))) return;
+
 	const incident = await fetchAntiNukeIncident(container.prisma.orm, guild.id, incidentId);
 	if (incident === null || incident.outcome !== 'Failed' || incident.resolution !== null) return;
-	if (!(await claimOnce(`antinuke-retry:${incidentId}`, RetryInterval))) return;
 
 	container.logger.debug(`[AntiNuke] ${guild.id}: trying the punishment of incident ${incidentId} again`);
 	const { data, bot } = await respond(context);
