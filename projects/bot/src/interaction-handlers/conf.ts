@@ -373,26 +373,29 @@ export class UserInteractionHandler extends InteractionHandler {
 		// while the prompt waited: the keys of the Anti-Nuke are left out when the user may no longer reset them.
 		const data = Object.assign({}, ...keys.map((key) => reset(key))) as Partial<ReadonlyGuildData>;
 		const ownerId = (await container.gatewayClient.guilds.resolve(guildId))?.ownerId ?? null;
-		let lateDenial: ReturnType<typeof getAntiNukeWriteDenial> = null;
 		const allowed = (settings: ReadonlyGuildData): Partial<ReadonlyGuildData> => {
-			lateDenial = getAntiNukeWriteDenial(Object.keys(data), settings, ownerId, interaction.user.id);
-			if (lateDenial === null) return data;
-			return Object.fromEntries(Object.entries(data).filter(([key]) => !key.startsWith('antiNuke'))) as Partial<ReadonlyGuildData>;
+			const denial = getAntiNukeWriteDenial(Object.keys(data), settings, ownerId, interaction.user.id);
+			if (denial === null) return data;
+
+			const rest = Object.fromEntries(Object.entries(data).filter(([key]) => !key.startsWith('antiNuke')));
+			// Nothing is written when nothing is left, not even an empty change, which would still be audited:
+			if (Object.keys(rest).length === 0) throw new ResetDeniedError(denial);
+			return rest as Partial<ReadonlyGuildData>;
 		};
 
 		// A reset of the honeypot takes the warning off its channel, as `/honeypot disable` does:
 		let notes: string[] = [];
-		if (isHoneypotSettingsWrite(Object.keys(data))) {
-			const written = await writeHoneypotSettings(guildId, allowed as never, interaction.user.id, t);
-			if (!written.ok) return interaction.followup(renderStatus('error', written.error));
-			notes = written.notes;
-		} else {
-			await writeSettings(guildId, allowed, interaction.user.id);
-		}
-
-		const denied = lateDenial as ReturnType<typeof getAntiNukeWriteDenial>;
-		if (denied !== null && Object.keys(data).every((key) => key.startsWith('antiNuke'))) {
-			return interaction.followup(renderStatus('error', t(AntiNukeDenialKeys[denied])));
+		try {
+			if (isHoneypotSettingsWrite(Object.keys(data))) {
+				const written = await writeHoneypotSettings(guildId, allowed as never, interaction.user.id, t);
+				if (!written.ok) return interaction.followup(renderStatus('error', written.error));
+				notes = written.notes;
+			} else {
+				await writeSettings(guildId, allowed, interaction.user.id);
+			}
+		} catch (error) {
+			if (error instanceof ResetDeniedError) return interaction.followup(renderStatus('error', t(AntiNukeDenialKeys[error.denial])));
+			throw error;
 		}
 
 		// The click was answered with the prompt, so the menu is edited as the message of the bot it is:
@@ -419,4 +422,13 @@ export class UserInteractionHandler extends InteractionHandler {
 function getSelectValues(interaction: ComponentInteraction): string[] {
 	const { data } = interaction;
 	return 'values' in data ? [...data.values] : [];
+}
+
+/**
+ * Thrown under the lock of a reset whose keys are all of the Anti-Nuke, when the user may no longer change them.
+ */
+class ResetDeniedError extends Error {
+	public constructor(public readonly denial: NonNullable<ReturnType<typeof getAntiNukeWriteDenial>>) {
+		super('The keys of the reset may not be changed');
+	}
 }
