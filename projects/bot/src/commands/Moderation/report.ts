@@ -86,7 +86,7 @@ export class UserCommand extends Command {
 	 * Opens the modal for the reason of a report, once what is reported was kept for the handler of the modal.
 	 */
 	async #askReason(interaction: InGuild<Command.UserInteraction | Command.MessageInteraction>, t: Translator, subject: ReportSubject) {
-		const denial = await getReportDenial(t, interaction.guildId, interaction.user.id, subject.targetId);
+		const denial = await getReportDenial(t, interaction.guildId, interaction.user.id, subject);
 		if (denial !== null) return interaction.reply(renderStatus('error', denial));
 
 		await savePendingReport(interaction.guildId, interaction.user.id, subject);
@@ -94,6 +94,6 @@ export class UserCommand extends Command {
 	}
 
 	#getSubject(user: APIUser): ReportSubject {
-		return { targetId: user.id, targetTag: getTag(user), message: null };
+		return { targetId: user.id, targetTag: getTag(user), targetBot: user.bot === true, message: null };
 	}
 }

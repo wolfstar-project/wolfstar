@@ -1960,6 +1960,7 @@ declare module "i18next" {
         notConfigured: "Reports are not set up in this server. An administrator can set the reports channel with `/settings server`.";
         targetSelf: "You cannot report yourself.";
         targetWolf: "You cannot report me. If something I did is wrong, tell the moderators of this server.";
+        targetBot: "Bots cannot be reported. If a bot is causing trouble, tell the moderators of this server.";
         targetWebhook: "This message was not written by a member, so there is nobody to report.";
         cooldown: "You sent a report less than {{seconds, number}} seconds ago, please wait before you send another one.";
         duplicate: "This message was already reported, the moderators will look at it.";
