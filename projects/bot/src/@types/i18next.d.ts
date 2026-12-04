@@ -994,9 +994,9 @@ declare module "i18next" {
           reminder: "With `global`, the permission to write is taken away from the role in the whole server, instead of in a channel. With `channels:configured`, the channels of `moderation.lockdown-channels` are locked, or unlocked, together.";
         };
         "/mute": {
-          extendedHelp: "Mutes a member: they lose their roles and get the muted role, which keeps them from writing in the channels and from joining the voice channels, and they get their roles back when they are unmuted. A mute can last a `duration` and be lifted by itself when it ends, and the muted role is given back when they leave and join the server again.\n`create` prepares the mute system: it creates the muted role, or uses the one you give, and sets it up in every channel.";
+          extendedHelp: "Mutes a member, for a `duration` or for good. A mute that lasts up to 28 days is a timeout of Discord when `moderation.mute-timeout` is on or the server has no muted role: they cannot write, react nor talk until it ends, and the case is a timeout in the moderation log. Any other mute gives them the muted role, which keeps them from writing in the channels and from joining the voice channels, takes their other roles until they are unmuted, and is given back when they leave and join the server again.\n`remove` lifts the timeout or the muted role, before it ends. `create` prepares the mute system: it creates the muted role, or uses the one you give, and sets it up in every channel.";
           examples: ["add user:@Pete duration:1h reason:Spamming", "remove user:@Pete", "create"];
-          reminder: "This needs **{{ManageRoles, permissions}}**. When the muted role is not set up yet, an administrator who runs the command is asked to pick or create one, and the mute is made once it is ready.";
+          reminder: "This needs **{{ManageRoles, permissions}}**, and I only time out the members whose highest role is below mine. When the muted role is not set up yet and the mute is not a timeout, an administrator who runs the command is asked to pick or create one, and the mute is made once it is ready. With `moderation.track-timeouts`, the timeouts given from Discord are cases too.";
         };
         "/note": {
           extendedHelp: "Adds a note to a member: a case of the moderation log that is not a punishment. The member is never told about it, whatever the settings of the direct messages say, and it does not count as a warning.\nIt has nothing to undo, but it can be edited and archived like any other case.";
@@ -1101,11 +1101,6 @@ declare module "i18next" {
           extendedHelp: "Manages the sticky roles of a member: the roles they get back when they leave and join the server again. `show` lists them, `add` and `remove` change them, and `reset` removes all of them.";
           examples: ["add user:@Pete role:@Veteran", "show user:@Pete", "reset user:@Pete"];
           reminder: "The muted role and the roles of a restriction are given back by themselves while the action is in course.";
-        };
-        "/timeout": {
-          extendedHelp: "Times out a member with the timeout of Discord, as a case of the moderation log: they cannot write, react nor talk until it ends, 28 days later at most. `remove` lifts it before.";
-          examples: ["add user:@Pete duration:10m reason:Flooding the chat", "remove user:@Pete"];
-          reminder: "This needs **{{ModerateMembers, permissions}}**, and I only time out the members whose highest role is below mine. With `moderation.track-timeouts`, the timeouts given from Discord are cases too.";
         };
         "/unrestrict": {
           extendedHelp: "Lifts a restriction of `/restrict` from a member before it ends: the attachments, the embeds, the external emojis, the reactions or the voice channels are theirs again.";
@@ -1573,9 +1568,6 @@ declare module "i18next" {
         voiceKickDescription: "Hit somebody with the 👢 for singing so bad and loud.";
         vmuteRemoveDescription: "Get somebody's microphone back so they can talk.";
         warnDescription: "File a warning to somebody, or remove one.";
-        timeoutDescription: "Time out a user, or remove a time out.";
-        timeoutAddDescription: "Time out a user.";
-        timeoutRemoveDescription: "Remove a time out from a user.";
         timeoutNotModeratable: "The target cannot be timed out by me.";
         banName: "ban";
         banAddName: "add";
@@ -1587,9 +1579,6 @@ declare module "i18next" {
         muteRemoveName: "remove";
         muteCreateName: "create";
         noteName: "note";
-        timeoutName: "timeout";
-        timeoutAddName: "add";
-        timeoutRemoveName: "remove";
         vmuteName: "vmute";
         vmuteAddName: "add";
         vmuteRemoveName: "remove";
@@ -3564,8 +3553,8 @@ declare module "i18next" {
         appealsEnabled: "Whether the members can appeal their bans, mutes and timeouts on the website. The direct message of the punishment links to the appeal page.";
         appealsChannel: "The channel I send the appeals to, where the staff approves or denies them. Without it, they are only on the dashboard.";
         appealsBans: "Whether the bans can be appealed.";
-        appealsMutes: "Whether the mutes can be appealed.";
-        appealsTimeouts: "Whether the timeouts can be appealed.";
+        appealsMutes: "Whether the mutes, timeouts included, can be appealed.";
+        appealsWarnings: "Whether the warnings can be appealed.";
         appealsManagerRoles: "The roles that review the appeals, besides the moderators.";
         appealsPingRoles: "The roles I mention when an appeal arrives.";
         appealsAnonymous: "Whether the member is never told who decided their appeal.";
@@ -3754,7 +3743,7 @@ declare module "i18next" {
           appealsChannel: "Appeals Channel";
           appealsBans: "Appeal Bans";
           appealsMutes: "Appeal Mutes";
-          appealsTimeouts: "Appeal Timeouts";
+          appealsWarnings: "Appeal Warnings";
           appealsManagerRoles: "Appeal Manager Roles";
           appealsPingRoles: "Appeal Ping Roles";
           appealsAnonymous: "Anonymous Appeals";

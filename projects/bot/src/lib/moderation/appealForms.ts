@@ -1,4 +1,4 @@
-import type { AppealableCase } from '#lib/moderation/appeals';
+import { formTakesType, type AppealableCase } from '#lib/moderation/appeals';
 import { days } from 'wolfstar-shared';
 import type { AnyNamespace, TFunction } from '@wolfstar/plugin-i18next';
 import type { Snowflake } from 'discord-api-types/v10';
@@ -92,7 +92,7 @@ export function getAppealFormAccess<Case extends AppealableCase>(input: AppealFo
 	if (form.requiredRoles.length > 0 && !form.requiredRoles.some((role) => roles?.includes(role))) return { open: false, lock: 'missingRole' };
 
 	const appealed = new Set(appeals.map((appeal) => appeal.caseId));
-	const cases = input.cases.filter((entry) => !appealed.has(entry.id) && (form.types.length === 0 || form.types.includes(entry.type)));
+	const cases = input.cases.filter((entry) => !appealed.has(entry.id) && formTakesType(form.types, entry.type));
 	if (cases.length === 0) return { open: false, lock: 'noEligibleCase' };
 
 	const denied = Math.max(0, ...appeals.filter((appeal) => appeal.status === 'denied').map((appeal) => appeal.decidedAt ?? appeal.createdAt));

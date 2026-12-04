@@ -2,6 +2,8 @@ import {
 	decodeAppealId,
 	encodeAppealId,
 	findAppealableCases,
+	formTakesType,
+	getAppealUndoActionName,
 	getAppealUrl,
 	isAppealable,
 	parseAppealCase,
@@ -10,7 +12,7 @@ import {
 import { TypeVariation } from '#utils/moderationConstants';
 
 describe('appeals', () => {
-	const settings = { appealsEnabled: true, appealsBans: true, appealsMutes: false, appealsTimeouts: true };
+	const settings = { appealsEnabled: true, appealsBans: true, appealsMutes: false, appealsWarnings: false };
 	const entry = (id: number, type: TypeVariation, state: 'open' | 'undo' | 'completed' | 'archived' = 'open', userId = 'u'): AppealableCase => ({
 		id,
 		type,
@@ -27,6 +29,26 @@ describe('appeals', () => {
 		expect(isAppealable({ ...settings, appealsEnabled: false }, TypeVariation.Ban)).toBe(false);
 	});
 
+	test('GIVEN a mute THEN a timeout follows it, since the mutes time the member out', () => {
+		expect(isAppealable(settings, TypeVariation.Timeout)).toBe(false);
+		expect(isAppealable({ ...settings, appealsMutes: true }, TypeVariation.Timeout)).toBe(true);
+		expect(isAppealable({ ...settings, appealsMutes: true }, TypeVariation.Mute)).toBe(true);
+	});
+
+	test('GIVEN the warnings are enabled THEN a warning can be appealed, and undone as one', () => {
+		expect(isAppealable({ ...settings, appealsWarnings: true }, TypeVariation.Warning)).toBe(true);
+		expect(isAppealable({ ...settings, appealsWarnings: true }, TypeVariation.Kick)).toBe(false);
+		expect(getAppealUndoActionName(TypeVariation.Warning)).toBe('warning');
+	});
+
+	test('GIVEN a form that lists the mutes THEN it takes the timeouts, and a form that lists none takes every type', () => {
+		expect(formTakesType([TypeVariation.Mute], TypeVariation.Timeout)).toBe(true);
+		expect(formTakesType([TypeVariation.Timeout], TypeVariation.Mute)).toBe(true);
+		expect(formTakesType([TypeVariation.Mute], TypeVariation.Ban)).toBe(false);
+		expect(formTakesType([TypeVariation.Warning], TypeVariation.Warning)).toBe(true);
+		expect(formTakesType([], TypeVariation.Warning)).toBe(true);
+	});
+
 	test('GIVEN the cases of a member THEN the latest one in course of each type is appealable', () => {
 		const cases = [
 			entry(1, TypeVariation.Ban, 'completed'),
@@ -36,6 +58,24 @@ describe('appeals', () => {
 		];
 
 		expect(findAppealableCases(cases, 'u', settings).map((item) => item.id)).toEqual([2]);
+	});
+
+	test('GIVEN a timeout and a mute THEN they are one kind, and the latest of them counts', () => {
+		const enabled = { ...settings, appealsMutes: true };
+
+		expect(findAppealableCases([entry(1, TypeVariation.Timeout), entry(2, TypeVariation.Mute)], 'u', enabled).map((item) => item.id)).toEqual([
+			2
+		]);
+		// The mute that ended the timeout is the latest of the kind, so nothing is left to appeal:
+		expect(findAppealableCases([entry(1, TypeVariation.Timeout), entry(2, TypeVariation.Mute, 'undo')], 'u', enabled)).toEqual([]);
+	});
+
+	test('GIVEN a warning THEN it is appealable while the guild takes warnings, until it is removed', () => {
+		const enabled = { ...settings, appealsWarnings: true };
+
+		expect(findAppealableCases([entry(1, TypeVariation.Warning)], 'u', enabled).map((item) => item.id)).toEqual([1]);
+		expect(findAppealableCases([entry(1, TypeVariation.Warning), entry(2, TypeVariation.Warning, 'undo')], 'u', enabled)).toEqual([]);
+		expect(findAppealableCases([entry(1, TypeVariation.Warning)], 'u', settings)).toEqual([]);
 	});
 
 	test('GIVEN a case of another member THEN it is not theirs to appeal', () => {

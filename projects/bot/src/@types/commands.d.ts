@@ -546,25 +546,6 @@ declare module '@wolfstar/http-framework' {
     'sticky-roles show': {
       user: TransformedArguments.User;
     };
-    'timeout add': {
-      authored?: boolean;
-      duration: string;
-      message?: string;
-      note?: string;
-      notify?: boolean;
-      proof?: TransformedArguments.Attachment;
-      reason?: string;
-      user: TransformedArguments.User;
-    };
-    'timeout remove': {
-      authored?: boolean;
-      message?: string;
-      note?: string;
-      notify?: boolean;
-      proof?: TransformedArguments.Attachment;
-      reason?: string;
-      user: TransformedArguments.User;
-    };
     'unrestrict attachment': {
       authored?: boolean;
       message?: string;

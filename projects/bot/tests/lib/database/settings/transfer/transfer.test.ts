@@ -160,7 +160,7 @@ describe('configuration file', () => {
 				'appeals.enabled',
 				'appeals.bans',
 				'appeals.mutes',
-				'appeals.timeouts',
+				'appeals.warnings',
 				'appeals.anonymous',
 				'appeals.thread',
 				'appeals.cooldown-days',

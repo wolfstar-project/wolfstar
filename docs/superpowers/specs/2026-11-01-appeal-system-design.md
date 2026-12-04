@@ -5,7 +5,7 @@ Status: implemented on the bot, the website is the brief below
 
 ## Purpose
 
-Wolfstar lets a member appeal a ban, a mute or a timeout: one form of up to five text questions per server, sent from a
+Wolfstar lets a member appeal a ban, a mute, a timeout or a warning: one form of up to five text questions per server, sent from a
 page of wolfstar.rocks that does not exist yet (wolfstar.rocks#468), reviewed with two buttons in a channel and, since
 wolfstar#356, with `/appeal list|view|approve|deny|send`.
 
@@ -74,18 +74,18 @@ group and shows the forms read-only, as it does for the join guard.
 
 ### Settings (`GuildAppeals`, keys `appeals.*`)
 
-| Key                                                 | Type                                | Default  | What it does                                                                                                                              |
-| --------------------------------------------------- | ----------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `appeals.enabled`                                   | boolean                             | off      | The whole thing. Off, the page says appeals are off and no form is served.                                                                |
-| `appeals.channel`                                   | text channel                        | none     | Where the appeals are sent for the staff. Without it an appeal is still saved and the dashboard reviews it.                               |
-| `appeals.bans`, `appeals.mutes`, `appeals.timeouts` | boolean                             | on       | Which kinds of case can be appealed at all, and which direct message of a case links to the page. A form narrows them, never widens them. |
-| `appeals.manager-roles`                             | roles                               | none     | Who reviews, besides the moderators.                                                                                                      |
-| `appeals.ping-roles`                                | roles                               | none     | Mentioned when an appeal arrives, in the channel.                                                                                         |
-| `appeals.anonymous`                                 | boolean                             | off      | The member is never told who decided: not in the direct message, not on the website. The staff channel and the dashboard always show it.  |
-| `appeals.thread`                                    | choice: `none`, `public`, `private` | `public` | Whether each appeal gets a thread, and of which kind.                                                                                     |
-| `appeals.cooldown-days`                             | number, 0 to 365                    | 7        | After a denial, how long before the member may appeal again in the server. `0` is no wait.                                                |
-| `appeals.max-active`                                | number, 1 to 10                     | 1        | How many pending appeals a member may have in the server.                                                                                 |
-| `appeals.block-on-denial`                           | boolean                             | off      | A denial blocks the member from appealing again until the staff unblocks them.                                                            |
+| Key                                                 | Type                                | Default     | What it does                                                                                                                              |
+| --------------------------------------------------- | ----------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `appeals.enabled`                                   | boolean                             | off         | The whole thing. Off, the page says appeals are off and no form is served.                                                                |
+| `appeals.channel`                                   | text channel                        | none        | Where the appeals are sent for the staff. Without it an appeal is still saved and the dashboard reviews it.                               |
+| `appeals.bans`, `appeals.mutes`, `appeals.warnings` | boolean                             | on, on, off | Which kinds of case can be appealed at all, and which direct message of a case links to the page. A form narrows them, never widens them. |
+| `appeals.manager-roles`                             | roles                               | none        | Who reviews, besides the moderators.                                                                                                      |
+| `appeals.ping-roles`                                | roles                               | none        | Mentioned when an appeal arrives, in the channel.                                                                                         |
+| `appeals.anonymous`                                 | boolean                             | off         | The member is never told who decided: not in the direct message, not on the website. The staff channel and the dashboard always show it.  |
+| `appeals.thread`                                    | choice: `none`, `public`, `private` | `public`    | Whether each appeal gets a thread, and of which kind.                                                                                     |
+| `appeals.cooldown-days`                             | number, 0 to 365                    | 7           | After a denial, how long before the member may appeal again in the server. `0` is no wait.                                                |
+| `appeals.max-active`                                | number, 1 to 10                     | 1           | How many pending appeals a member may have in the server.                                                                                 |
+| `appeals.block-on-denial`                           | boolean                             | off         | A denial blocks the member from appealing again until the staff unblocks them.                                                            |
 
 `appeals.questions` is no longer a setting: the migration turns it into the first form of the servers that set it
 (see migrations), and the column waits for the site before it is dropped.

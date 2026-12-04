@@ -469,7 +469,7 @@ export async function applyAppealDecision(
 			await ModerationActions[getAppealUndoActionName(undo)].undo(
 				guild,
 				{ user: appeal.userId, moderator, reason: undoReason },
-				{ ignoreMissing: true }
+				{ ignoreMissing: true, caseId: appeal.caseId }
 			);
 		} catch (error) {
 			container.logger.error('[Appeals] Could not undo the case of an accepted appeal:', error);

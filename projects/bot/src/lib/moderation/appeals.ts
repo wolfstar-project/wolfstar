@@ -28,10 +28,31 @@ export const MaximumAppealMessageLength = 1500;
 const MaximumCaseNumber = 2_147_483_647;
 
 /**
- * The types of case a member can appeal, each enabled by a setting of the guild.
+ * The types of case a member can appeal, each enabled by a setting of the guild. A `Timeout` is a mute that Discord
+ * keeps (a mute is one when its duration fits, see `isMuteTimeout`), so it follows `appeals.mutes`.
  */
-export const AppealableTypes = [TypeVariation.Ban, TypeVariation.Mute, TypeVariation.Timeout] as const;
+export const AppealableTypes = [TypeVariation.Ban, TypeVariation.Mute, TypeVariation.Timeout, TypeVariation.Warning] as const;
 export type AppealableType = (typeof AppealableTypes)[number];
+
+/**
+ * The settings that say which types of case a guild takes appeals for.
+ */
+export type AppealTypeSettings = Pick<ReadonlyGuildData, 'appealsEnabled' | 'appealsBans' | 'appealsMutes' | 'appealsWarnings'>;
+
+/**
+ * The kind of a case as the appeals tell them apart: a case saved as a `Timeout` is a mute.
+ */
+export function getAppealKind(type: TypeVariation) {
+	return type === TypeVariation.Timeout ? TypeVariation.Mute : type;
+}
+
+/**
+ * Whether a form takes a type of case, which it lists as it was saved: a form that lists mutes takes the timeouts too.
+ */
+export function formTakesType(types: readonly number[], type: TypeVariation) {
+	const kind = getAppealKind(type);
+	return types.length === 0 || types.some((entry) => getAppealKind(entry) === kind);
+}
 
 /**
  * Whether a guild takes the appeals of a type of case.
@@ -39,18 +60,15 @@ export type AppealableType = (typeof AppealableTypes)[number];
  * @param settings - The settings of the guild.
  * @param type - The type of the case.
  */
-export function isAppealable(
-	settings: Pick<ReadonlyGuildData, 'appealsEnabled' | 'appealsBans' | 'appealsMutes' | 'appealsTimeouts'>,
-	type: TypeVariation
-) {
+export function isAppealable(settings: AppealTypeSettings, type: TypeVariation) {
 	if (!settings.appealsEnabled) return false;
-	switch (type) {
+	switch (getAppealKind(type)) {
 		case TypeVariation.Ban:
 			return settings.appealsBans;
 		case TypeVariation.Mute:
 			return settings.appealsMutes;
-		case TypeVariation.Timeout:
-			return settings.appealsTimeouts;
+		case TypeVariation.Warning:
+			return settings.appealsWarnings;
 		default:
 			return false;
 	}
@@ -85,7 +103,7 @@ export interface AppealableCase {
 }
 
 /**
- * The cases of a member they can appeal: the latest one of each type the guild takes appeals for, when it is still in
+ * The cases of a member they can appeal: the latest one of each kind the guild takes appeals for, when it is still in
  * course (not undone, not ended, not archived).
  *
  * @param entries - The cases of the guild, or of the member.
@@ -95,14 +113,15 @@ export interface AppealableCase {
 export function findAppealableCases<Entry extends AppealableCase>(
 	entries: Iterable<Entry>,
 	userId: Snowflake,
-	settings: Pick<ReadonlyGuildData, 'appealsEnabled' | 'appealsBans' | 'appealsMutes' | 'appealsTimeouts'>
+	settings: AppealTypeSettings
 ): Entry[] {
 	const latest = new Map<TypeVariation, Entry>();
 	for (const entry of entries) {
 		if (entry.userId !== userId || entry.isArchived() || !isAppealable(settings, entry.type)) continue;
 
-		const known = latest.get(entry.type);
-		if (known === undefined || entry.id > known.id) latest.set(entry.type, entry);
+		const kind = getAppealKind(entry.type);
+		const known = latest.get(kind);
+		if (known === undefined || entry.id > known.id) latest.set(kind, entry);
 	}
 
 	return [...latest.values()].filter((entry) => !entry.isUndo() && !entry.isCompleted()).sort((a, b) => b.id - a.id);
@@ -167,6 +186,8 @@ export function getAppealUndoActionName(type: AppealableType) {
 			return 'mute' as const;
 		case TypeVariation.Timeout:
 			return 'timeout' as const;
+		case TypeVariation.Warning:
+			return 'warning' as const;
 	}
 }
 
