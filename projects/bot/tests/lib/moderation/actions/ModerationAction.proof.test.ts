@@ -61,12 +61,13 @@ describe('the direct message of a case', () => {
 		vi.stubGlobal('fetch', fetchMock);
 		fetchMock.mockImplementation(async () => new Response(new Uint8Array([1, 2, 3])));
 		send.mockResolvedValue(undefined);
-		Object.assign(container, { logger: { error: vi.fn(), debug: vi.fn() } });
+		Object.assign(container, { logger: { error: vi.fn(), debug: vi.fn(), warn: vi.fn() } });
 		action = new ModerationActionBan();
 	});
 
 	afterEach(() => {
 		vi.unstubAllGlobals();
+		vi.unstubAllEnvs();
 	});
 
 	test('GIVEN a case the guild takes appeals for THEN the page is a masked link, not a bare URL', async () => {
@@ -95,6 +96,89 @@ describe('the direct message of a case', () => {
 		});
 		expect(tail!.content).toMatch(/^commands\/moderation:moderationDmReason/);
 		expect(message.files).toEqual([{ name: 'proof.png', data: Buffer.from([1, 2, 3]), contentType: 'image/png' }]);
+	});
+
+	describe('with the CDN set up', () => {
+		const proofKey = 'proofs/0123456789abcdef0123456789abcdef.png';
+
+		beforeEach(() => {
+			vi.stubEnv('CDN_UPLOAD_TOKEN', 'x'.repeat(32));
+		});
+
+		const answerUpload = (response: () => Response) =>
+			fetchMock.mockImplementation(async (url: URL | string) =>
+				String(url).startsWith('https://cdn.wolfstar.rocks/') ? response() : new Response(new Uint8Array([1, 2, 3]))
+			);
+		const uploads = () => fetchMock.mock.calls.filter(([url]) => String(url) === 'https://cdn.wolfstar.rocks/proofs');
+
+		test('GIVEN a proof THEN it is uploaded and the message links it, with no file of its own', async () => {
+			answerUpload(() => Response.json({ key: proofKey }, { status: 201 }));
+
+			await tell({ proof: image() });
+
+			const message = send.mock.calls[0]![0];
+			const url = `https://cdn.wolfstar.rocks/${proofKey}`;
+			expect(textOf(message)).toContain(`commands/moderation:moderationDmProofLink ${url}`);
+			expect(message.components[0]!.components[1]).toMatchObject({
+				type: ComponentType.MediaGallery,
+				items: [{ media: { url }, spoiler: true }]
+			});
+			expect(message.files).toBeUndefined();
+			expect(uploads()).toHaveLength(1);
+			expect(uploads()[0]![1]).toMatchObject({
+				method: 'POST',
+				headers: { authorization: `Bearer ${'x'.repeat(32)}`, 'content-type': 'image/png' }
+			});
+		});
+
+		test('GIVEN the CDN refuses the file THEN it goes with the message as before, and the token is not logged', async () => {
+			answerUpload(() => new Response(null, { status: 503 }));
+
+			await tell({ proof: image() });
+
+			const message = send.mock.calls[0]![0];
+			expect(message.files).toHaveLength(1);
+			expect(textOf(message)).not.toContain('moderationDmProofLink');
+			expect(JSON.stringify(vi.mocked(container.logger.warn).mock.calls)).not.toContain('x'.repeat(32));
+		});
+
+		test('GIVEN the CDN answers with a key that is not one of its own THEN the file goes with the message', async () => {
+			answerUpload(() => Response.json({ key: '../secret.png' }, { status: 201 }));
+
+			await tell({ proof: image() });
+
+			expect(send.mock.calls[0]![0].files).toHaveLength(1);
+		});
+
+		test('GIVEN the CDN cannot be reached THEN the file goes with the message', async () => {
+			fetchMock.mockImplementation(async (url: URL | string) => {
+				if (String(url).startsWith('https://cdn.wolfstar.rocks/')) throw new TypeError('fetch failed');
+				return new Response(new Uint8Array([1, 2, 3]));
+			});
+
+			await tell({ proof: image() });
+
+			expect(send.mock.calls[0]![0].files).toHaveLength(1);
+		});
+
+		test('GIVEN another host to upload to THEN the file is posted there and the link keeps the public one', async () => {
+			vi.stubEnv('CDN_UPLOAD_URL', 'https://worker.example.workers.dev');
+			fetchMock.mockImplementation(async (url: URL | string) =>
+				String(url) === 'https://worker.example.workers.dev/proofs'
+					? Response.json({ key: proofKey }, { status: 201 })
+					: new Response(new Uint8Array([1, 2, 3]))
+			);
+
+			await tell({ proof: image() });
+
+			expect(textOf(send.mock.calls[0]![0])).toContain(`https://cdn.wolfstar.rocks/${proofKey}`);
+		});
+
+		test('GIVEN no proof THEN nothing is uploaded', async () => {
+			await tell({});
+
+			expect(uploads()).toHaveLength(0);
+		});
 	});
 
 	test('GIVEN a proof that cannot be read THEN the user is still told, without it', async () => {

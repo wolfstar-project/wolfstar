@@ -1,3 +1,4 @@
+import { envParseString } from '@wolfstar/env-utilities';
 import { container } from '@wolfstar/http-framework';
 import type { APIAttachment } from 'discord-api-types/v10';
 
@@ -67,5 +68,56 @@ async function readCaseProof(attachment: APIAttachment): Promise<ProofDownload> 
 	} catch (error) {
 		container.logger.debug(`[MODERATION] Could not download the proof ${attachment.id}:`, error);
 		return { ok: false, key: 'commands/case:proofFailed' };
+	}
+}
+
+const DefaultCdnUrl = 'https://cdn.wolfstar.rocks';
+
+/**
+ * The key `POST /proofs` of the CDN gives a file: 128 random bits and the extension of its type.
+ */
+const UploadedProofKey = /^proofs\/[a-f0-9]{32}\.[a-z0-9]{1,5}$/;
+
+/**
+ * Where a proof is uploaded to, from `CDN_UPLOAD_TOKEN`, `CDN_UPLOAD_URL` and `CDN_URL`, or `null` when there is no token.
+ */
+export function getProofUploadConfig(): { uploadUrl: string; publicUrl: string; token: string } | null {
+	const token = envParseString('CDN_UPLOAD_TOKEN', '');
+	if (!token) return null;
+
+	const publicUrl = envParseString('CDN_URL', DefaultCdnUrl).replace(/\/+$/, '');
+	const uploadUrl = envParseString('CDN_UPLOAD_URL', publicUrl).replace(/\/+$/, '');
+	return { uploadUrl, publicUrl, token };
+}
+
+/**
+ * Uploads the file of a proof to the CDN, which keeps it under a link nobody can guess, long after the link of the file
+ * of the interaction stopped working.
+ *
+ * @returns The link of the file, `null` when uploads are off or the CDN did not take the file: the caller sends the file
+ * itself then. The token is never logged.
+ */
+export async function uploadCaseProof(data: Buffer, contentType: string | undefined): Promise<string | null> {
+	const config = getProofUploadConfig();
+	if (config === null || contentType === undefined) return null;
+
+	try {
+		const response = await fetch(`${config.uploadUrl}/proofs`, {
+			method: 'POST',
+			headers: { authorization: `Bearer ${config.token}`, 'content-type': contentType, 'content-length': String(data.byteLength) },
+			body: new Uint8Array(data),
+			signal: AbortSignal.timeout(15_000)
+		});
+		if (response.status !== 201) {
+			container.logger.warn(`[MODERATION] The CDN did not take the proof (${response.status})`);
+			return null;
+		}
+
+		const { key } = (await response.json()) as { key?: unknown };
+		if (typeof key !== 'string' || !UploadedProofKey.test(key)) return null;
+		return `${config.publicUrl}/${key}`;
+	} catch (error) {
+		container.logger.warn(`[MODERATION] Could not upload the proof to the CDN: ${(error as Error)?.name}`);
+		return null;
 	}
 }
