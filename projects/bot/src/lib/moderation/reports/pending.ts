@@ -11,6 +11,12 @@ export interface ReportSubject {
 	targetTag: string;
 
 	/**
+	 * Whether the reported user is a bot. A report that was kept before this was recorded has no value, and is read as a
+	 * member.
+	 */
+	targetBot?: boolean;
+
+	/**
 	 * The reported message, `null` when the member reported a user and not one of their messages.
 	 */
 	message: { channelId: Snowflake; id: Snowflake; content: string; attachments: string[] } | null;
