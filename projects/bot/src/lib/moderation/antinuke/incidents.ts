@@ -1,9 +1,9 @@
 import { resolveOnErrorCodes } from '#common';
 import { readSettings } from '#lib/database';
-import { renderAntiNukeIncident, type AntiNukeIncidentView } from '#lib/moderation/antinuke/render';
+import { formatAntiNukeName, renderAntiNukeIncident, type AntiNukeIncidentView } from '#lib/moderation/antinuke/render';
 import { readAntiNukeConfig, resolveAntiNukePolicy } from '#lib/moderation/antinuke/store';
 import { createTranslator } from '#lib/structures/commands/utils';
-import { claimOnce } from '#utils/claims';
+import { claim, claimOnce, releaseClaim } from '#utils/claims';
 import { readTimeFormat } from '#utils/functions';
 import { container } from '@wolfstar/http-framework';
 import { fetchT } from '@wolfstar/plugin-i18next';
@@ -80,10 +80,19 @@ export async function readOpenAntiNukeIncident(guildId: Snowflake, executorId: S
  * Claims the opening of an incident for who crossed the threshold of a category, for the window of its policy: the
  * actions of a nuke reach several processes at once, and only one of them punishes and reports.
  *
- * @returns Whether this process opens it.
+ * @returns The token of the claim when this process opens it, to release it with
+ * {@linkcode releaseAntiNukeIncidentClaim} when no incident could be recorded; `null` when another one does.
  */
-export function claimAntiNukeIncident(guildId: Snowflake, executorId: Snowflake, category: AntiNukeCategory, window: number): Promise<boolean> {
-	return claimOnce(`antinuke:${guildId}:${executorId}:${category}`, window);
+export function claimAntiNukeIncident(guildId: Snowflake, executorId: Snowflake, category: AntiNukeCategory, window: number): Promise<string | null> {
+	return claim(`antinuke:${guildId}:${executorId}:${category}`, window);
+}
+
+/**
+ * Releases the claim of an incident that could not be recorded, so the next action of the executor tries again instead
+ * of being dropped for the rest of the window.
+ */
+export function releaseAntiNukeIncidentClaim(guildId: Snowflake, executorId: Snowflake, category: AntiNukeCategory, token: string): Promise<void> {
+	return releaseClaim(`antinuke:${guildId}:${executorId}:${category}`, token);
 }
 
 /**
@@ -162,7 +171,7 @@ async function notifyOwner(guild: Guild, t: ReturnType<typeof createTranslator>,
 		}
 
 		const body = renderAntiNukeIncident(t, view);
-		const intro = { type: ComponentType.TextDisplay as const, content: t(`${Root}:directMessage`, { guild: guild.name }) };
+		const intro = { type: ComponentType.TextDisplay as const, content: t(`${Root}:directMessage`, { guild: formatAntiNukeName(guild.name) }) };
 		await resolveOnErrorCodes(
 			api.channels.createMessage(channel.id, { ...body, components: [intro, ...(body.components ?? [])] }),
 			RESTJSONErrorCodes.CannotSendMessagesToThisUser

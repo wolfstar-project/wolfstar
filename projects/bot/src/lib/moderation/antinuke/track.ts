@@ -1,18 +1,33 @@
 import { getAntiNukeCategory, getAntiNukeWeight } from '#lib/moderation/antinuke/categories';
 import { countAntiNukeActions, readAntiNukeRecentEntries } from '#lib/moderation/antinuke/counter';
-import { appendToAntiNukeIncident, claimAntiNukeIncident, openAntiNukeIncident, readOpenAntiNukeIncident } from '#lib/moderation/antinuke/incidents';
+import {
+	appendToAntiNukeIncident,
+	claimAntiNukeIncident,
+	openAntiNukeIncident,
+	readOpenAntiNukeIncident,
+	refreshAntiNukeIncidentMessage,
+	releaseAntiNukeIncidentClaim
+} from '#lib/moderation/antinuke/incidents';
 import { isAntiNukeThresholdCrossed, planAntiNukeResponse } from '#lib/moderation/antinuke/plan';
 import { readAntiNukeTarget, takeAntiNukePunishment } from '#lib/moderation/antinuke/punish';
 import { formatAntiNukeSeconds, getAntiNukeCategoryKey } from '#lib/moderation/antinuke/render';
 import { readAntiNukeConfig, resolveAntiNukePolicy } from '#lib/moderation/antinuke/store';
 import { isAntiNukeImmune } from '#lib/moderation/antinuke/trust';
 import { createTranslator } from '#lib/structures/commands/utils';
+import { claimOnce } from '#utils/claims';
 import { DiscordAPIError } from '@discordjs/rest';
 import { container } from '@wolfstar/http-framework';
 import { fetchT } from '@wolfstar/plugin-i18next';
 import type { Guild, GuildAuditLogsEntry } from '@wolfstar/plugin-gateway';
 import { AuditLogEvent, type Snowflake } from 'discord-api-types/v10';
-import type { AntiNukeCategory, AntiNukeIncidentCreateData, AntiNukeIncidentEntry } from 'wolfstar-database';
+import {
+	fetchAntiNukeIncident,
+	retryAntiNukeIncidentOutcome,
+	type AntiNukeCategory,
+	type AntiNukeIncidentCreateData,
+	type AntiNukeIncidentEntry,
+	type AntiNukePolicy
+} from 'wolfstar-database';
 
 const Root = 'events/anti-nuke';
 
@@ -141,70 +156,102 @@ async function handleAntiNukeAction(guild: Guild, executorId: Snowflake, action:
 		return;
 	}
 
+	const context: ResponseContext = { guild, executorId, category: action.category, policy, watchBots: settings.antiNukeWatchBots, count };
 	const open = await readOpenAntiNukeIncident(guild.id, executorId, action.category);
 	if (open !== null) {
 		await appendToAntiNukeIncident(guild, open, action.entry, member?.user?.bot ?? false);
+		await retryFailedPunishment(context, open);
 		return;
 	}
 
 	// The actions of a nuke reach several processes at once, the first one to claim it stops the executor:
-	if (!(await claimAntiNukeIncident(guild.id, executorId, action.category, policy.window))) {
+	const token = await claimAntiNukeIncident(guild.id, executorId, action.category, policy.window);
+	if (token === null) {
 		container.logger.debug(`[AntiNuke] ${guild.id}: another process opens the ${action.category} incident of ${executorId}`);
 		return;
 	}
 
-	const target = await readAntiNukeTarget(guild, executorId);
-	const response = planAntiNukeResponse(policy, target, settings.antiNukeWatchBots);
-	container.logger.debug(`[AntiNuke] ${guild.id}: ${executorId} crossed the ${action.category} threshold (${count}), ${JSON.stringify(response)}`);
-
-	let data: Omit<AntiNukeIncidentCreateData, 'entries'>;
-	if (response.kind === 'Report') {
-		data = {
-			executorId,
-			category: action.category,
-			punishment: response.punishment,
-			outcome: 'Reported',
-			detail: response.problem,
-			takenRoles: [],
-			caseId: null
-		};
-	} else {
-		const t = createTranslator(await fetchT(guild));
-		const reason = t(`${Root}:caseReason`, {
-			count,
-			category: t(getAntiNukeCategoryKey(action.category)),
-			window: formatAntiNukeSeconds(policy.window)
+	// A claim kept while no incident was recorded would drop every later action of the executor for the whole window:
+	let recorded = false;
+	try {
+		const { data, bot } = await respond(context);
+		const entries = await readAntiNukeRecentEntries(guild.id, executorId, action.category, policy.window);
+		const incident = await openAntiNukeIncident(guild, {
+			data: { ...data, entries: entries.length === 0 ? [action.entry] : entries },
+			bot,
+			count
 		});
-		try {
-			const result = await takeAntiNukePunishment(guild, target, executorId, response.punishment, reason, policy.duration);
-			data = {
-				executorId,
-				category: action.category,
-				punishment: response.punishment,
-				outcome: 'Punished',
-				detail: null,
-				takenRoles: result.takenRoles,
-				caseId: result.caseId
-			};
-		} catch (error) {
-			const detail = error instanceof DiscordAPIError ? `refused:${error.message}` : 'failed';
-			if (!(error instanceof DiscordAPIError)) container.logger.error(`[AntiNuke] Could not punish ${executorId} in ${guild.id}:`, error);
-			data = {
-				executorId,
-				category: action.category,
-				punishment: response.punishment,
-				outcome: 'Failed',
-				detail,
-				takenRoles: [],
-				caseId: null
-			};
-		}
+		recorded = incident !== null;
+	} finally {
+		if (!recorded) await releaseAntiNukeIncidentClaim(guild.id, executorId, action.category, token);
 	}
+}
 
-	const entries = await readAntiNukeRecentEntries(guild.id, executorId, action.category, policy.window);
-	await openAntiNukeIncident(guild, {
-		data: { ...data, entries: entries.length === 0 ? [action.entry] : entries },
-		bot: target.bot,
-		count
-	});
+/**
+ * How long an incident whose punishment failed waits before it is tried again, in seconds: the punishment is tried again
+ * with the next action of the executor, once in this time at most, since a rate limit is the likely cause.
+ */
+const RetryInterval = 10;
+
+/**
+ * What the response to who crossed a threshold needs.
+ */
+interface ResponseContext {
+	readonly guild: Guild;
+	readonly executorId: Snowflake;
+	readonly category: AntiNukeCategory;
+	readonly policy: AntiNukePolicy;
+	readonly watchBots: boolean;
+	readonly count: number;
+}
+
+/**
+ * Reads what the bot can do to who crossed a threshold, and does it: the punishment of the policy, or nothing when it
+ * cannot, which the incident reports.
+ *
+ * @returns What the incident records, but its actions, and whether the executor is an app.
+ */
+async function respond(context: ResponseContext): Promise<{ data: Omit<AntiNukeIncidentCreateData, 'entries'>; bot: boolean }> {
+	const { guild, executorId, category, policy, count } = context;
+	const target = await readAntiNukeTarget(guild, executorId);
+	const response = planAntiNukeResponse(policy, target, context.watchBots);
+	container.logger.debug(`[AntiNuke] ${guild.id}: ${executorId} crossed the ${category} threshold (${count}), ${JSON.stringify(response)}`);
+
+	const base = { executorId, category, punishment: response.punishment, takenRoles: [] as Snowflake[], caseId: null };
+	if (response.kind === 'Report') return { data: { ...base, outcome: 'Reported', detail: response.problem }, bot: target.bot };
+
+	const t = createTranslator(await fetchT(guild));
+	const reason = t(`${Root}:caseReason`, { count, category: t(getAntiNukeCategoryKey(category)), window: formatAntiNukeSeconds(policy.window) });
+	try {
+		const result = await takeAntiNukePunishment(guild, target, executorId, response.punishment, reason, policy.duration);
+		return {
+			data: { ...base, outcome: 'Punished', detail: null, takenRoles: [...result.takenRoles], caseId: result.caseId },
+			bot: target.bot
+		};
+	} catch (error) {
+		if (!(error instanceof DiscordAPIError)) container.logger.error(`[AntiNuke] Could not punish ${executorId} in ${guild.id}:`, error);
+		return {
+			data: { ...base, outcome: 'Failed', detail: error instanceof DiscordAPIError ? `refused:${error.message}` : 'failed' },
+			bot: target.bot
+		};
+	}
+}
+
+/**
+ * Tries the punishment of an open incident again when it failed, so a rate limit or another error that passed does not
+ * leave the executor free for the rest of the window. A punishment that worked, or a reason not to punish them any more
+ * (they left), is recorded on the incident and its message is edited; one that failed again is tried with a later action.
+ */
+async function retryFailedPunishment(context: ResponseContext, incidentId: string): Promise<void> {
+	const { guild } = context;
+	const incident = await fetchAntiNukeIncident(container.prisma.orm, guild.id, incidentId);
+	if (incident === null || incident.outcome !== 'Failed' || incident.resolution !== null) return;
+	if (!(await claimOnce(`antinuke-retry:${incidentId}`, RetryInterval))) return;
+
+	container.logger.debug(`[AntiNuke] ${guild.id}: trying the punishment of incident ${incidentId} again`);
+	const { data, bot } = await respond(context);
+	if (data.outcome === 'Failed') return;
+
+	const updated = await retryAntiNukeIncidentOutcome(container.prisma, incidentId, data);
+	if (updated !== null) await refreshAntiNukeIncidentMessage(guild, incidentId, bot);
 }

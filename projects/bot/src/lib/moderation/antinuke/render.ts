@@ -1,6 +1,7 @@
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
 import { formatGuildTimestamp } from '#utils/functions';
-import { roleMention, time, TimestampStyles, userMention } from '@discordjs/formatters';
+import { inlineCode, roleMention, time, TimestampStyles, userMention } from '@discordjs/formatters';
+import { cutText } from '@sapphire/utilities';
 import { encodeCustomId } from '@wolfstar/http-framework-utilities';
 import {
 	AuditLogEvent,
@@ -66,6 +67,21 @@ export function formatAntiNukeSeconds(seconds: number): string {
 		if (seconds >= size && seconds % size === 0) return `${seconds / size}${unit}`;
 	}
 	return `${seconds}s`;
+}
+
+/**
+ * The most characters of a name an incident shows.
+ */
+const MaximumNameLength = 64;
+
+/**
+ * Writes a name that whoever crossed the threshold chose (a channel, a role, the server) so that nothing in it is read
+ * as Markdown: in inline code, which shows a masked link, a heading or a mention as the text it is, cut to
+ * {@linkcode MaximumNameLength} characters. A backtick, which would close the code, is replaced by a look-alike.
+ */
+export function formatAntiNukeName(name: string): string {
+	const text = cutText(name.replaceAll('`', '\u02CB').replaceAll(/\s+/g, ' ').trim(), MaximumNameLength);
+	return inlineCode(text.length === 0 ? '\u200B' : text);
 }
 
 /**
@@ -212,7 +228,7 @@ function getActionLines(t: Translator, view: AntiNukeIncidentView): string[] {
 	const lines = [t(`${Root}:actionsDone`, { count: Math.max(view.count, entries.length), window: formatAntiNukeSeconds(view.window) })];
 	for (const entry of entries.slice(0, MaximumListedActions)) {
 		const action = t(ActionKeys[entry.action as AuditLogEvent] ?? `${Root}:actionUnknown`);
-		const target = entry.targetName === null ? (entry.targetId ?? null) : `**${entry.targetName}** (${entry.targetId ?? '?'})`;
+		const target = entry.targetName === null ? (entry.targetId ?? null) : `${formatAntiNukeName(entry.targetName)} (${entry.targetId ?? '?'})`;
 		lines.push(target === null ? t(`${Root}:actionLineNoTarget`, { action }) : t(`${Root}:actionLine`, { action, target }));
 	}
 

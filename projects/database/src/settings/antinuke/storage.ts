@@ -241,3 +241,28 @@ export async function reopenAntiNukeIncident(db: Database, incidentId: string, r
 		resolvedAt: null
 	});
 }
+
+/**
+ * Records the punishment of an incident that failed and was tried again, only while it is still `Failed`: two processes
+ * that try again at once record it once.
+ * @param db The database to write through.
+ * @param incidentId The ID of the incident.
+ * @param data What the new attempt did.
+ * @returns The incident as it is after, `null` when it was no longer `Failed`.
+ */
+export async function retryAntiNukeIncidentOutcome(
+	db: Database,
+	incidentId: string,
+	data: Pick<AntiNukeIncidentCreateData, 'punishment' | 'outcome' | 'detail' | 'takenRoles' | 'caseId'>
+): Promise<AntiNukeIncident | null> {
+	if (!isRowId(incidentId)) return null;
+
+	const [updated] = await db.orm.public.AntiNukeIncident.where({ id: BigInt(incidentId), outcome: 'Failed' }).updateAll({
+		punishment: data.punishment,
+		outcome: data.outcome,
+		detail: data.detail,
+		takenRoles: data.takenRoles.map(BigInt),
+		caseId: data.caseId
+	});
+	return updated === undefined ? null : toIncident(updated);
+}

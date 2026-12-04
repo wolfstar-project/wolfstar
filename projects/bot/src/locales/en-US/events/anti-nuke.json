@@ -57,7 +57,7 @@
 	"resolvedDismissed": "{{user}} dismissed this incident {{time}}.",
 	"buttonGiveRolesBack": "Give roles back",
 	"buttonDismiss": "Dismiss",
-	"directMessage": "The Anti-Nuke stopped somebody in **{{guild}}**:",
+	"directMessage": "The Anti-Nuke stopped somebody in {{guild}}:",
 	"caseReason": "Anti-Nuke: {{count}} actions of the {{category}} category within {{window}}",
 	"rolesReason": "Anti-Nuke: incident {{id}}",
 	"rolesBackReason": "Anti-Nuke: roles given back by {{user}}, incident {{id}}",
