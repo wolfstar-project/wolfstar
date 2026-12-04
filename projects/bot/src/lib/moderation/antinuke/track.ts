@@ -14,7 +14,7 @@ import { formatAntiNukeSeconds, getAntiNukeCategoryKey } from '#lib/moderation/a
 import { readAntiNukeConfig, resolveAntiNukePolicy } from '#lib/moderation/antinuke/store';
 import { isAntiNukeImmune } from '#lib/moderation/antinuke/trust';
 import { createTranslator } from '#lib/structures/commands/utils';
-import { claimOnce } from '#utils/claims';
+import { claim, claimOnce, releaseClaim } from '#utils/claims';
 import { DiscordAPIError } from '@discordjs/rest';
 import { container } from '@wolfstar/http-framework';
 import { fetchT } from '@wolfstar/plugin-i18next';
@@ -194,6 +194,12 @@ async function handleAntiNukeAction(guild: Guild, executorId: Snowflake, action:
 const RetryInterval = 10;
 
 /**
+ * How long a retry holds the incident at most, in seconds, should its process die before releasing it: longer than the
+ * requests of a punishment take, so two retries never punish at once.
+ */
+const RetryLockLifetime = 120;
+
+/**
  * What the response to who crossed a threshold needs.
  */
 interface ResponseContext {
@@ -247,13 +253,23 @@ async function retryFailedPunishment(context: ResponseContext, incidentId: strin
 	// The claim comes first: every action of a nuke reaches this, and the incident is read once in the interval at most.
 	if (!(await claimOnce(`antinuke-retry:${incidentId}`, RetryInterval))) return;
 
-	const incident = await fetchAntiNukeIncident(container.prisma.orm, guild.id, incidentId);
-	if (incident === null || incident.outcome !== 'Failed' || incident.resolution !== null) return;
+	// A retry holds the incident until its punishment is saved: one that took longer than the interval would otherwise
+	// punish again with the next one, and the first to save (the roles already taken, so none) would win.
+	const lockKey = `antinuke-retrying:${incidentId}`;
+	const token = await claim(lockKey, RetryLockLifetime);
+	if (token === null) return;
 
-	container.logger.debug(`[AntiNuke] ${guild.id}: trying the punishment of incident ${incidentId} again`);
-	const { data, bot } = await respond(context);
-	if (data.outcome === 'Failed') return;
+	try {
+		const incident = await fetchAntiNukeIncident(container.prisma.orm, guild.id, incidentId);
+		if (incident === null || incident.outcome !== 'Failed' || incident.resolution !== null) return;
 
-	const updated = await retryAntiNukeIncidentOutcome(container.prisma, incidentId, data);
-	if (updated !== null) await refreshAntiNukeIncidentMessage(guild, incidentId, bot);
+		container.logger.debug(`[AntiNuke] ${guild.id}: trying the punishment of incident ${incidentId} again`);
+		const { data, bot } = await respond(context);
+		if (data.outcome === 'Failed') return;
+
+		const updated = await retryAntiNukeIncidentOutcome(container.prisma, incidentId, data);
+		if (updated !== null) await refreshAntiNukeIncidentMessage(guild, incidentId, bot);
+	} finally {
+		await releaseClaim(lockKey, token);
+	}
 }
