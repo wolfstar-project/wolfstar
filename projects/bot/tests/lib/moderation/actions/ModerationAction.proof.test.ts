@@ -175,6 +175,14 @@ describe('the direct message of a case', () => {
 			expect(textOf(send.mock.calls[0]![0])).toContain(`https://cdn.wolfstar.rocks/${proofKey}`);
 		});
 
+		test('GIVEN an SVG, which can carry script, or a type the CDN does not store THEN it is not uploaded', async () => {
+			await tell({ proof: image({ filename: 'drawing.svg', content_type: 'image/svg+xml' }) });
+			await tell({ proof: image({ filename: 'picture.bmp', content_type: 'image/bmp' }) });
+
+			expect(uploads()).toHaveLength(0);
+			expect(send.mock.calls.every(([message]) => message.files?.length === 1)).toBe(true);
+		});
+
 		test('GIVEN no proof THEN nothing is uploaded', async () => {
 			await tell({});
 

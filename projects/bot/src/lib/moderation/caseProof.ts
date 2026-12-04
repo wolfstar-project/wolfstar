@@ -74,6 +74,21 @@ async function readCaseProof(attachment: APIAttachment): Promise<ProofDownload> 
 const DefaultCdnUrl = 'https://cdn.wolfstar.rocks';
 
 /**
+ * The types the CDN stores (`PROOF_CONTENT_TYPES` of wolfstar-project/cdn). A moderator may give any image or video,
+ * `image/svg+xml` included, which can carry script: only these go to the CDN, and the CDN refuses the rest itself.
+ */
+const UploadableProofTypes = new Set([
+	'image/png',
+	'image/jpeg',
+	'image/gif',
+	'image/webp',
+	'image/avif',
+	'video/mp4',
+	'video/webm',
+	'video/quicktime'
+]);
+
+/**
  * The key `POST /proofs` of the CDN gives a file: 128 random bits and the extension of its type.
  */
 const UploadedProofKey = /^proofs\/[a-f0-9]{32}\.[a-z0-9]{1,5}$/;
@@ -99,7 +114,7 @@ export function getProofUploadConfig(): { uploadUrl: string; publicUrl: string; 
  */
 export async function uploadCaseProof(data: Buffer, contentType: string | undefined): Promise<string | null> {
 	const config = getProofUploadConfig();
-	if (config === null || contentType === undefined) return null;
+	if (config === null || contentType === undefined || !UploadableProofTypes.has(contentType)) return null;
 
 	try {
 		const response = await fetch(`${config.uploadUrl}/proofs`, {
