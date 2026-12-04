@@ -9,7 +9,8 @@ type ValueType = null;
 
 /**
  * `/mute remove`, see the `mute` parent command. It lifts the Discord timeout of a member who was muted with one (see
- * `isMuteTimeout`), which needs no muted role, and the muted role of any other.
+ * `isMuteTimeout`), which needs no muted role, and the muted role of any other. A member who has both, because the guild
+ * changed `moderation.mute-timeout` in between, gets both lifted.
  */
 @ApplyOptions<SetUpModerationCommand.Options<Type>>({ type: TypeVariation.Mute, isUndoAction: true })
 @RegisterAsSubcommand('mute', (builder) =>
@@ -23,6 +24,17 @@ export class UserSetUpModerationCommand extends SetUpModerationCommand<Type, Val
 	protected override async inhibit(interaction: SetUpModerationCommand.Interaction, context: SetUpModerationCommand.Parameters) {
 		if (await this.isTimedOut(context)) return;
 		await super.inhibit(interaction, context);
+	}
+
+	protected override async checkTargetCanBeModerated(
+		interaction: SetUpModerationCommand.Interaction,
+		context: SetUpModerationCommand.HandlerParameters<ValueType>
+	) {
+		const member = await super.checkTargetCanBeModerated(interaction, context);
+		if (member && (await this.isTimedOut(context)) && !(await member.moderatable)) {
+			throw context.t('commands/moderation:timeoutNotModeratable');
+		}
+		return member;
 	}
 
 	protected override async handle(interaction: SetUpModerationCommand.Interaction, context: SetUpModerationCommand.HandlerParameters<ValueType>) {
@@ -40,6 +52,9 @@ export class UserSetUpModerationCommand extends SetUpModerationCommand<Type, Val
 			data as never
 		);
 		context.directMessageFailure = data.directMessageFailure ?? null;
+
+		// The member may hold the muted role too, from a mute made before the setting changed: it is lifted as well, and its case is the one answered.
+		if (await ModerationActions.mute.isActive(context.guild, context.target.id)) return super.handle(interaction, context);
 		return entry;
 	}
 

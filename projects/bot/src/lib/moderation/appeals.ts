@@ -104,7 +104,8 @@ export interface AppealableCase {
 
 /**
  * The cases of a member they can appeal: the latest one of each kind the guild takes appeals for, when it is still in
- * course (not undone, not ended, not archived).
+ * course (not undone, not ended, not archived). A warning is the exception: warnings add up (each one counts toward the
+ * thresholds until it is removed or ends), so every one in course is appealable, not only the latest.
  *
  * @param entries - The cases of the guild, or of the member.
  * @param userId - The member.
@@ -116,15 +117,23 @@ export function findAppealableCases<Entry extends AppealableCase>(
 	settings: AppealTypeSettings
 ): Entry[] {
 	const latest = new Map<TypeVariation, Entry>();
+	const warnings: Entry[] = [];
 	for (const entry of entries) {
 		if (entry.userId !== userId || entry.isArchived() || !isAppealable(settings, entry.type)) continue;
 
 		const kind = getAppealKind(entry.type);
+		if (kind === TypeVariation.Warning) {
+			// The case that removes a warning is one of the kind too, but it ends the warning it removes, so it is not a case in itself:
+			if (!entry.isUndo() && !entry.isCompleted()) warnings.push(entry);
+			continue;
+		}
+
 		const known = latest.get(kind);
 		if (known === undefined || entry.id > known.id) latest.set(kind, entry);
 	}
 
-	return [...latest.values()].filter((entry) => !entry.isUndo() && !entry.isCompleted()).sort((a, b) => b.id - a.id);
+	const cases = [...latest.values()].filter((entry) => !entry.isUndo() && !entry.isCompleted());
+	return [...cases, ...warnings].sort((a, b) => b.id - a.id);
 }
 
 /**

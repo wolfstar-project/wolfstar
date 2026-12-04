@@ -74,8 +74,23 @@ describe('appeals', () => {
 		const enabled = { ...settings, appealsWarnings: true };
 
 		expect(findAppealableCases([entry(1, TypeVariation.Warning)], 'u', enabled).map((item) => item.id)).toEqual([1]);
-		expect(findAppealableCases([entry(1, TypeVariation.Warning), entry(2, TypeVariation.Warning, 'undo')], 'u', enabled)).toEqual([]);
+		expect(findAppealableCases([entry(1, TypeVariation.Warning, 'completed'), entry(2, TypeVariation.Warning, 'undo')], 'u', enabled)).toEqual(
+			[]
+		);
 		expect(findAppealableCases([entry(1, TypeVariation.Warning)], 'u', settings)).toEqual([]);
+	});
+
+	test('GIVEN several warnings THEN each one in course is appealable, and the one that was removed is not', () => {
+		const enabled = { ...settings, appealsWarnings: true };
+		const cases = [
+			entry(1, TypeVariation.Warning),
+			entry(2, TypeVariation.Warning, 'completed'),
+			entry(3, TypeVariation.Warning, 'undo'),
+			entry(4, TypeVariation.Warning),
+			entry(5, TypeVariation.Ban)
+		];
+
+		expect(findAppealableCases(cases, 'u', enabled).map((item) => item.id)).toEqual([5, 4, 1]);
 	});
 
 	test('GIVEN a case of another member THEN it is not theirs to appeal', () => {
