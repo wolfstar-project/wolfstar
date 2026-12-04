@@ -88,6 +88,24 @@ const UploadableProofTypes = new Set([
 	'video/quicktime'
 ]);
 
+const hasBytes = (data: Buffer, offset: number, bytes: readonly number[]) => bytes.every((byte, index) => data[offset + index] === byte);
+const ascii = (text: string) => [...text].map((character) => character.charCodeAt(0));
+
+/**
+ * Whether the first bytes of a file are those of the type it declares: Discord keeps the type the uploader chose, so the
+ * bytes are the only thing that says what a file is.
+ */
+const SignatureOfProofType: ReadonlyMap<string, (data: Buffer) => boolean> = new Map([
+	['image/png', (data) => hasBytes(data, 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+	['image/jpeg', (data) => hasBytes(data, 0, [0xff, 0xd8, 0xff])],
+	['image/gif', (data) => hasBytes(data, 0, ascii('GIF8'))],
+	['image/webp', (data) => hasBytes(data, 0, ascii('RIFF')) && hasBytes(data, 8, ascii('WEBP'))],
+	['image/avif', (data) => hasBytes(data, 4, ascii('ftyp'))],
+	['video/mp4', (data) => hasBytes(data, 4, ascii('ftyp'))],
+	['video/quicktime', (data) => hasBytes(data, 4, ascii('ftyp')) || hasBytes(data, 4, ascii('moov')) || hasBytes(data, 4, ascii('wide'))],
+	['video/webm', (data) => hasBytes(data, 0, [0x1a, 0x45, 0xdf, 0xa3])]
+]);
+
 /**
  * The key `POST /proofs` of the CDN gives a file: 128 random bits and the extension of its type.
  */
@@ -121,6 +139,7 @@ export function getProofUploadConfig(): { uploadUrl: string; publicUrl: string; 
 export async function uploadCaseProof(data: Buffer, contentType: string | undefined): Promise<string | null> {
 	const config = getProofUploadConfig();
 	if (config === null || contentType === undefined || !UploadableProofTypes.has(contentType)) return null;
+	if (SignatureOfProofType.get(contentType)?.(data) !== true) return null;
 
 	try {
 		const response = await fetch(`${config.uploadUrl}/proofs`, {

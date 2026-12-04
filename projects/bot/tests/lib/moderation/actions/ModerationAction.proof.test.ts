@@ -17,6 +17,9 @@ vi.mock('#lib/moderation/appeals', async (original) => ({
 }));
 
 const guild = { id: '254360814063058944', name: 'Laboratory' };
+/** The signature of a PNG file, the type the fixtures declare. */
+const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
+
 const image = (overrides: Partial<APIAttachment> = {}) =>
 	({
 		id: '1',
@@ -59,7 +62,7 @@ describe('the direct message of a case', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		vi.stubGlobal('fetch', fetchMock);
-		fetchMock.mockImplementation(async () => new Response(new Uint8Array([1, 2, 3])));
+		fetchMock.mockImplementation(async () => new Response(pngBytes));
 		send.mockResolvedValue(undefined);
 		Object.assign(container, { logger: { error: vi.fn(), debug: vi.fn(), warn: vi.fn() } });
 		action = new ModerationActionBan();
@@ -95,7 +98,7 @@ describe('the direct message of a case', () => {
 			items: [{ media: { url: 'attachment://proof.png' }, spoiler: true, description: 'commands/moderation:moderationDmProofDescription' }]
 		});
 		expect(tail!.content).toMatch(/^commands\/moderation:moderationDmReason/);
-		expect(message.files).toEqual([{ name: 'proof.png', data: Buffer.from([1, 2, 3]), contentType: 'image/png' }]);
+		expect(message.files).toEqual([{ name: 'proof.png', data: Buffer.from(pngBytes), contentType: 'image/png' }]);
 	});
 
 	describe('with the CDN set up', () => {
@@ -107,7 +110,7 @@ describe('the direct message of a case', () => {
 
 		const answerUpload = (response: () => Response) =>
 			fetchMock.mockImplementation(async (url: URL | string) =>
-				String(url).startsWith('https://cdn.wolfstar.rocks/') ? response() : new Response(new Uint8Array([1, 2, 3]))
+				String(url).startsWith('https://cdn.wolfstar.rocks/') ? response() : new Response(pngBytes)
 			);
 		const uploads = () => fetchMock.mock.calls.filter(([url]) => String(url) === 'https://cdn.wolfstar.rocks/proofs');
 
@@ -154,7 +157,7 @@ describe('the direct message of a case', () => {
 		test('GIVEN the CDN cannot be reached THEN the file goes with the message', async () => {
 			fetchMock.mockImplementation(async (url: URL | string) => {
 				if (String(url).startsWith('https://cdn.wolfstar.rocks/')) throw new TypeError('fetch failed');
-				return new Response(new Uint8Array([1, 2, 3]));
+				return new Response(pngBytes);
 			});
 
 			await tell({ proof: image() });
@@ -167,7 +170,7 @@ describe('the direct message of a case', () => {
 			fetchMock.mockImplementation(async (url: URL | string) =>
 				String(url) === 'https://worker.example.workers.dev/proofs'
 					? Response.json({ key: proofKey }, { status: 201 })
-					: new Response(new Uint8Array([1, 2, 3]))
+					: new Response(pngBytes)
 			);
 
 			await tell({ proof: image() });
@@ -185,6 +188,15 @@ describe('the direct message of a case', () => {
 			expect(container.logger.warn).toHaveBeenCalledWith(
 				'[MODERATION] CDN_URL and CDN_UPLOAD_URL must be https links, so proofs are not uploaded'
 			);
+		});
+
+		test('GIVEN bytes that are not those of the declared type THEN they are not uploaded', async () => {
+			fetchMock.mockImplementation(async () => new Response(new TextEncoder().encode('<html><script>alert(1)</script></html>')));
+
+			await tell({ proof: image() });
+
+			expect(uploads()).toHaveLength(0);
+			expect(send.mock.calls[0]![0].files).toHaveLength(1);
 		});
 
 		test('GIVEN an SVG, which can carry script, or a type the CDN does not store THEN it is not uploaded', async () => {
