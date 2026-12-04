@@ -148,6 +148,7 @@ describe('the direct message of a case', () => {
 			await tell({ proof: image() });
 
 			expect(send.mock.calls[0]![0].files).toHaveLength(1);
+			expect(container.logger.warn).toHaveBeenCalledWith('[MODERATION] The CDN returned an invalid proof key');
 		});
 
 		test('GIVEN the CDN cannot be reached THEN the file goes with the message', async () => {

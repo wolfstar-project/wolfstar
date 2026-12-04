@@ -114,7 +114,10 @@ export async function uploadCaseProof(data: Buffer, contentType: string | undefi
 		}
 
 		const { key } = (await response.json()) as { key?: unknown };
-		if (typeof key !== 'string' || !UploadedProofKey.test(key)) return null;
+		if (typeof key !== 'string' || !UploadedProofKey.test(key)) {
+			container.logger.warn('[MODERATION] The CDN returned an invalid proof key');
+			return null;
+		}
 		return `${config.publicUrl}/${key}`;
 	} catch (error) {
 		container.logger.warn(`[MODERATION] Could not upload the proof to the CDN: ${(error as Error)?.name}`);
