@@ -14,7 +14,6 @@ vi.mock('@wolfstar/plugin-i18next', async (importOriginal) => ({
 	fetchT: vi.fn(async () => (key: string, options?: Record<string, unknown>) => (options ? `${key} ${JSON.stringify(options)}` : key))
 }));
 
-const SetupCommandId = '268792781713965061';
 const GuildId = '268792781713965056';
 const OwnerId = '268792781713965057';
 const SystemChannel = '268792781713965058';
@@ -127,7 +126,11 @@ describe('offering the setup to a server the bot joined', () => {
 		expect(createDM).toHaveBeenCalledWith(InviterId);
 		const [channel, body] = createMessage.mock.calls.at(-1)!;
 		expect(channel).toBe('dm');
-		expect(JSON.stringify(body)).toContain(`</setup:${SetupCommandId}>`);
+		// A direct message cannot open a command of a server, so the commands are written as code:
+		expect(JSON.stringify(body)).toContain('`/setup`');
+		expect(JSON.stringify(body)).not.toContain('</setup:');
+		// The button leads to the message of the setup, which the bot posted in the system channel:
+		expect(JSON.stringify(body)).toContain(`https://discord.com/channels/${GuildId}/${SystemChannel}/1`);
 		expect(JSON.stringify(body)).toContain(`/guilds/${GuildId}/manage`);
 	});
 
@@ -159,6 +162,8 @@ describe('offering the setup to a server the bot joined', () => {
 		createMessage.mockRejectedValueOnce(forbidden()).mockRejectedValueOnce(forbidden());
 		expect(await offerGuildSetup(guild())).toBe(true);
 		expect(createMessage.mock.calls.at(-1)![0]).toBe('dm');
+		// With no message of the setup, the button leads to the server:
+		expect(JSON.stringify(createMessage.mock.calls.at(-1)![1])).toContain(`"url":"https://discord.com/channels/${GuildId}"`);
 	});
 
 	test('GIVEN four channels the bot cannot write in before one it can THEN the fifth is tried', async () => {
