@@ -5,6 +5,8 @@ import { type ReadonlyGuildData } from 'wolfstar-database';
 import { fetchUserReportEnabled, toggleUserReportEnabled } from '#lib/database';
 import { canManageServerSettingsFrom, CommandPermissionLevel, hasCommandPermissionLevel } from '#lib/structures/commands/permissions';
 import { isHoneypotSettingsWrite, writeHoneypotSettings } from '#lib/moderation/honeypot/settings';
+import { AntiNukeDenialKeys, readAntiNukeWriteDenial } from '#lib/moderation/antinuke/access';
+import { getAntiNukeWriteDenial } from '#lib/moderation/antinuke/trust';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { downloadConfigurationFile } from '#lib/database/settings/transfer/attachment';
 import { MaximumConfigurationFileSize } from '#lib/database/settings/transfer/format';
@@ -103,6 +105,9 @@ export class UserInteractionHandler extends InteractionHandler {
 
 			const key = this.getKey(action);
 			if (key === null || action.verb !== 'submit') return fail(t('commands/conf:getNoExt', { key: action.target }));
+
+			const denial = await readAntiNukeWriteDenial(guildId, interaction.user.id, [key.property]);
+			if (denial !== null) return fail(t(denial));
 			return this.submit(interaction, guildId, action, key);
 		}
 
@@ -124,6 +129,11 @@ export class UserInteractionHandler extends InteractionHandler {
 
 		const key = this.getKey(action);
 		if (key === null) return fail(t('commands/conf:getNoExt', { key: action.target }));
+
+		// Only the owner and the immune users change the Anti-Nuke, which an administrator could otherwise turn off; the
+		// editor of a key is not even opened for the others:
+		const denial = await readAntiNukeWriteDenial(guildId, interaction.user.id, [key.property]);
+		if (denial !== null) return fail(t(denial));
 
 		switch (action.verb) {
 			case 'toggle':
@@ -332,7 +342,15 @@ export class UserInteractionHandler extends InteractionHandler {
 	 */
 	private async resetGroup(interaction: ComponentInteraction, guildId: Snowflake, action: SettingsMenuAction, t: Translator) {
 		const group = resolveSettingGroup(action.target) ?? getConfigurableGroups();
-		const keys = getResetKeys(group);
+		// The keys of the Anti-Nuke are reset only by who may change them; a reset of every setting leaves them to the others:
+		const all = getResetKeys(group);
+		const denial = await readAntiNukeWriteDenial(
+			guildId,
+			interaction.user.id,
+			all.map((key) => key.property)
+		);
+		const keys = denial === null ? all : all.filter((key) => !key.property.startsWith('antiNuke'));
+		if (keys.length === 0 && denial !== null) return interaction.reply(renderStatus('error', t(denial)));
 		const module = group.parent === null ? t('commands/conf:menuModuleGeneral') : getSettingTitle(group);
 
 		const prompter = new MessagePrompter(t('commands/conf:menuResetConfirm', { count: keys.length, module }), 'confirm', {
@@ -351,15 +369,33 @@ export class UserInteractionHandler extends InteractionHandler {
 		if (confirmed === null) return null;
 		if (!confirmed) return interaction.followup(renderStatus('info', t('commands/conf:menuResetCancelled')));
 
-		// A reset of the honeypot takes the warning off its channel, as `/honeypot disable` does:
+		// Who may change the Anti-Nuke is read again from the settings the write is made on, since it may have changed
+		// while the prompt waited: the keys of the Anti-Nuke are left out when the user may no longer reset them.
 		const data = Object.assign({}, ...keys.map((key) => reset(key))) as Partial<ReadonlyGuildData>;
+		const ownerId = (await container.gatewayClient.guilds.resolve(guildId))?.ownerId ?? null;
+		const allowed = (settings: ReadonlyGuildData): Partial<ReadonlyGuildData> => {
+			const denial = getAntiNukeWriteDenial(Object.keys(data), settings, ownerId, interaction.user.id);
+			if (denial === null) return data;
+
+			const rest = Object.fromEntries(Object.entries(data).filter(([key]) => !key.startsWith('antiNuke')));
+			// Nothing is written when nothing is left, not even an empty change, which would still be audited:
+			if (Object.keys(rest).length === 0) throw new ResetDeniedError(denial);
+			return rest as Partial<ReadonlyGuildData>;
+		};
+
+		// A reset of the honeypot takes the warning off its channel, as `/honeypot disable` does:
 		let notes: string[] = [];
-		if (isHoneypotSettingsWrite(Object.keys(data))) {
-			const written = await writeHoneypotSettings(guildId, data as never, interaction.user.id, t);
-			if (!written.ok) return interaction.followup(renderStatus('error', written.error));
-			notes = written.notes;
-		} else {
-			await writeSettings(guildId, data, interaction.user.id);
+		try {
+			if (isHoneypotSettingsWrite(Object.keys(data))) {
+				const written = await writeHoneypotSettings(guildId, allowed as never, interaction.user.id, t);
+				if (!written.ok) return interaction.followup(renderStatus('error', written.error));
+				notes = written.notes;
+			} else {
+				await writeSettings(guildId, allowed, interaction.user.id);
+			}
+		} catch (error) {
+			if (error instanceof ResetDeniedError) return interaction.followup(renderStatus('error', t(AntiNukeDenialKeys[error.denial])));
+			throw error;
 		}
 
 		// The click was answered with the prompt, so the menu is edited as the message of the bot it is:
@@ -386,4 +422,13 @@ export class UserInteractionHandler extends InteractionHandler {
 function getSelectValues(interaction: ComponentInteraction): string[] {
 	const { data } = interaction;
 	return 'values' in data ? [...data.values] : [];
+}
+
+/**
+ * Thrown under the lock of a reset whose keys are all of the Anti-Nuke, when the user may no longer change them.
+ */
+class ResetDeniedError extends Error {
+	public constructor(public readonly denial: NonNullable<ReturnType<typeof getAntiNukeWriteDenial>>) {
+		super('The keys of the reset may not be changed');
+	}
 }

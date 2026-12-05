@@ -54,6 +54,8 @@ export * from './settings/columns.js';
 export * from './settings/access.js';
 export * from './settings/permissions.js';
 export * from './settings/constants.js';
+export * from './settings/antinuke/storage.js';
+export * from './settings/antinuke/types.js';
 export * from './settings/honeypot/storage.js';
 export * from './settings/joinguard/storage.js';
 export * from './settings/joinguard/types.js';

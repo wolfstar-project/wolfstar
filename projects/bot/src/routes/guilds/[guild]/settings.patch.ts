@@ -2,6 +2,7 @@ import type { ApiAuthRequest } from '#lib/api/Auth';
 import { authenticated, canManage, ratelimit } from '#lib/api/utils';
 import { serializeSettings, writeSettingsTransaction, type SchemaDataKey } from '#lib/database';
 import { validateSettingsChanges } from '#lib/database/settings/validation';
+import { readAntiNukeWriteDenial } from '#lib/moderation/antinuke/access';
 import { createTranslator } from '#lib/structures/commands/utils';
 import { seconds } from 'wolfstar-shared';
 import { HttpCodes, Route, type MimeType } from '@wolfstar/plugin-api';
@@ -24,6 +25,14 @@ export class UserRoute extends Route {
 		if (!member) return response.status(HttpCodes.BadRequest).json(['Member not found.']);
 
 		if (!(await canManage(guild, member))) return response.error(HttpCodes.Forbidden);
+
+		// Only the owner and the immune users change the Anti-Nuke, and only the owner its immune lists:
+		const denial = await readAntiNukeWriteDenial(
+			guild.id,
+			request.auth!.id,
+			requestBody.data.map(([key]) => key)
+		);
+		if (denial !== null) return response.status(HttpCodes.Forbidden).json([denial]);
 
 		try {
 			using trx = await writeSettingsTransaction(guild);

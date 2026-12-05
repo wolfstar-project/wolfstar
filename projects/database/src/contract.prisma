@@ -32,6 +32,7 @@ types {
   ModerationCaseEditChanges = typed.Json("PrismaJson.ModerationCaseEditChanges")
   AppealFormQuestions = typed.Json("PrismaJson.AppealFormQuestions")
   AppealAnswers = typed.Json("PrismaJson.AppealAnswers")
+  AntiNukeIncidentEntries = typed.Json("PrismaJson.AntiNukeIncidentEntries")
 }
 
 namespace public {
@@ -419,6 +420,59 @@ namespace public {
 
     @@id([guildId, caseId], map: "JoinGuardSharedBan_pkey")
     @@index([userId], map: "JoinGuardSharedBan_user_id_idx")
+  }
+
+  // The settings of the Anti-Nuke of a guild, which stops a member or a bot that deletes, bans or changes too much in a
+  // short time. Only the owner and the immune users change them, in the bot and on the dashboard.
+  model GuildAntiNuke {
+    id           BigInt   @id(map: "GuildAntiNuke_pkey")
+    enabled      Boolean  @default(false)
+    logChannelId BigInt?  @map("log_channel_id")
+    alertRoleId  BigInt?  @map("alert_role_id")
+    notifyOwner  Boolean  @default(true) @map("notify_owner")
+    watchBots    Boolean  @default(false) @map("watch_bots")
+    immuneUsers  BigInt[] @default([]) @noCheck(elementNotNull) @map("immune_users")
+    immuneRoles  BigInt[] @default([]) @noCheck(elementNotNull) @map("immune_roles")
+    modules      Modules  @relation(fields:[id], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildAntiNuke_id_fkey")
+  }
+
+  // How the Anti-Nuke of a guild treats one category of actions. A category with no row uses the default the bot keeps.
+  model GuildAntiNukePolicy {
+    id         BigInt                      @id(map: "GuildAntiNukePolicy_pkey") @default(autoincrement())
+    guildId    BigInt                      @map("guild_id")
+    category   pg.enum(AntiNukeCategory)
+    enabled    Boolean                     @default(true)
+    threshold  Int
+    window     Int
+    punishment pg.enum(AntiNukePunishment)
+    duration   Int?
+    guild      Guild                       @relation(fields:[guildId], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildAntiNukePolicy_guild_id_fkey", index: false)
+
+    @@unique([guildId, category], map: "GuildAntiNukePolicy_guild_id_category_key")
+  }
+
+  // A member or a bot the Anti-Nuke caught: what they did, what the bot did to them, and what became of it. Kept 90 days.
+  model AntiNukeIncident {
+    id               BigInt                       @id(map: "AntiNukeIncident_pkey") @default(autoincrement())
+    guildId          BigInt                       @map("guild_id")
+    executorId       BigInt                       @map("executor_id")
+    category         pg.enum(AntiNukeCategory)
+    punishment       pg.enum(AntiNukePunishment)?
+    outcome          pg.enum(AntiNukeOutcome)
+    detail           String?
+    entries          AntiNukeIncidentEntries      @default(sql`'[]'::jsonb`)
+    actionCount      Int                          @default(0) @map("action_count")
+    takenRoles       BigInt[]                     @default([]) @noCheck(elementNotNull) @map("taken_roles")
+    caseId           Int?                         @map("case_id")
+    channelId        BigInt?                      @map("channel_id")
+    messageId        BigInt?                      @map("message_id")
+    resolution       pg.enum(AntiNukeResolution)?
+    resolvedBy       BigInt?                      @map("resolved_by")
+    createdAt        TimestampString(3)           @default(now()) @map("created_at")
+    resolvedAt       TimestampString(3)?          @map("resolved_at")
+    guild            Guild                        @relation(fields:[guildId], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "AntiNukeIncident_guild_id_fkey", index: false)
+
+    @@index([guildId, createdAt], map: "AntiNukeIncident_guild_id_created_at_idx")
   }
 
   // The settings of the onboarding, the stages a new member passes before they are in (wolfstar#418). The dashboard
@@ -833,6 +887,34 @@ namespace public {
   native_enum JoinGuardSharedBanSource {
     JoinGuard = "JoinGuard"
     Honeypot = "Honeypot"
+  }
+
+  native_enum AntiNukeCategory {
+    Channels = "Channels"
+    Roles = "Roles"
+    Members = "Members"
+    Webhooks = "Webhooks"
+    Expressions = "Expressions"
+    Bots = "Bots"
+    Server = "Server"
+  }
+
+  native_enum AntiNukePunishment {
+    StripRoles = "StripRoles"
+    Kick = "Kick"
+    Ban = "Ban"
+    Timeout = "Timeout"
+  }
+
+  native_enum AntiNukeOutcome {
+    Punished = "Punished"
+    Failed = "Failed"
+    Reported = "Reported"
+  }
+
+  native_enum AntiNukeResolution {
+    RolesReturned = "RolesReturned"
+    Dismissed = "Dismissed"
   }
 
   native_enum OnboardingStageTrigger {

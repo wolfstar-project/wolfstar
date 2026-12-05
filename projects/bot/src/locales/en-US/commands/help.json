@@ -1,4 +1,16 @@
 {
+	"/antinuke": {
+		"extendedHelp": "Shows and changes the Anti-Nuke, which counts what each member does to the server from the audit log: channels, roles, bans and kicks, webhooks, emojis and stickers deleted, apps added and changes of the server. Who makes more actions of a category than its threshold within its window is stopped (their roles are taken by default) and an incident is sent to `anti-nuke.log-channel`, with a button to give the roles back once you know the account is safe.\nThe administrators read it; only the owner and the users of `anti-nuke.immune-users` change it, and only the owner changes who is immune.",
+		"examples": [
+			"show",
+			"enable",
+			"policy category:Channels threshold:3 window:30",
+			"policy category:Members punishment:Ban",
+			"policy category:Roles reset:true",
+			"disable"
+		],
+		"reminder": "The owner, the immune users and roles and I are never counted. Apps are only reported while `anti-nuke.watch-bots` is off."
+	},
 	"/appeal": {
 		"extendedHelp": "Reviews the appeals the members send from the website. `list` lists them, with a menu that shows the pending, accepted or denied ones, and `view` shows everything a member wrote in one. `approve` accepts an appeal, which undoes its case, and `deny` denies it: the member is told in a direct message, with the reason, and the message of the appeal changes as the buttons on it change it.\n`send`, in the thread of an appeal or with its `appeal` option, sends a direct message to the member, and leaves what was sent in the thread.\n`block` keeps a user from appealing here, which `unblock` undoes.",
 		"examples": [

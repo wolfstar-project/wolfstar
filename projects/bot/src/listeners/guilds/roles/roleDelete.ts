@@ -50,6 +50,8 @@ export class UserListener extends EventGatewayListener<'guildRoleDelete'> {
 		trx.write({ joinGuardAllowedRoles: trx.settings.joinGuardAllowedRoles.filter((allowed) => allowed !== roleId) });
 		trx.write({ appealsManagerRoles: trx.settings.appealsManagerRoles.filter((role) => role !== roleId) });
 		trx.write({ appealsPingRoles: trx.settings.appealsPingRoles.filter((role) => role !== roleId) });
+		if (trx.settings.antiNukeAlertRole === roleId) trx.write({ antiNukeAlertRole: null });
+		trx.write({ antiNukeImmuneRoles: trx.settings.antiNukeImmuneRoles.filter((role) => role !== roleId) });
 
 		// The commands that were restricted to the role, or that ignored it, forget it:
 		const restrictions = removeFromCommandRestrictions(readCommandRestrictions(trx.settings.commandsRestrictions, guild.id), roleId);

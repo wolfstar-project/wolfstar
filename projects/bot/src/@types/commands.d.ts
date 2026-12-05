@@ -9,6 +9,18 @@ import type { TransformedArguments } from '@wolfstar/http-framework';
 // prettier-ignore
 declare module '@wolfstar/http-framework' {
   interface CommandOptionsRegistry {
+    'antinuke disable': {};
+    'antinuke enable': {};
+    'antinuke policy': {
+      category: 'Channels' | 'Roles' | 'Members' | 'Webhooks' | 'Expressions' | 'Bots' | 'Server';
+      duration?: number;
+      enabled?: boolean;
+      punishment?: 'StripRoles' | 'Timeout' | 'Kick' | 'Ban';
+      reset?: boolean;
+      threshold?: number;
+      window?: number;
+    };
+    'antinuke show': {};
     'appeal approve': {
       appeal: string;
       reason?: string;

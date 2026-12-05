@@ -57,6 +57,11 @@ export interface ShardMessages {
 	onboardingUpdate: { guildId: string };
 
 	/**
+	 * The bot changed the settings or the policies of the Anti-Nuke of a guild, the others drop their cached copy.
+	 */
+	antiNukeUpdate: { guildId: string };
+
+	/**
 	 * The website asked the join guard for something, which the shard manager hears and hands to the first shard.
 	 */
 	joinGuardRequest: { requestId: string };
