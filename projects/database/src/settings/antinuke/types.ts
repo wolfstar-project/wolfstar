@@ -95,7 +95,7 @@ export const MaximumAntiNukeIncidentEntries = 50;
 export const DefaultAntiNukePolicies: Readonly<Record<AntiNukeCategory, AntiNukePolicy>> = {
 	Channels: { category: 'Channels', enabled: true, threshold: 4, window: 60, punishment: 'StripRoles', duration: null },
 	Roles: { category: 'Roles', enabled: true, threshold: 4, window: 60, punishment: 'StripRoles', duration: null },
-	Members: { category: 'Members', enabled: true, threshold: 6, window: 60, punishment: 'StripRoles', duration: null },
+	Members: { category: 'Members', enabled: true, threshold: 10, window: 60, punishment: 'StripRoles', duration: null },
 	Webhooks: { category: 'Webhooks', enabled: true, threshold: 4, window: 60, punishment: 'StripRoles', duration: null },
 	Expressions: { category: 'Expressions', enabled: true, threshold: 6, window: 60, punishment: 'StripRoles', duration: null },
 	Bots: { category: 'Bots', enabled: false, threshold: 1, window: 60, punishment: 'Kick', duration: null },
