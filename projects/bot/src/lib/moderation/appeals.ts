@@ -91,6 +91,12 @@ export async function shouldLinkAppeal(guildId: Snowflake, type: TypeVariation, 
 }
 
 /**
+ * The most warnings a member can appeal at once, the latest ones: warnings add up without end, and each one listed is
+ * work for the bot and the website.
+ */
+export const MaximumAppealableWarnings = 10;
+
+/**
  * What {@linkcode findAppealableCases} reads of a case.
  */
 export interface AppealableCase {
@@ -105,7 +111,7 @@ export interface AppealableCase {
 /**
  * The cases of a member they can appeal: the latest one of each kind the guild takes appeals for, when it is still in
  * course (not undone, not ended, not archived). A warning is the exception: warnings add up (each one counts toward the
- * thresholds until it is removed or ends), so every one in course is appealable, not only the latest.
+ * thresholds until it is removed or ends), so each one in course is appealable, not only the latest, up to {@linkcode MaximumAppealableWarnings} of them.
  *
  * @param entries - The cases of the guild, or of the member.
  * @param userId - The member.
@@ -133,7 +139,7 @@ export function findAppealableCases<Entry extends AppealableCase>(
 	}
 
 	const cases = [...latest.values()].filter((entry) => !entry.isUndo() && !entry.isCompleted());
-	return [...cases, ...warnings].sort((a, b) => b.id - a.id);
+	return [...cases, ...warnings.sort((a, b) => b.id - a.id).slice(0, MaximumAppealableWarnings)].sort((a, b) => b.id - a.id);
 }
 
 /**

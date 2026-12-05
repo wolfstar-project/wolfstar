@@ -6,6 +6,7 @@ import {
 	getAppealUndoActionName,
 	getAppealUrl,
 	isAppealable,
+	MaximumAppealableWarnings,
 	parseAppealCase,
 	type AppealableCase
 } from '#lib/moderation/appeals';
@@ -91,6 +92,16 @@ describe('appeals', () => {
 		];
 
 		expect(findAppealableCases(cases, 'u', enabled).map((item) => item.id)).toEqual([5, 4, 1]);
+	});
+
+	test('GIVEN a lot of warnings THEN only the latest ones are listed', () => {
+		const enabled = { ...settings, appealsWarnings: true };
+		const cases = Array.from({ length: 40 }, (_, index) => entry(index + 1, TypeVariation.Warning));
+
+		const listed = findAppealableCases(cases, 'u', enabled);
+
+		expect(listed).toHaveLength(MaximumAppealableWarnings);
+		expect(listed.map((item) => item.id)[0]).toBe(40);
 	});
 
 	test('GIVEN a case of another member THEN it is not theirs to appeal', () => {
