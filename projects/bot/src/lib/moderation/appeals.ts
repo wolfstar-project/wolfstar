@@ -116,21 +116,24 @@ export interface AppealableCase {
  * @param entries - The cases of the guild, or of the member.
  * @param userId - The member.
  * @param settings - The settings of the guild.
+ * @param appealed - The numbers of the cases that have an appeal already: they do not take one of the places of the warnings.
  */
 export function findAppealableCases<Entry extends AppealableCase>(
 	entries: Iterable<Entry>,
 	userId: Snowflake,
-	settings: AppealTypeSettings
+	settings: AppealTypeSettings,
+	appealed: ReadonlySet<number> = new Set()
 ): Entry[] {
 	const latest = new Map<TypeVariation, Entry>();
 	const warnings: Entry[] = [];
+	const answered: Entry[] = [];
 	for (const entry of entries) {
 		if (entry.userId !== userId || entry.isArchived() || !isAppealable(settings, entry.type)) continue;
 
 		const kind = getAppealKind(entry.type);
 		if (kind === TypeVariation.Warning) {
 			// The case that removes a warning is one of the kind too, but it ends the warning it removes, so it is not a case in itself:
-			if (!entry.isUndo() && !entry.isCompleted()) warnings.push(entry);
+			if (!entry.isUndo() && !entry.isCompleted()) (appealed.has(entry.id) ? answered : warnings).push(entry);
 			continue;
 		}
 
@@ -139,7 +142,7 @@ export function findAppealableCases<Entry extends AppealableCase>(
 	}
 
 	const cases = [...latest.values()].filter((entry) => !entry.isUndo() && !entry.isCompleted());
-	return [...cases, ...warnings.sort((a, b) => b.id - a.id).slice(0, MaximumAppealableWarnings)].sort((a, b) => b.id - a.id);
+	return [...cases, ...answered, ...warnings.sort((a, b) => b.id - a.id).slice(0, MaximumAppealableWarnings)].sort((a, b) => b.id - a.id);
 }
 
 /**

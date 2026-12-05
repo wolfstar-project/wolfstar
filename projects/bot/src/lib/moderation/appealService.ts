@@ -81,7 +81,7 @@ async function readAppealContext(guild: Guild, userId: Snowflake, settings: Read
 		appeals,
 		now: Date.now(),
 		roles,
-		cases: findAppealableCases(entries.values(), userId, settings)
+		cases: findAppealableCases(entries.values(), userId, settings, new Set(appeals.map((appeal) => appeal.caseId)))
 	};
 }
 

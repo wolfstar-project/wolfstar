@@ -104,6 +104,14 @@ describe('appeals', () => {
 		expect(listed.map((item) => item.id)[0]).toBe(40);
 	});
 
+	test('GIVEN warnings that were appealed THEN they do not take the places of the ones that were not', () => {
+		const enabled = { ...settings, appealsWarnings: true };
+		const cases = Array.from({ length: 11 }, (_, index) => entry(index + 1, TypeVariation.Warning));
+		const appealed = new Set(Array.from({ length: 10 }, (_, index) => index + 2));
+
+		expect(findAppealableCases(cases, 'u', enabled, appealed).map((item) => item.id)).toContain(1);
+	});
+
 	test('GIVEN a case of another member THEN it is not theirs to appeal', () => {
 		expect(findAppealableCases([entry(1, TypeVariation.Ban, 'open', 'other')], 'u', settings)).toEqual([]);
 	});
