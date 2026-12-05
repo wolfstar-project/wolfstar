@@ -32,7 +32,7 @@ import {
 } from 'wolfstar-database';
 
 vi.mock('#lib/database/settings/functions', () => ({ readSettings: vi.fn() }));
-vi.mock('#lib/moderation/actions', () => ({ ModerationActions: { ban: { undo: vi.fn() } } }));
+vi.mock('#lib/moderation/actions', () => ({ ModerationActions: { ban: { undo: vi.fn() }, warning: { undo: vi.fn() } } }));
 vi.mock('#lib/moderation/common/util', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/moderation/common/util')>()),
 	fetchGuildT: vi.fn(async () => (key: string, options?: Record<string, unknown>) => (options ? `${key} ${JSON.stringify(options)}` : key))
@@ -137,7 +137,7 @@ describe('the appeals', () => {
 		appealsEnabled: true,
 		appealsBans: true,
 		appealsMutes: true,
-		appealsTimeouts: true,
+		appealsWarnings: false,
 		appealsChannel: channelId,
 		appealsCooldownDays: 7,
 		appealsMaxActive: 1,
@@ -530,7 +530,17 @@ describe('the appeals', () => {
 		test('GIVEN an approval THEN the undo takes a ban that is already gone as done, so the case is still finished', async () => {
 			await settleAppeal(guild, createRow(), true, moderatorId, null);
 
-			expect(ModerationActions.ban.undo).toHaveBeenCalledWith(guild, expect.anything(), { ignoreMissing: true });
+			expect(ModerationActions.ban.undo).toHaveBeenCalledWith(guild, expect.anything(), { ignoreMissing: true, caseId: expect.any(Number) });
+		});
+
+		test('GIVEN the approval of a warning THEN the warning is removed, not a ban', async () => {
+			fetchCase.mockResolvedValue(createEntry(TypeVariation.Warning));
+
+			await settleAppeal(guild, createRow(), true, moderatorId, null);
+
+			expect(ModerationActions.warning.undo).toHaveBeenCalledOnce();
+			expect(ModerationActions.warning.undo).toHaveBeenCalledWith(guild, expect.anything(), { ignoreMissing: true, caseId: 12 });
+			expect(ModerationActions.ban.undo).not.toHaveBeenCalled();
 		});
 
 		test('GIVEN an undo that fails otherwise THEN the appeal is pending again', async () => {
@@ -542,7 +552,7 @@ describe('the appeals', () => {
 		});
 
 		test('GIVEN a case of a type that cannot be appealed THEN the appeal is not decided', async () => {
-			fetchCase.mockResolvedValue(createEntry(TypeVariation.Warning));
+			fetchCase.mockResolvedValue(createEntry(TypeVariation.Kick));
 
 			expect(await settleAppeal(guild, createRow(), true, moderatorId, null)).toEqual({ error: 'caseGone' });
 			expect(decideAppeal).not.toHaveBeenCalled();

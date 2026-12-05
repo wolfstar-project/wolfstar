@@ -120,7 +120,7 @@ export function getDefaultGuildSettings() {
 		appealsChannel: null,
 		appealsBans: true,
 		appealsMutes: true,
-		appealsTimeouts: true,
+		appealsWarnings: false,
 		appealsManagerRoles: [],
 		appealsPingRoles: [],
 		appealsAnonymous: false,

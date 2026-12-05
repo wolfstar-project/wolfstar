@@ -28,7 +28,6 @@ export const ModerationModuleCommands: ReadonlySet<string> = new Set([
 	'setnickname',
 	'slowmode',
 	'softban',
-	'timeout',
 	'unrestrict',
 	'vmute',
 	'voicekick',

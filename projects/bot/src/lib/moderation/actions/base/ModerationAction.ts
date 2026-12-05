@@ -535,6 +535,12 @@ export declare namespace ModerationAction {
 		ignoreMissing?: boolean;
 
 		/**
+		 * The case an undo finishes, when it is not the last one of the user: the warning an appeal is about, which may not be
+		 * the latest the user got by the time it is decided.
+		 */
+		caseId?: number;
+
+		/**
 		 * Set by the action when the user could not be sent the direct message, which the case is made without.
 		 */
 		directMessageFailure?: DirectMessageFailure;
