@@ -175,14 +175,15 @@ const AppendAttempts = 5;
 
 /**
  * Adds an action to an incident that is still open: who crossed a threshold keeps acting while the punishment is on its
- * way. It is listed up to {@linkcode MaximumAntiNukeIncidentEntries}, and always counted.
+ * way. It is listed up to {@linkcode MaximumAntiNukeIncidentEntries}, and counted once.
  *
  * @remarks The actions of a nuke reach several processes at once, so the write only applies to the incident as it was
  * read (its count is the version), and is tried again with what the other process wrote, instead of overwriting it.
  *
  * @param db The database to write through.
  * @param incidentId The ID of the incident.
- * @param entry The action; one already listed is not listed again, but still counted.
+ * @param entry The action; one already listed is neither listed nor counted again, since the process that opened the
+ * incident counted it in its total.
  * @param weight How many actions it stands for.
  * @returns The incident as it is after, `null` when it is gone or kept changing.
  */
@@ -200,9 +201,12 @@ export async function appendAntiNukeIncidentEntries(
 		if (row === null) return null;
 
 		const current = Array.isArray(row.entries) ? row.entries : [];
-		const listed = current.some((listedEntry) => listedEntry.id === entry.id) || current.length >= MaximumAntiNukeIncidentEntries;
+		// The process that opened the incident counted and listed it already:
+		if (current.some((listedEntry) => listedEntry.id === entry.id)) return toIncident(row);
+
+		const full = current.length >= MaximumAntiNukeIncidentEntries;
 		const [updated] = await db.orm.public.AntiNukeIncident.where({ id, actionCount: row.actionCount }).updateAll({
-			entries: listed ? current : [...current, entry],
+			entries: full ? current : [...current, entry],
 			actionCount: row.actionCount + Math.max(1, Math.trunc(weight))
 		});
 		if (updated !== undefined) return toIncident(updated);
