@@ -109,7 +109,7 @@ export interface AppealableCase {
 }
 
 /**
- * The cases of a member they can appeal: the latest one of each kind the guild takes appeals for, when it is still in
+ * The cases of a member they can appeal: the latest one of each type the guild takes appeals for, when it is still in
  * course (not undone, not ended, not archived). A warning is the exception: warnings add up (each one counts toward the
  * thresholds until it is removed or ends), so each one in course is appealable, not only the latest, up to {@linkcode MaximumAppealableWarnings} of them.
  *
@@ -137,8 +137,10 @@ export function findAppealableCases<Entry extends AppealableCase>(
 			continue;
 		}
 
-		const known = latest.get(kind);
-		if (known === undefined || entry.id > known.id) latest.set(kind, entry);
+		// A role mute and a timeout are two restrictions that can hold at once, so each keeps its own latest case, even though
+		// they share one setting and one form type: the end of a short timeout must not hide a role mute that still stands.
+		const known = latest.get(entry.type);
+		if (known === undefined || entry.id > known.id) latest.set(entry.type, entry);
 	}
 
 	const cases = [...latest.values()].filter((entry) => !entry.isUndo() && !entry.isCompleted());

@@ -61,14 +61,23 @@ describe('appeals', () => {
 		expect(findAppealableCases(cases, 'u', settings).map((item) => item.id)).toEqual([2]);
 	});
 
-	test('GIVEN a timeout and a mute THEN they are one kind, and the latest of them counts', () => {
+	test('GIVEN a timeout and a mute THEN they share one setting, and each keeps its own latest case', () => {
 		const enabled = { ...settings, appealsMutes: true };
 
 		expect(findAppealableCases([entry(1, TypeVariation.Timeout), entry(2, TypeVariation.Mute)], 'u', enabled).map((item) => item.id)).toEqual([
-			2
+			2, 1
 		]);
-		// The mute that ended the timeout is the latest of the kind, so nothing is left to appeal:
-		expect(findAppealableCases([entry(1, TypeVariation.Timeout), entry(2, TypeVariation.Mute, 'undo')], 'u', enabled)).toEqual([]);
+		// A mute that ended does not hide the timeout that still stands:
+		expect(
+			findAppealableCases([entry(1, TypeVariation.Timeout), entry(2, TypeVariation.Mute, 'undo')], 'u', enabled).map((item) => item.id)
+		).toEqual([1]);
+	});
+
+	test('GIVEN a role mute and a later timeout that ended THEN the role mute can still be appealed', () => {
+		const enabled = { ...settings, appealsMutes: true };
+		const cases = [entry(1, TypeVariation.Mute), entry(2, TypeVariation.Timeout), entry(3, TypeVariation.Timeout, 'undo')];
+
+		expect(findAppealableCases(cases, 'u', enabled).map((item) => item.id)).toEqual([1]);
 	});
 
 	test('GIVEN a warning THEN it is appealable while the guild takes warnings, until it is removed', () => {
