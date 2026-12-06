@@ -1,0 +1,25 @@
+name: Milestone preview
+
+on:
+    workflow_dispatch:
+        inputs:
+            version:
+                description: Target release version (e.g. 7.0.0 or 7.0.0-alpha.4)
+                type: string
+                required: true
+
+permissions: {}
+
+concurrency:
+    group: milestone-preview-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    preview:
+        name: Preview the selected release milestone
+        permissions:
+            issues: read # Read milestones, labels, and opted-in issues and pull requests.
+            pull-requests: read # Satisfy the reusable workflow's read-only permission contract.
+        uses: wolfstar-project/.github/.github/workflows/reusable-milestone-preview.yml@e054abf12f49af0e04d57f26d9b4b4cfcd22a08d
+        with:
+            version: ${{ inputs.version }}
