@@ -1,0 +1,36 @@
+[
+	{
+		"id": "column.public.GuildAppeals.warnings",
+		"label": "Add column \"warnings\" to \"GuildAppeals\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "column",
+				"name": "warnings",
+				"table": "GuildAppeals"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure column \"warnings\" is missing",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "GuildAppeals", "warnings"]
+			}
+		],
+		"execute": [
+			{
+				"description": "add column \"warnings\"",
+				"sql": "ALTER TABLE \"public\".\"GuildAppeals\" ADD COLUMN \"warnings\" bool DEFAULT false NOT NULL"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"warnings\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "GuildAppeals", "warnings"]
+			}
+		]
+	}
+]

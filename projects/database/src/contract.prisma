@@ -126,7 +126,9 @@ namespace public {
     channelId     BigInt?  @map("channel_id")
     bans          Boolean  @default(true)
     mutes         Boolean  @default(true)
+    // Not read since the mutes took the timeouts: it stays until wolfstar.rocks takes the contract that drops it.
     timeouts      Boolean  @default(true)
+    warnings      Boolean  @default(false)
     // Not read since the forms: it stays until wolfstar.rocks takes the contract that has them, its reads select it.
     questions     String[] @default([]) @noCheck(elementNotNull)
     managerRoles  BigInt[] @default([]) @noCheck(elementNotNull) @map("manager_roles")
