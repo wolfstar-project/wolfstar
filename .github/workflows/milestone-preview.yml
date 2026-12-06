@@ -20,6 +20,6 @@ jobs:
         permissions:
             issues: read # Read milestones, labels, and opted-in issues and pull requests.
             pull-requests: read # Satisfy the reusable workflow's read-only permission contract.
-        uses: wolfstar-project/.github/.github/workflows/reusable-milestone-preview.yml@fa7a55cbda9cf68dc204182b2f2d1507fd4d6fa1
+        uses: wolfstar-project/.github/.github/workflows/reusable-milestone-preview.yml@e054abf12f49af0e04d57f26d9b4b4cfcd22a08d
         with:
             version: ${{ inputs.version }}
