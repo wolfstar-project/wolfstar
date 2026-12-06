@@ -233,7 +233,7 @@ export const Columns = {
 		appealsChannel: ['channelId', 'snowflake'],
 		appealsBans: ['bans', 'value'],
 		appealsMutes: ['mutes', 'value'],
-		appealsTimeouts: ['timeouts', 'value'],
+		appealsWarnings: ['warnings', 'value'],
 		appealsManagerRoles: ['managerRoles', 'snowflakes'],
 		appealsPingRoles: ['pingRoles', 'snowflakes'],
 		appealsAnonymous: ['anonymous', 'value'],

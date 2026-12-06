@@ -25,10 +25,15 @@ export class ModerationActionWarning extends ModerationAction<number, TypeVariat
 	}
 
 	/**
-	 * Marks the last warning of the user as ended, so the warning that is removed no longer counts in their history.
+	 * Marks the last warning of the user, or the one of `caseId`, as ended, so the warning that is removed no longer counts in their history.
 	 */
-	protected override async handleUndoPre(guild: Guild, entry: ModerationAction.Entry) {
-		const warning = await this.retrieveLastModerationEntryFromUser({ guild, userId: entry.userId, filter: isWarning });
+	protected override async handleUndoPre(guild: Guild, entry: ModerationAction.Entry, data: ModerationAction.Data<number> = {}) {
+		const { caseId } = data;
+		const warning = await this.retrieveLastModerationEntryFromUser({
+			guild,
+			userId: entry.userId,
+			filter: (candidate) => isWarning(candidate) && (caseId === undefined || candidate.id === caseId)
+		});
 		if (warning === null) return;
 
 		const moderation = await getModeration(guild);

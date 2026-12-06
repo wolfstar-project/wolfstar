@@ -46,7 +46,6 @@ describe('getDisabledModuleDenial', () => {
 			'setnickname',
 			'slowmode',
 			'softban',
-			'timeout',
 			'unrestrict',
 			'vmute',
 			'voicekick',

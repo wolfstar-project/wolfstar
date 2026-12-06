@@ -76,9 +76,10 @@ export function findPortableKey(name: string): SchemaKey | null {
 
 /**
  * The settings the bot no longer has, which a file exported before may still hold: an import leaves them out instead of
- * refusing the file. `modules.commands` turned off nothing, the commands are not a module.
+ * refusing the file. `modules.commands` turned off nothing, the commands are not a module, and `appeals.timeouts` is
+ * `appeals.mutes` now, since a timeout is a mute that Discord keeps.
  */
-export const RemovedSettings: ReadonlySet<string> = new Set(['appeals.questions', 'modules.commands']);
+export const RemovedSettings: ReadonlySet<string> = new Set(['appeals.questions', 'appeals.timeouts', 'modules.commands']);
 
 /**
  * The fields of a rule of the file. What names something of the server (`ignoredRoles`, `ignoredChannels`,

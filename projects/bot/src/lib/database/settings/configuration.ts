@@ -199,7 +199,7 @@ export function getConfiguration() {
 		appealsChannel: { type: 'guildTextChannel', name: 'appeals.channel', description: 'settings:appealsChannel' },
 		appealsBans: { type: 'boolean', name: 'appeals.bans', description: 'settings:appealsBans', default: true },
 		appealsMutes: { type: 'boolean', name: 'appeals.mutes', description: 'settings:appealsMutes', default: true },
-		appealsTimeouts: { type: 'boolean', name: 'appeals.timeouts', description: 'settings:appealsTimeouts', default: true },
+		appealsWarnings: { type: 'boolean', name: 'appeals.warnings', description: 'settings:appealsWarnings', default: false },
 		appealsManagerRoles: { type: 'role', name: 'appeals.manager-roles', description: 'settings:appealsManagerRoles', array: true },
 		appealsPingRoles: { type: 'role', name: 'appeals.ping-roles', description: 'settings:appealsPingRoles', array: true },
 		appealsAnonymous: { type: 'boolean', name: 'appeals.anonymous', description: 'settings:appealsAnonymous', default: false },
