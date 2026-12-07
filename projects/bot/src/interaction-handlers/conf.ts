@@ -109,7 +109,7 @@ export class UserInteractionHandler extends InteractionHandler {
 
 			const deferred = key.property.startsWith('antiNuke') ? await interaction.deferUpdate() : undefined;
 			const denial = await readAntiNukeWriteDenial(guildId, interaction.user.id, [key.property]);
-			if (denial !== null) return deferred ? deferred.update(renderStatus('error', t(denial))) : fail(t(denial));
+			if (denial !== null) return deferred ? interaction.followup(renderStatus('error', t(denial))) : fail(t(denial));
 			return this.submit(interaction, guildId, action, key, deferred);
 		}
 
@@ -138,7 +138,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		// A setting click may query the database before it can answer, so acknowledge Anti-Nuke writes first:
 		const deferred = key.property.startsWith('antiNuke') ? await interaction.deferUpdate() : undefined;
 		const denial = await readAntiNukeWriteDenial(guildId, interaction.user.id, [key.property]);
-		if (denial !== null) return deferred ? deferred.update(renderStatus('error', t(denial))) : fail(t(denial));
+		if (denial !== null) return deferred ? interaction.followup(renderStatus('error', t(denial))) : fail(t(denial));
 
 		switch (action.verb) {
 			case 'toggle':

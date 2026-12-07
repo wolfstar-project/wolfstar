@@ -3,13 +3,14 @@ import { readSettings } from '#lib/database';
 import { formatAntiNukeName, renderAntiNukeIncident, type AntiNukeIncidentView } from '#lib/moderation/antinuke/render';
 import { readAntiNukeConfig, resolveAntiNukePolicy } from '#lib/moderation/antinuke/store';
 import { createTranslator } from '#lib/structures/commands/utils';
-import { claim, claimOnce, releaseClaim } from '#utils/claims';
+import { claim, claimOnce, hasAnyClaim, releaseClaim } from '#utils/claims';
 import { readTimeFormat } from '#utils/functions';
 import { container } from '@wolfstar/http-framework';
 import { fetchT } from '@wolfstar/plugin-i18next';
 import type { Guild } from '@wolfstar/plugin-gateway';
 import { ComponentType, RESTJSONErrorCodes, type Snowflake } from 'discord-api-types/v10';
 import {
+	AntiNukeCategories,
 	appendAntiNukeIncidentEntries,
 	createAntiNukeIncident,
 	fetchAntiNukeIncident,
@@ -88,8 +89,26 @@ export async function readOpenAntiNukeIncident(guildId: Snowflake, executorId: S
 	return null;
 }
 
-/** Whether this member has an unresolved Anti-Nuke incident in the guild. */
+// Ends automatically if the worker dies while responding, independent of the counting window.
+const PendingIncidentLifetime = 120;
+
+function pendingIncidentKey(guildId: Snowflake, executorId: Snowflake, category: AntiNukeCategory) {
+	return `antinuke-pending:${guildId}:${executorId}:${category}`;
+}
+
+/** Guards role additions before punishment can produce a member update, until the incident can be queried. */
+export function claimPendingAntiNukeIncident(guildId: Snowflake, executorId: Snowflake, category: AntiNukeCategory): Promise<string | null> {
+	return claim(pendingIncidentKey(guildId, executorId, category), PendingIncidentLifetime);
+}
+
+export function releasePendingAntiNukeIncident(guildId: Snowflake, executorId: Snowflake, category: AntiNukeCategory, token: string): Promise<void> {
+	return releaseClaim(pendingIncidentKey(guildId, executorId, category), token);
+}
+
+/** Whether Anti-Nuke is opening an incident for this member or already has an unresolved one. */
 export async function hasUnresolvedAntiNukeIncident(guildId: Snowflake, executorId: Snowflake): Promise<boolean> {
+	if (await hasAnyClaim(AntiNukeCategories.map((category) => pendingIncidentKey(guildId, executorId, category)))) return true;
+
 	const incident = await container.prisma.orm.public.AntiNukeIncident.where({
 		guildId: BigInt(guildId),
 		executorId: BigInt(executorId),

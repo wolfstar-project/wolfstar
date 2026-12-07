@@ -3,10 +3,12 @@ import { countAntiNukeActions, readAntiNukeRecentEntries } from '#lib/moderation
 import {
 	appendToAntiNukeIncident,
 	claimAntiNukeIncident,
+	claimPendingAntiNukeIncident,
 	openAntiNukeIncident,
 	readOpenAntiNukeIncident,
 	refreshAntiNukeIncidentMessage,
-	releaseAntiNukeIncidentClaim
+	releaseAntiNukeIncidentClaim,
+	releasePendingAntiNukeIncident
 } from '#lib/moderation/antinuke/incidents';
 import { isAntiNukeThresholdCrossed, planAntiNukeResponse } from '#lib/moderation/antinuke/plan';
 import { readAntiNukeTarget, takeAntiNukePunishment } from '#lib/moderation/antinuke/punish';
@@ -174,7 +176,11 @@ async function handleAntiNukeAction(guild: Guild, executorId: Snowflake, action:
 
 	// A claim kept while no incident was recorded would drop every later action of the executor for the whole window:
 	let recorded = false;
+	let pendingToken: string | null = null;
 	try {
+		pendingToken = await claimPendingAntiNukeIncident(guild.id, executorId, action.category);
+		if (pendingToken === null) return;
+
 		const { data, bot } = await respond(context);
 		const entries = await readAntiNukeRecentEntries(guild.id, executorId, action.category, policy.window);
 		const incident = await openAntiNukeIncident(guild, {
@@ -183,6 +189,7 @@ async function handleAntiNukeAction(guild: Guild, executorId: Snowflake, action:
 		});
 		recorded = incident !== null;
 	} finally {
+		if (pendingToken !== null) await releasePendingAntiNukeIncident(guild.id, executorId, action.category, pendingToken);
 		if (!recorded) await releaseAntiNukeIncidentClaim(guild.id, executorId, action.category, token);
 	}
 }
