@@ -1,414 +1,366 @@
 [
-  {
-    "id": "createNativeEnumType.AntiNukeCategory",
-    "label": "Create enum type \"AntiNukeCategory\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "type",
-        "name": "AntiNukeCategory"
-      }
-    },
-    "precheck": [],
-    "execute": [
-      {
-        "description": "create enum type \"AntiNukeCategory\"",
-        "sql": "CREATE TYPE \"public\".\"AntiNukeCategory\" AS ENUM ('Channels', 'Roles', 'Members', 'Webhooks', 'Expressions', 'Bots', 'Server')",
-        "params": []
-      }
-    ],
-    "postcheck": []
-  },
-  {
-    "id": "createNativeEnumType.AntiNukeOutcome",
-    "label": "Create enum type \"AntiNukeOutcome\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "type",
-        "name": "AntiNukeOutcome"
-      }
-    },
-    "precheck": [],
-    "execute": [
-      {
-        "description": "create enum type \"AntiNukeOutcome\"",
-        "sql": "CREATE TYPE \"public\".\"AntiNukeOutcome\" AS ENUM ('Punished', 'Failed', 'Reported')",
-        "params": []
-      }
-    ],
-    "postcheck": []
-  },
-  {
-    "id": "createNativeEnumType.AntiNukePunishment",
-    "label": "Create enum type \"AntiNukePunishment\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "type",
-        "name": "AntiNukePunishment"
-      }
-    },
-    "precheck": [],
-    "execute": [
-      {
-        "description": "create enum type \"AntiNukePunishment\"",
-        "sql": "CREATE TYPE \"public\".\"AntiNukePunishment\" AS ENUM ('StripRoles', 'Kick', 'Ban', 'Timeout')",
-        "params": []
-      }
-    ],
-    "postcheck": []
-  },
-  {
-    "id": "createNativeEnumType.AntiNukeResolution",
-    "label": "Create enum type \"AntiNukeResolution\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "type",
-        "name": "AntiNukeResolution"
-      }
-    },
-    "precheck": [],
-    "execute": [
-      {
-        "description": "create enum type \"AntiNukeResolution\"",
-        "sql": "CREATE TYPE \"public\".\"AntiNukeResolution\" AS ENUM ('RolesReturned', 'Dismissed')",
-        "params": []
-      }
-    ],
-    "postcheck": []
-  },
-  {
-    "id": "table.AntiNukeIncident",
-    "label": "Create table \"AntiNukeIncident\"",
-    "summary": "Creates table \"AntiNukeIncident\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "table",
-        "name": "AntiNukeIncident"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure table \"AntiNukeIncident\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"AntiNukeIncident\""
-        ]
-      }
-    ],
-    "execute": [
-      {
-        "description": "create table \"AntiNukeIncident\"",
-        "sql": "CREATE TABLE \"public\".\"AntiNukeIncident\" (\n  \"action_count\" int4 DEFAULT 0 NOT NULL,\n  \"case_id\" int4,\n  \"category\" \"AntiNukeCategory\" NOT NULL,\n  \"channel_id\" int8,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"detail\" text,\n  \"entries\" \"jsonb\" DEFAULT ('[]'::jsonb) NOT NULL,\n  \"executor_id\" int8 NOT NULL,\n  \"guild_id\" int8 NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"message_id\" int8,\n  \"outcome\" \"AntiNukeOutcome\" NOT NULL,\n  \"punishment\" \"AntiNukePunishment\",\n  \"resolution\" \"AntiNukeResolution\",\n  \"resolved_at\" timestamp(3),\n  \"resolved_by\" int8,\n  \"taken_roles\" int8[] DEFAULT '{}' NOT NULL,\n  CONSTRAINT \"AntiNukeIncident_pkey\" PRIMARY KEY (\"id\")\n)",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify table \"AntiNukeIncident\" exists",
-        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
-        "params": [
-          "\"public\".\"AntiNukeIncident\""
-        ]
-      }
-    ]
-  },
-  {
-    "id": "table.GuildAntiNuke",
-    "label": "Create table \"GuildAntiNuke\"",
-    "summary": "Creates table \"GuildAntiNuke\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "table",
-        "name": "GuildAntiNuke"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure table \"GuildAntiNuke\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"GuildAntiNuke\""
-        ]
-      }
-    ],
-    "execute": [
-      {
-        "description": "create table \"GuildAntiNuke\"",
-        "sql": "CREATE TABLE \"public\".\"GuildAntiNuke\" (\n  \"alert_role_id\" int8,\n  \"enabled\" bool DEFAULT false NOT NULL,\n  \"id\" int8 NOT NULL,\n  \"immune_roles\" int8[] DEFAULT '{}' NOT NULL,\n  \"immune_users\" int8[] DEFAULT '{}' NOT NULL,\n  \"log_channel_id\" int8,\n  \"notify_owner\" bool DEFAULT true NOT NULL,\n  \"watch_bots\" bool DEFAULT false NOT NULL,\n  CONSTRAINT \"GuildAntiNuke_pkey\" PRIMARY KEY (\"id\")\n)",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify table \"GuildAntiNuke\" exists",
-        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
-        "params": [
-          "\"public\".\"GuildAntiNuke\""
-        ]
-      }
-    ]
-  },
-  {
-    "id": "table.GuildAntiNukePolicy",
-    "label": "Create table \"GuildAntiNukePolicy\"",
-    "summary": "Creates table \"GuildAntiNukePolicy\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "table",
-        "name": "GuildAntiNukePolicy"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure table \"GuildAntiNukePolicy\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"GuildAntiNukePolicy\""
-        ]
-      }
-    ],
-    "execute": [
-      {
-        "description": "create table \"GuildAntiNukePolicy\"",
-        "sql": "CREATE TABLE \"public\".\"GuildAntiNukePolicy\" (\n  \"category\" \"AntiNukeCategory\" NOT NULL,\n  \"duration\" int4,\n  \"enabled\" bool DEFAULT true NOT NULL,\n  \"guild_id\" int8 NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"punishment\" \"AntiNukePunishment\" NOT NULL,\n  \"threshold\" int4 NOT NULL,\n  \"window\" int4 NOT NULL,\n  CONSTRAINT \"GuildAntiNukePolicy_pkey\" PRIMARY KEY (\"id\")\n)",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify table \"GuildAntiNukePolicy\" exists",
-        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
-        "params": [
-          "\"public\".\"GuildAntiNukePolicy\""
-        ]
-      }
-    ]
-  },
-  {
-    "id": "unique.GuildAntiNukePolicy.GuildAntiNukePolicy_guild_id_category_key",
-    "label": "Add unique constraint on \"GuildAntiNukePolicy\" (guild_id, category)",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "unique",
-        "name": "GuildAntiNukePolicy_guild_id_category_key",
-        "table": "GuildAntiNukePolicy"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure constraint \"GuildAntiNukePolicy_guild_id_category_key\" does not exist",
-        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "GuildAntiNukePolicy_guild_id_category_key",
-          "public",
-          "\"public\".\"GuildAntiNukePolicy\""
-        ]
-      }
-    ],
-    "execute": [
-      {
-        "description": "add unique constraint \"GuildAntiNukePolicy_guild_id_category_key\"",
-        "sql": "ALTER TABLE \"public\".\"GuildAntiNukePolicy\" ADD CONSTRAINT \"GuildAntiNukePolicy_guild_id_category_key\" UNIQUE (\"guild_id\", \"category\")"
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify constraint \"GuildAntiNukePolicy_guild_id_category_key\" exists",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "GuildAntiNukePolicy_guild_id_category_key",
-          "public",
-          "\"public\".\"GuildAntiNukePolicy\""
-        ]
-      }
-    ]
-  },
-  {
-    "id": "index.AntiNukeIncident.AntiNukeIncident_guild_id_created_at_idx",
-    "label": "Create index \"AntiNukeIncident_guild_id_created_at_idx\" on \"AntiNukeIncident\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "AntiNukeIncident_guild_id_created_at_idx",
-        "table": "AntiNukeIncident"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"AntiNukeIncident_guild_id_created_at_idx\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"AntiNukeIncident_guild_id_created_at_idx\""
-        ]
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"AntiNukeIncident_guild_id_created_at_idx\"",
-        "sql": "CREATE INDEX \"AntiNukeIncident_guild_id_created_at_idx\" ON \"public\".\"AntiNukeIncident\" (\"guild_id\", \"created_at\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"AntiNukeIncident_guild_id_created_at_idx\" exists",
-        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
-        "params": [
-          "\"public\".\"AntiNukeIncident_guild_id_created_at_idx\""
-        ]
-      }
-    ]
-  },
-  {
-    "id": "foreignKey.AntiNukeIncident.AntiNukeIncident_guild_id_fkey",
-    "label": "Add foreign key \"AntiNukeIncident_guild_id_fkey\" on \"AntiNukeIncident\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "foreignKey",
-        "name": "AntiNukeIncident_guild_id_fkey",
-        "table": "AntiNukeIncident"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure FK \"AntiNukeIncident_guild_id_fkey\" does not exist",
-        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "AntiNukeIncident_guild_id_fkey",
-          "public",
-          "\"public\".\"AntiNukeIncident\""
-        ]
-      }
-    ],
-    "execute": [
-      {
-        "description": "add FK \"AntiNukeIncident_guild_id_fkey\"",
-        "sql": "ALTER TABLE \"public\".\"AntiNukeIncident\"\nADD CONSTRAINT \"AntiNukeIncident_guild_id_fkey\"\nFOREIGN KEY (\"guild_id\")\nREFERENCES \"public\".\"Guild\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify FK \"AntiNukeIncident_guild_id_fkey\" exists",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "AntiNukeIncident_guild_id_fkey",
-          "public",
-          "\"public\".\"AntiNukeIncident\""
-        ]
-      }
-    ]
-  },
-  {
-    "id": "foreignKey.GuildAntiNuke.GuildAntiNuke_id_fkey",
-    "label": "Add foreign key \"GuildAntiNuke_id_fkey\" on \"GuildAntiNuke\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "foreignKey",
-        "name": "GuildAntiNuke_id_fkey",
-        "table": "GuildAntiNuke"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure FK \"GuildAntiNuke_id_fkey\" does not exist",
-        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "GuildAntiNuke_id_fkey",
-          "public",
-          "\"public\".\"GuildAntiNuke\""
-        ]
-      }
-    ],
-    "execute": [
-      {
-        "description": "add FK \"GuildAntiNuke_id_fkey\"",
-        "sql": "ALTER TABLE \"public\".\"GuildAntiNuke\"\nADD CONSTRAINT \"GuildAntiNuke_id_fkey\"\nFOREIGN KEY (\"id\")\nREFERENCES \"public\".\"Modules\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify FK \"GuildAntiNuke_id_fkey\" exists",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "GuildAntiNuke_id_fkey",
-          "public",
-          "\"public\".\"GuildAntiNuke\""
-        ]
-      }
-    ]
-  },
-  {
-    "id": "foreignKey.GuildAntiNukePolicy.GuildAntiNukePolicy_guild_id_fkey",
-    "label": "Add foreign key \"GuildAntiNukePolicy_guild_id_fkey\" on \"GuildAntiNukePolicy\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "foreignKey",
-        "name": "GuildAntiNukePolicy_guild_id_fkey",
-        "table": "GuildAntiNukePolicy"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure FK \"GuildAntiNukePolicy_guild_id_fkey\" does not exist",
-        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "GuildAntiNukePolicy_guild_id_fkey",
-          "public",
-          "\"public\".\"GuildAntiNukePolicy\""
-        ]
-      }
-    ],
-    "execute": [
-      {
-        "description": "add FK \"GuildAntiNukePolicy_guild_id_fkey\"",
-        "sql": "ALTER TABLE \"public\".\"GuildAntiNukePolicy\"\nADD CONSTRAINT \"GuildAntiNukePolicy_guild_id_fkey\"\nFOREIGN KEY (\"guild_id\")\nREFERENCES \"public\".\"Guild\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify FK \"GuildAntiNukePolicy_guild_id_fkey\" exists",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "GuildAntiNukePolicy_guild_id_fkey",
-          "public",
-          "\"public\".\"GuildAntiNukePolicy\""
-        ]
-      }
-    ]
-  }
+	{
+		"id": "createNativeEnumType.AntiNukeCategory",
+		"label": "Create enum type \"AntiNukeCategory\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "type",
+				"name": "AntiNukeCategory"
+			}
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "create enum type \"AntiNukeCategory\"",
+				"sql": "CREATE TYPE \"public\".\"AntiNukeCategory\" AS ENUM ('Channels', 'Roles', 'Members', 'Webhooks', 'Expressions', 'Bots', 'Server')",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "createNativeEnumType.AntiNukeOutcome",
+		"label": "Create enum type \"AntiNukeOutcome\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "type",
+				"name": "AntiNukeOutcome"
+			}
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "create enum type \"AntiNukeOutcome\"",
+				"sql": "CREATE TYPE \"public\".\"AntiNukeOutcome\" AS ENUM ('Punished', 'Failed', 'Reported')",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "createNativeEnumType.AntiNukePunishment",
+		"label": "Create enum type \"AntiNukePunishment\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "type",
+				"name": "AntiNukePunishment"
+			}
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "create enum type \"AntiNukePunishment\"",
+				"sql": "CREATE TYPE \"public\".\"AntiNukePunishment\" AS ENUM ('StripRoles', 'Kick', 'Ban', 'Timeout')",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "createNativeEnumType.AntiNukeResolution",
+		"label": "Create enum type \"AntiNukeResolution\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "type",
+				"name": "AntiNukeResolution"
+			}
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "create enum type \"AntiNukeResolution\"",
+				"sql": "CREATE TYPE \"public\".\"AntiNukeResolution\" AS ENUM ('RolesReturned', 'Dismissed')",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "table.AntiNukeIncident",
+		"label": "Create table \"AntiNukeIncident\"",
+		"summary": "Creates table \"AntiNukeIncident\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "AntiNukeIncident"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"AntiNukeIncident\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"AntiNukeIncident\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"AntiNukeIncident\"",
+				"sql": "CREATE TABLE \"public\".\"AntiNukeIncident\" (\n  \"action_count\" int4 DEFAULT 0 NOT NULL,\n  \"case_id\" int4,\n  \"category\" \"AntiNukeCategory\" NOT NULL,\n  \"channel_id\" int8,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"detail\" text,\n  \"entries\" \"jsonb\" DEFAULT ('[]'::jsonb) NOT NULL,\n  \"executor_id\" int8 NOT NULL,\n  \"guild_id\" int8 NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"message_id\" int8,\n  \"outcome\" \"AntiNukeOutcome\" NOT NULL,\n  \"punishment\" \"AntiNukePunishment\",\n  \"resolution\" \"AntiNukeResolution\",\n  \"resolved_at\" timestamp(3),\n  \"resolved_by\" int8,\n  \"taken_roles\" int8[] DEFAULT '{}' NOT NULL,\n  CONSTRAINT \"AntiNukeIncident_pkey\" PRIMARY KEY (\"id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"AntiNukeIncident\" exists",
+				"sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+				"params": ["\"public\".\"AntiNukeIncident\""]
+			}
+		]
+	},
+	{
+		"id": "table.GuildAntiNuke",
+		"label": "Create table \"GuildAntiNuke\"",
+		"summary": "Creates table \"GuildAntiNuke\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "GuildAntiNuke"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"GuildAntiNuke\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"GuildAntiNuke\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"GuildAntiNuke\"",
+				"sql": "CREATE TABLE \"public\".\"GuildAntiNuke\" (\n  \"alert_role_id\" int8,\n  \"enabled\" bool DEFAULT false NOT NULL,\n  \"id\" int8 NOT NULL,\n  \"immune_roles\" int8[] DEFAULT '{}' NOT NULL,\n  \"immune_users\" int8[] DEFAULT '{}' NOT NULL,\n  \"log_channel_id\" int8,\n  \"notify_owner\" bool DEFAULT true NOT NULL,\n  \"watch_bots\" bool DEFAULT false NOT NULL,\n  CONSTRAINT \"GuildAntiNuke_pkey\" PRIMARY KEY (\"id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"GuildAntiNuke\" exists",
+				"sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+				"params": ["\"public\".\"GuildAntiNuke\""]
+			}
+		]
+	},
+	{
+		"id": "table.GuildAntiNukePolicy",
+		"label": "Create table \"GuildAntiNukePolicy\"",
+		"summary": "Creates table \"GuildAntiNukePolicy\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "GuildAntiNukePolicy"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"GuildAntiNukePolicy\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"GuildAntiNukePolicy\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"GuildAntiNukePolicy\"",
+				"sql": "CREATE TABLE \"public\".\"GuildAntiNukePolicy\" (\n  \"category\" \"AntiNukeCategory\" NOT NULL,\n  \"duration\" int4,\n  \"enabled\" bool DEFAULT true NOT NULL,\n  \"guild_id\" int8 NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"punishment\" \"AntiNukePunishment\" NOT NULL,\n  \"threshold\" int4 NOT NULL,\n  \"window\" int4 NOT NULL,\n  CONSTRAINT \"GuildAntiNukePolicy_pkey\" PRIMARY KEY (\"id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"GuildAntiNukePolicy\" exists",
+				"sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+				"params": ["\"public\".\"GuildAntiNukePolicy\""]
+			}
+		]
+	},
+	{
+		"id": "unique.GuildAntiNukePolicy.GuildAntiNukePolicy_guild_id_category_key",
+		"label": "Add unique constraint on \"GuildAntiNukePolicy\" (guild_id, category)",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "unique",
+				"name": "GuildAntiNukePolicy_guild_id_category_key",
+				"table": "GuildAntiNukePolicy"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure constraint \"GuildAntiNukePolicy_guild_id_category_key\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["GuildAntiNukePolicy_guild_id_category_key", "public", "\"public\".\"GuildAntiNukePolicy\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "add unique constraint \"GuildAntiNukePolicy_guild_id_category_key\"",
+				"sql": "ALTER TABLE \"public\".\"GuildAntiNukePolicy\" ADD CONSTRAINT \"GuildAntiNukePolicy_guild_id_category_key\" UNIQUE (\"guild_id\", \"category\")"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify constraint \"GuildAntiNukePolicy_guild_id_category_key\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["GuildAntiNukePolicy_guild_id_category_key", "public", "\"public\".\"GuildAntiNukePolicy\""]
+			}
+		]
+	},
+	{
+		"id": "index.AntiNukeIncident.AntiNukeIncident_guild_id_created_at_idx",
+		"label": "Create index \"AntiNukeIncident_guild_id_created_at_idx\" on \"AntiNukeIncident\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "AntiNukeIncident_guild_id_created_at_idx",
+				"table": "AntiNukeIncident"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"AntiNukeIncident_guild_id_created_at_idx\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"AntiNukeIncident_guild_id_created_at_idx\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"AntiNukeIncident_guild_id_created_at_idx\"",
+				"sql": "CREATE INDEX \"AntiNukeIncident_guild_id_created_at_idx\" ON \"public\".\"AntiNukeIncident\" (\"guild_id\", \"created_at\")",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"AntiNukeIncident_guild_id_created_at_idx\" exists",
+				"sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+				"params": ["\"public\".\"AntiNukeIncident_guild_id_created_at_idx\""]
+			}
+		]
+	},
+	{
+		"id": "foreignKey.AntiNukeIncident.AntiNukeIncident_guild_id_fkey",
+		"label": "Add foreign key \"AntiNukeIncident_guild_id_fkey\" on \"AntiNukeIncident\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "foreignKey",
+				"name": "AntiNukeIncident_guild_id_fkey",
+				"table": "AntiNukeIncident"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure FK \"AntiNukeIncident_guild_id_fkey\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["AntiNukeIncident_guild_id_fkey", "public", "\"public\".\"AntiNukeIncident\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "add FK \"AntiNukeIncident_guild_id_fkey\"",
+				"sql": "ALTER TABLE \"public\".\"AntiNukeIncident\"\nADD CONSTRAINT \"AntiNukeIncident_guild_id_fkey\"\nFOREIGN KEY (\"guild_id\")\nREFERENCES \"public\".\"Guild\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify FK \"AntiNukeIncident_guild_id_fkey\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["AntiNukeIncident_guild_id_fkey", "public", "\"public\".\"AntiNukeIncident\""]
+			}
+		]
+	},
+	{
+		"id": "foreignKey.GuildAntiNuke.GuildAntiNuke_id_fkey",
+		"label": "Add foreign key \"GuildAntiNuke_id_fkey\" on \"GuildAntiNuke\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "foreignKey",
+				"name": "GuildAntiNuke_id_fkey",
+				"table": "GuildAntiNuke"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure FK \"GuildAntiNuke_id_fkey\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["GuildAntiNuke_id_fkey", "public", "\"public\".\"GuildAntiNuke\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "add FK \"GuildAntiNuke_id_fkey\"",
+				"sql": "ALTER TABLE \"public\".\"GuildAntiNuke\"\nADD CONSTRAINT \"GuildAntiNuke_id_fkey\"\nFOREIGN KEY (\"id\")\nREFERENCES \"public\".\"Modules\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify FK \"GuildAntiNuke_id_fkey\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["GuildAntiNuke_id_fkey", "public", "\"public\".\"GuildAntiNuke\""]
+			}
+		]
+	},
+	{
+		"id": "foreignKey.GuildAntiNukePolicy.GuildAntiNukePolicy_guild_id_fkey",
+		"label": "Add foreign key \"GuildAntiNukePolicy_guild_id_fkey\" on \"GuildAntiNukePolicy\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "foreignKey",
+				"name": "GuildAntiNukePolicy_guild_id_fkey",
+				"table": "GuildAntiNukePolicy"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure FK \"GuildAntiNukePolicy_guild_id_fkey\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["GuildAntiNukePolicy_guild_id_fkey", "public", "\"public\".\"GuildAntiNukePolicy\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "add FK \"GuildAntiNukePolicy_guild_id_fkey\"",
+				"sql": "ALTER TABLE \"public\".\"GuildAntiNukePolicy\"\nADD CONSTRAINT \"GuildAntiNukePolicy_guild_id_fkey\"\nFOREIGN KEY (\"guild_id\")\nREFERENCES \"public\".\"Guild\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify FK \"GuildAntiNukePolicy_guild_id_fkey\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["GuildAntiNukePolicy_guild_id_fkey", "public", "\"public\".\"GuildAntiNukePolicy\""]
+			}
+		]
+	}
 ]
