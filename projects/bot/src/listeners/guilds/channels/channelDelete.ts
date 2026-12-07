@@ -10,8 +10,8 @@ import { clearJoinGuardRuleAlertChannel, type AutoModerationRule } from 'wolfsta
 
 /**
  * Takes a channel that was deleted out of what the server restricted its commands to (a command that was only allowed
- * in that channel would otherwise run nowhere), out of the join guard, out of the lockdown channels and out of the
- * auto-moderation rules.
+ * in that channel would otherwise run nowhere), out of the join guard, out of the lockdown channels, out of the
+ * auto-moderation rules and out of the Anti-Nuke.
  */
 @RegisterAsDispatchListener('channelDelete')
 export class UserListener extends EventGatewayListener<'channelDelete'> {
@@ -23,6 +23,23 @@ export class UserListener extends EventGatewayListener<'channelDelete'> {
 		await this.#forgetJoinGuardChannel(channel);
 		await this.#forgetLockdownChannel(channel);
 		await this.#forgetAutoModerationChannel(channel);
+		await this.#forgetAntiNukeLogChannel(channel);
+	}
+
+	/**
+	 * The Anti-Nuke forgets its log channel: its incidents would be sent nowhere. The owner is still told in a direct
+	 * message while `anti-nuke.notify-owner` is on.
+	 */
+	async #forgetAntiNukeLogChannel(channel: GuildBasedChannel) {
+		const { guildId, id } = channel;
+		try {
+			const settings = await readSettings(guildId);
+			if (settings.antiNukeLogChannel !== id) return;
+
+			await writeSettings(guildId, (current) => (current.antiNukeLogChannel === id ? { antiNukeLogChannel: null } : {}), process.env.CLIENT_ID);
+		} catch (error) {
+			this.container.logger.error(`${getLogPrefix(this)} Could not remove the deleted channel ${id} from the Anti-Nuke of ${guildId}:`, error);
+		}
 	}
 
 	/**

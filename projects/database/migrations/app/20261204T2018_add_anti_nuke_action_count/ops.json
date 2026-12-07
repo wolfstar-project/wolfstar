@@ -1,0 +1,36 @@
+[
+	{
+		"id": "column.public.AntiNukeIncident.action_count",
+		"label": "Add column \"action_count\" to \"AntiNukeIncident\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "column",
+				"name": "action_count",
+				"table": "AntiNukeIncident"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure column \"action_count\" is missing",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "AntiNukeIncident", "action_count"]
+			}
+		],
+		"execute": [
+			{
+				"description": "add column \"action_count\"",
+				"sql": "ALTER TABLE \"public\".\"AntiNukeIncident\" ADD COLUMN \"action_count\" int4 DEFAULT 0 NOT NULL"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"action_count\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "AntiNukeIncident", "action_count"]
+			}
+		]
+	}
+]

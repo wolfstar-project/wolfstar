@@ -184,6 +184,7 @@ declare global {
 		type ModerationCaseEditChanges = import('./cases/types.js').ModerationCaseChange[];
 		type AppealFormQuestions = import('./appeals/types.js').AppealQuestion[];
 		type AppealAnswers = import('./appeals/types.js').AppealAnswer[];
+		type AntiNukeIncidentEntries = import('./antinuke/types.js').AntiNukeIncidentEntry[];
 	}
 }
 

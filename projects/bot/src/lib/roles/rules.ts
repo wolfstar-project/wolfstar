@@ -84,13 +84,13 @@ export function matchesRoleRule(rule: RoleRule, roleIds: ReadonlySet<Snowflake>)
  * @param rules - The rules of the guild.
  * @param roleIds - The roles of the member.
  */
-export function getRoleRuleChanges(rules: readonly RoleRule[], roleIds: ReadonlySet<Snowflake>) {
+export function getRoleRuleChanges(rules: readonly RoleRule[], roleIds: ReadonlySet<Snowflake>, allowAdds = true) {
 	const add: Snowflake[] = [];
 	const remove: Snowflake[] = [];
 	for (const rule of rules) {
 		const meets = matchesRoleRule(rule, roleIds);
 		const has = roleIds.has(rule.roleId);
-		if (meets && !has) add.push(rule.roleId);
+		if (allowAdds && meets && !has) add.push(rule.roleId);
 		else if (!meets && has) remove.push(rule.roleId);
 	}
 
