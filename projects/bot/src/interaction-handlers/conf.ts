@@ -155,8 +155,6 @@ export class UserInteractionHandler extends InteractionHandler {
 				);
 			case 'reset':
 				return this.write(interaction, guildId, action, key, () => key.default, undefined, deferred);
-			case 'edit':
-				return this.edit(interaction, guildId, action, key);
 			case 'pick':
 				return this.pick(interaction, guildId, action, key, deferred);
 			default:
@@ -212,7 +210,7 @@ export class UserInteractionHandler extends InteractionHandler {
 	private async submit(interaction: ModalInteraction, guildId: Snowflake, action: SettingsMenuAction, key: SchemaKey, deferred?: DeferredUpdate) {
 		const context = await createSettingsMenuContext(interaction, guildId, action.ownerId);
 		const fail = (message: string) =>
-			deferred ? deferred.followup(renderStatus('error', message)) : interaction.reply(renderStatus('error', message));
+			deferred ? interaction.followup(renderStatus('error', message)) : interaction.reply(renderStatus('error', message));
 		const kind = getSettingKind(key);
 		// A language or a word of a list is picked in the select menu of the modal, and checked as a pick is:
 		if (kind === 'language' || kind === 'choice') {
@@ -258,7 +256,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		const context = await createSettingsMenuContext(interaction, guildId, action.ownerId);
 		const parsed = await validateSettingPick(this.getSerializerContext(context, key), getSelectValues(interaction));
 		if (!parsed.ok)
-			return deferred ? deferred.followup(renderStatus('error', parsed.error)) : interaction.reply(renderStatus('error', parsed.error));
+			return deferred ? interaction.followup(renderStatus('error', parsed.error)) : interaction.reply(renderStatus('error', parsed.error));
 
 		return this.write(interaction, guildId, action, key, () => parsed.value, undefined, deferred);
 	}
@@ -364,7 +362,7 @@ export class UserInteractionHandler extends InteractionHandler {
 	 * Resets every key of a group, and of its groups, after the user confirmed in an ephemeral prompt.
 	 */
 	private async resetGroup(interaction: ComponentInteraction, guildId: Snowflake, action: SettingsMenuAction, t: Translator) {
-		const deferred = await interaction.deferUpdate();
+		await interaction.deferUpdate();
 		const group = resolveSettingGroup(action.target) ?? getConfigurableGroups();
 		// The keys of the Anti-Nuke are reset only by who may change them; a reset of every setting leaves them to the others:
 		const all = getResetKeys(group);
@@ -374,7 +372,7 @@ export class UserInteractionHandler extends InteractionHandler {
 			all.map((key) => key.property)
 		);
 		const keys = denial === null ? all : all.filter((key) => !key.property.startsWith('antiNuke'));
-		if (keys.length === 0 && denial !== null) return deferred.followup(renderStatus('error', t(denial)));
+		if (keys.length === 0 && denial !== null) return interaction.followup(renderStatus('error', t(denial)));
 		const module = group.parent === null ? t('commands/conf:menuModuleGeneral') : getSettingTitle(group);
 
 		const prompter = new MessagePrompter(t('commands/conf:menuResetConfirm', { count: keys.length, module }), 'confirm', {
@@ -388,7 +386,7 @@ export class UserInteractionHandler extends InteractionHandler {
 			applicationId: interaction.applicationId,
 			token: interaction.token,
 			channel: interaction.channel,
-			reply: (data) => deferred.followup({ ...data, flags: MessageFlags.Ephemeral })
+			reply: (data) => interaction.followup({ ...data, flags: MessageFlags.Ephemeral })
 		});
 		if (confirmed === null) return null;
 		if (!confirmed) return interaction.followup(renderStatus('info', t('commands/conf:menuResetCancelled')));
