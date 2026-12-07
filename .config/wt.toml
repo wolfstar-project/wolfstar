@@ -1,0 +1,2 @@
+[pre-start]
+copy-env = "wt step copy-ignored --require-include"
