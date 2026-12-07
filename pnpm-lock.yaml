@@ -313,8 +313,8 @@ importers:
         specifier: ^0.1.3
         version: 0.1.3(@wolfstar/http-framework@6.6.0)
       '@wolfstar/env-utilities':
-        specifier: ^2.3.2
-        version: 2.3.2(varlock@1.25.0)
+        specifier: ^3.0.2
+        version: 3.0.2(varlock@1.25.0)
       '@wolfstar/experiments':
         specifier: ^0.1.1
         version: 0.1.1
@@ -3146,6 +3146,10 @@ packages:
     resolution: {integrity: sha512-2v49P++RzHGb23bdjSa9u7flkdvhrq94IUO9PneY538TILN5QiMxfaXVK+pDR2YR7jpQYBy9APwtFDes2Svykg==}
     engines: {node: '>=v14.0.0', npm: '>=7.0.0'}
 
+  '@sapphire/pieces@5.0.2':
+    resolution: {integrity: sha512-p1VjNB4FsYDirrJGh/MGnMfG4Qp8zJ9aGYA/e5W0KW+QvAzfKPr71AeZZ0h//UJ/Idq+drKMpVX0MLWo8mnmnQ==}
+    engines: {node: '>=v14.0.0', npm: '>=7.0.0'}
+
   '@sapphire/ratelimits@3.0.0':
     resolution: {integrity: sha512-tzActQnGDxLLYsIatY3uMi6juh+h9arc0IAwdpSP3Jth04vJ38YudI2g73fD8CLGFxz1c7KDpyhpDpXFV1IWyA==}
     engines: {node: '>=v24.0.0', npm: '>=11.0.0'}
@@ -3578,6 +3582,21 @@ packages:
   '@wolfstar/env-utilities@2.3.2':
     resolution: {integrity: sha512-Fu/FAed4c1g3Tdnud7SyfiTDsU4ZD89HqLeeZIdVXV7F0eqkUpySvRUhzt9fayycKC/6E4thLyrRPf+BqQ9Wog==}
     engines: {node: '>=20'}
+    peerDependencies:
+      dotenv: ^18.0.4
+      dotenv-expand: ^13.0.0
+      varlock: ^1.19.0
+    peerDependenciesMeta:
+      dotenv:
+        optional: true
+      dotenv-expand:
+        optional: true
+      varlock:
+        optional: true
+
+  '@wolfstar/env-utilities@3.0.2':
+    resolution: {integrity: sha512-k+2WJebNzNY/DXh0tf64gNj4Z9/Vvx6o2VrDve56ekchpB0oIiAhrfxL9lvMJrT5RvzvNFOiM9HkX868bubw1w==}
+    engines: {node: '>=24'}
     peerDependencies:
       dotenv: ^18.0.4
       dotenv-expand: ^13.0.0
@@ -9022,6 +9041,11 @@ snapshots:
       '@sapphire/utilities': 3.18.3
       tslib: 2.9.1
 
+  '@sapphire/pieces@5.0.2':
+    dependencies:
+      '@discordjs/collection': 2.1.1
+      '@sapphire/utilities': 4.0.0
+
   '@sapphire/ratelimits@3.0.0': {}
 
   '@sapphire/result@2.8.0': {}
@@ -9423,6 +9447,12 @@ snapshots:
   '@wolfstar/env-utilities@2.3.2(varlock@1.25.0)':
     dependencies:
       '@sapphire/pieces': 4.4.1
+    optionalDependencies:
+      varlock: 1.25.0
+
+  '@wolfstar/env-utilities@3.0.2(varlock@1.25.0)':
+    dependencies:
+      '@sapphire/pieces': 5.0.2
     optionalDependencies:
       varlock: 1.25.0
 
