@@ -1,2 +1,3 @@
-.env.local
-.env.development.local
+# Only copy the root development environment files to new worktrees.
+/.env.local
+/.env.development.local
