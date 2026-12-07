@@ -47,6 +47,7 @@ import { MessageFlags, Routes, type Snowflake } from 'discord-api-types/v10';
 
 type ModalInteraction = InteractionHandler.ModalInteraction;
 type ComponentInteraction = Exclude<InteractionHandler.Interaction, ModalInteraction>;
+type DeferredUpdate = Awaited<ReturnType<(ComponentInteraction | ModalInteraction)['deferUpdate']>>;
 
 /**
  * Handles the components and the modal of the settings menus `/settings server` and `/settings user` open, see
@@ -106,9 +107,10 @@ export class UserInteractionHandler extends InteractionHandler {
 			const key = this.getKey(action);
 			if (key === null || action.verb !== 'submit') return fail(t('commands/conf:getNoExt', { key: action.target }));
 
+			const deferred = key.property.startsWith('antiNuke') ? await interaction.deferUpdate() : undefined;
 			const denial = await readAntiNukeWriteDenial(guildId, interaction.user.id, [key.property]);
-			if (denial !== null) return fail(t(denial));
-			return this.submit(interaction, guildId, action, key);
+			if (denial !== null) return deferred ? deferred.update(renderStatus('error', t(denial))) : fail(t(denial));
+			return this.submit(interaction, guildId, action, key, deferred);
 		}
 
 		switch (action.verb) {
@@ -130,22 +132,33 @@ export class UserInteractionHandler extends InteractionHandler {
 		const key = this.getKey(action);
 		if (key === null) return fail(t('commands/conf:getNoExt', { key: action.target }));
 
-		// Only the owner and the immune users change the Anti-Nuke, which an administrator could otherwise turn off; the
-		// editor of a key is not even opened for the others:
+		// Opening an editor is read-only. The modal submission checks trust again before it writes.
+		if (action.verb === 'edit') return this.edit(interaction, guildId, action, key);
+
+		// A setting click may query the database before it can answer, so acknowledge Anti-Nuke writes first:
+		const deferred = key.property.startsWith('antiNuke') ? await interaction.deferUpdate() : undefined;
 		const denial = await readAntiNukeWriteDenial(guildId, interaction.user.id, [key.property]);
-		if (denial !== null) return fail(t(denial));
+		if (denial !== null) return deferred ? deferred.update(renderStatus('error', t(denial))) : fail(t(denial));
 
 		switch (action.verb) {
 			case 'toggle':
-				return this.write(interaction, guildId, action, key, (settings) => !settings[key.property]);
+				return this.write(interaction, guildId, action, key, (settings) => !settings[key.property], undefined, deferred);
 			case 'moduleToggle':
-				return this.write(interaction, guildId, action, key, (settings) => !settings[key.property], resolveSettingGroup(ModulesGroupPath));
+				return this.write(
+					interaction,
+					guildId,
+					action,
+					key,
+					(settings) => !settings[key.property],
+					resolveSettingGroup(ModulesGroupPath),
+					deferred
+				);
 			case 'reset':
-				return this.write(interaction, guildId, action, key, () => key.default);
+				return this.write(interaction, guildId, action, key, () => key.default, undefined, deferred);
 			case 'edit':
 				return this.edit(interaction, guildId, action, key);
 			case 'pick':
-				return this.pick(interaction, guildId, action, key);
+				return this.pick(interaction, guildId, action, key, deferred);
 			default:
 				return fail(getDefaultExpiredReply());
 		}
@@ -196,21 +209,23 @@ export class UserInteractionHandler extends InteractionHandler {
 		}
 	}
 
-	private async submit(interaction: ModalInteraction, guildId: Snowflake, action: SettingsMenuAction, key: SchemaKey) {
+	private async submit(interaction: ModalInteraction, guildId: Snowflake, action: SettingsMenuAction, key: SchemaKey, deferred?: DeferredUpdate) {
 		const context = await createSettingsMenuContext(interaction, guildId, action.ownerId);
+		const fail = (message: string) =>
+			deferred ? deferred.followup(renderStatus('error', message)) : interaction.reply(renderStatus('error', message));
 		const kind = getSettingKind(key);
 		// A language or a word of a list is picked in the select menu of the modal, and checked as a pick is:
 		if (kind === 'language' || kind === 'choice') {
 			const picked = getModalValues(interaction.data.components, SettingsModalInputId);
 			// The first option of the select menu puts the key back to its default:
 			if (picked[0] === ResetChoiceValue) {
-				return this.commit(interaction, guildId, action, key, () => ({ [key.property]: key.default }), context.t);
+				return this.commit(interaction, guildId, action, key, () => ({ [key.property]: key.default }), context.t, undefined, deferred);
 			}
 
 			const parsed = await validateSettingPick(this.getSerializerContext(context, key), picked);
-			if (!parsed.ok) return interaction.reply(renderStatus('error', parsed.error));
+			if (!parsed.ok) return fail(parsed.error);
 
-			return this.commit(interaction, guildId, action, key, () => ({ [key.property]: parsed.value }), context.t);
+			return this.commit(interaction, guildId, action, key, () => ({ [key.property]: parsed.value }), context.t, undefined, deferred);
 		}
 
 		let input: string;
@@ -220,28 +235,32 @@ export class UserInteractionHandler extends InteractionHandler {
 				getModalValues(interaction.data.components, getTimeZoneInputId(group))
 			);
 			// Nothing was chosen, the zone stays as it is:
-			if (picked.length === 0) return interaction.update(renderSettingsGroup(context, this.getGroup(key), action.page));
-			if (picked.length > 1) return interaction.reply(renderStatus('error', context.t('commands/conf:menuTimezoneMultiple')));
+			if (picked.length === 0)
+				return deferred
+					? deferred.update(renderSettingsGroup(context, this.getGroup(key), action.page))
+					: interaction.update(renderSettingsGroup(context, this.getGroup(key), action.page));
+			if (picked.length > 1) return fail(context.t('commands/conf:menuTimezoneMultiple'));
 			input = picked[0];
 		} else {
 			input = getModalValue(interaction.data.components, SettingsModalInputId) ?? '';
 		}
 
 		const parsed = await parseSettingInput(this.getSerializerContext(context, key), input);
-		if (!parsed.ok) return interaction.reply(renderStatus('error', parsed.error));
+		if (!parsed.ok) return fail(parsed.error);
 
-		return this.commit(interaction, guildId, action, key, () => ({ [key.property]: parsed.value }), context.t);
+		return this.commit(interaction, guildId, action, key, () => ({ [key.property]: parsed.value }), context.t, undefined, deferred);
 	}
 
 	/**
 	 * Stores what was picked in the select menu of the editor of a key, once its serializer accepts every value.
 	 */
-	private async pick(interaction: ComponentInteraction, guildId: Snowflake, action: SettingsMenuAction, key: SchemaKey) {
+	private async pick(interaction: ComponentInteraction, guildId: Snowflake, action: SettingsMenuAction, key: SchemaKey, deferred?: DeferredUpdate) {
 		const context = await createSettingsMenuContext(interaction, guildId, action.ownerId);
 		const parsed = await validateSettingPick(this.getSerializerContext(context, key), getSelectValues(interaction));
-		if (!parsed.ok) return interaction.reply(renderStatus('error', parsed.error));
+		if (!parsed.ok)
+			return deferred ? deferred.followup(renderStatus('error', parsed.error)) : interaction.reply(renderStatus('error', parsed.error));
 
-		return this.write(interaction, guildId, action, key, () => parsed.value);
+		return this.write(interaction, guildId, action, key, () => parsed.value, undefined, deferred);
 	}
 
 	private getSerializerContext(context: SettingsMenuContext, key: SchemaKey): Serializer.UpdateContext {
@@ -261,7 +280,8 @@ export class UserInteractionHandler extends InteractionHandler {
 		action: SettingsMenuAction,
 		key: SchemaKey,
 		getValue: (settings: ReadonlyGuildData) => unknown,
-		group?: SchemaGroup | null
+		group?: SchemaGroup | null,
+		acknowledged?: DeferredUpdate
 	) {
 		return this.commit(
 			interaction,
@@ -270,7 +290,8 @@ export class UserInteractionHandler extends InteractionHandler {
 			key,
 			(settings) => ({ [key.property]: getValue(settings) }),
 			createTranslator(getSupportedUserLanguageT(interaction)),
-			group
+			group,
+			acknowledged
 		);
 	}
 
@@ -285,12 +306,14 @@ export class UserInteractionHandler extends InteractionHandler {
 		key: SchemaKey,
 		getData: (settings: ReadonlyGuildData) => Partial<ReadonlyGuildData>,
 		t: Translator,
-		shownGroup?: SchemaGroup | null
+		shownGroup?: SchemaGroup | null,
+		acknowledged?: DeferredUpdate
 	) {
 		const group = shownGroup ?? this.getGroup(key);
 		if (!isHoneypotSettingsWrite([key.property])) {
 			await writeSettings(guildId, getData, interaction.user.id);
-			return interaction.update(renderSettingsGroup(await createSettingsMenuContext(interaction, guildId, action.ownerId), group, action.page));
+			const message = renderSettingsGroup(await createSettingsMenuContext(interaction, guildId, action.ownerId), group, action.page);
+			return acknowledged ? acknowledged.update(message) : interaction.update(message);
 		}
 
 		// The permissions are read and the warning is sent, which may take longer than Discord waits for an answer:
@@ -341,6 +364,7 @@ export class UserInteractionHandler extends InteractionHandler {
 	 * Resets every key of a group, and of its groups, after the user confirmed in an ephemeral prompt.
 	 */
 	private async resetGroup(interaction: ComponentInteraction, guildId: Snowflake, action: SettingsMenuAction, t: Translator) {
+		const deferred = await interaction.deferUpdate();
 		const group = resolveSettingGroup(action.target) ?? getConfigurableGroups();
 		// The keys of the Anti-Nuke are reset only by who may change them; a reset of every setting leaves them to the others:
 		const all = getResetKeys(group);
@@ -350,7 +374,7 @@ export class UserInteractionHandler extends InteractionHandler {
 			all.map((key) => key.property)
 		);
 		const keys = denial === null ? all : all.filter((key) => !key.property.startsWith('antiNuke'));
-		if (keys.length === 0 && denial !== null) return interaction.reply(renderStatus('error', t(denial)));
+		if (keys.length === 0 && denial !== null) return deferred.followup(renderStatus('error', t(denial)));
 		const module = group.parent === null ? t('commands/conf:menuModuleGeneral') : getSettingTitle(group);
 
 		const prompter = new MessagePrompter(t('commands/conf:menuResetConfirm', { count: keys.length, module }), 'confirm', {
@@ -364,7 +388,7 @@ export class UserInteractionHandler extends InteractionHandler {
 			applicationId: interaction.applicationId,
 			token: interaction.token,
 			channel: interaction.channel,
-			reply: (data) => interaction.reply({ ...data, flags: MessageFlags.Ephemeral })
+			reply: (data) => deferred.followup({ ...data, flags: MessageFlags.Ephemeral })
 		});
 		if (confirmed === null) return null;
 		if (!confirmed) return interaction.followup(renderStatus('info', t('commands/conf:menuResetCancelled')));

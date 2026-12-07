@@ -88,6 +88,16 @@ export async function readOpenAntiNukeIncident(guildId: Snowflake, executorId: S
 	return null;
 }
 
+/** Whether this member has an unresolved Anti-Nuke incident in the guild. */
+export async function hasUnresolvedAntiNukeIncident(guildId: Snowflake, executorId: Snowflake): Promise<boolean> {
+	const incident = await container.prisma.orm.public.AntiNukeIncident.where({
+		guildId: BigInt(guildId),
+		executorId: BigInt(executorId),
+		resolution: null
+	}).first();
+	return incident !== null;
+}
+
 /**
  * Claims the opening of an incident for who crossed the threshold of a category, for the window of its policy: the
  * actions of a nuke reach several processes at once, and only one of them punishes and reports.

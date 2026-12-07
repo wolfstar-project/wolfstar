@@ -72,4 +72,8 @@ describe('validateSettingsChanges', () => {
 			'nope: The key nope does not exist in the current schema.'
 		]);
 	});
+
+	test('GIVEN an entry without a key and value THEN it is refused before reading its key', async () => {
+		await expect(validateSettingsChanges(settings, [[]] as never, t)).rejects.toEqual(['Invalid input error.']);
+	});
 });
