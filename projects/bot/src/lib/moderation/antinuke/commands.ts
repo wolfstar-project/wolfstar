@@ -12,7 +12,7 @@ import {
 	type APIComponentInContainer,
 	type Snowflake
 } from 'discord-api-types/v10';
-import { AntiNukeCategories, type AntiNukeIncident, type AntiNukePolicy, type AntiNukePunishment } from 'wolfstar-database';
+import { AntiNukeCategories, type AntiNukeCategory, type AntiNukeIncident, type AntiNukePolicy, type AntiNukePunishment } from 'wolfstar-database';
 
 export const AntiNukeRoot = 'commands/anti-nuke';
 const Root = AntiNukeRoot;
@@ -50,8 +50,22 @@ export async function readAntiNukePermissionProblems(
 /**
  * Describes a policy in one line: its threshold, its window and its punishment.
  */
+/**
+ * The emoji of each category of the policies, next to its name.
+ */
+const AntiNukeCategoryEmojis = {
+	Channels: Emojis.AntiNukeChannels,
+	Roles: Emojis.AntiNukeRoles,
+	Members: Emojis.Member,
+	Webhooks: Emojis.AntiNukeWebhooks,
+	Expressions: Emojis.AntiNukeExpressions,
+	Bots: Emojis.AntiNukeBots,
+	Server: Emojis.AntiNukeServer
+} as const satisfies Record<AntiNukeCategory, string>;
+
 export function formatAntiNukePolicy(t: Translator, policy: AntiNukePolicy): string {
-	const category = t(getAntiNukeCategoryKey(policy.category));
+	const name = t(getAntiNukeCategoryKey(policy.category));
+	const category = `${AntiNukeCategoryEmojis[policy.category]} ${name}`;
 	if (!policy.enabled) return t(`${Root}:showPolicyDisabled`, { category });
 
 	const punishment = t(AntiNukePunishmentKeys[policy.punishment]);
