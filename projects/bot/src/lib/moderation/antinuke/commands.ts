@@ -2,6 +2,7 @@ import { formatAntiNukeSeconds, getAntiNukeCategoryKey } from '#lib/moderation/a
 import { AntiNukePunishmentPermissions } from '#lib/moderation/antinuke/punish';
 import { resolveAntiNukePolicy, type AntiNukeConfig } from '#lib/moderation/antinuke/store';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
+import { Emojis, type EmojiKey } from '#utils/emojis';
 import { channelMention, roleMention, time, TimestampStyles, userMention } from '@discordjs/formatters';
 import { container } from '@wolfstar/http-framework';
 import {
@@ -48,24 +49,25 @@ export async function readAntiNukePermissionProblems(
 }
 
 /**
- * The emoji of each category of the policies, next to its name.
+ * The emoji of each category of the policies, next to its name. The keys are read when the policy is formatted:
+ * `Emojis` is only filled once the application emojis are loaded, after this module is imported.
  */
 const AntiNukeCategoryEmojis = {
-	Channels: Emojis.AntiNukeChannels,
-	Roles: Emojis.AntiNukeRoles,
-	Members: Emojis.Member,
-	Webhooks: Emojis.AntiNukeWebhooks,
-	Expressions: Emojis.AntiNukeExpressions,
-	Bots: Emojis.AntiNukeBots,
-	Server: Emojis.AntiNukeServer
-} as const satisfies Record<AntiNukeCategory, string>;
+	Channels: 'AntiNukeChannels',
+	Roles: 'AntiNukeRoles',
+	Members: 'Member',
+	Webhooks: 'AntiNukeWebhooks',
+	Expressions: 'AntiNukeExpressions',
+	Bots: 'AntiNukeBots',
+	Server: 'AntiNukeServer'
+} as const satisfies Record<AntiNukeCategory, EmojiKey>;
 
 /**
  * Describes a policy in one line: its threshold, its window and its punishment.
  */
 export function formatAntiNukePolicy(t: Translator, policy: AntiNukePolicy): string {
 	const name = t(getAntiNukeCategoryKey(policy.category));
-	const category = `${AntiNukeCategoryEmojis[policy.category]} ${name}`;
+	const category = `${Emojis[AntiNukeCategoryEmojis[policy.category]]} ${name}`;
 	if (!policy.enabled) return t(`${Root}:showPolicyDisabled`, { category });
 
 	const punishment = t(AntiNukePunishmentKeys[policy.punishment]);

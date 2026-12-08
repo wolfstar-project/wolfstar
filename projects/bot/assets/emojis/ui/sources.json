@@ -28,6 +28,7 @@
 		"set_nickname": { "cell": "Nickname", "node": "2129:109", "note": "The pencil of edit profile of the Discord assets" },
 		"role_add": { "cell": "Role Add", "node": "2129:120", "note": "The flag of create role of the Discord assets, in one colour" },
 		"role_remove": { "cell": "Role Remove", "node": "2129:131", "note": "The flag of remove role of the Discord assets, in one colour" },
+		"module_anti_nuke": { "cell": "Anti-Nuke", "node": "2146:2" },
 		"log_channel": { "cell": "Log Channel", "node": "2155:40", "note": "The All logs glyph of the Discord assets" },
 		"alert_role": { "cell": "Alert Role", "node": "2155:50", "note": "The Notifications glyph of the Discord assets" },
 		"notify_owner": { "cell": "Notify Owner", "node": "2155:60", "note": "The Owner glyph of the Discord assets" },
