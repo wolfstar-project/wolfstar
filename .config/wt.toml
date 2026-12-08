@@ -1,0 +1,4 @@
+# Verified with Worktrunk v0.83.0. Older versions without --require-include must be upgraded.
+# Fail closed: without .worktreeinclude, do not copy any ignored files.
+[pre-start]
+copy-env = "wt step copy-ignored --require-include"

@@ -22,7 +22,8 @@ redis.local.conf
 dist/
 
 # Ignore auto-generated files
-.config/
+.config/*
+!.config/wt.toml
 generated/
 projects/*/.stars/
 

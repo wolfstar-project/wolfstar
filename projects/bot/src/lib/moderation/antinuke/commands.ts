@@ -48,9 +48,6 @@ export async function readAntiNukePermissionProblems(
 }
 
 /**
- * Describes a policy in one line: its threshold, its window and its punishment.
- */
-/**
  * The emoji of each category of the policies, next to its name.
  */
 const AntiNukeCategoryEmojis = {
@@ -63,6 +60,9 @@ const AntiNukeCategoryEmojis = {
 	Server: Emojis.AntiNukeServer
 } as const satisfies Record<AntiNukeCategory, string>;
 
+/**
+ * Describes a policy in one line: its threshold, its window and its punishment.
+ */
 export function formatAntiNukePolicy(t: Translator, policy: AntiNukePolicy): string {
 	const name = t(getAntiNukeCategoryKey(policy.category));
 	const category = `${AntiNukeCategoryEmojis[policy.category]} ${name}`;

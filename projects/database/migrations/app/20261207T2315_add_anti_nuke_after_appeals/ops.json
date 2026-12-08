@@ -110,7 +110,7 @@
 		"execute": [
 			{
 				"description": "create table \"AntiNukeIncident\"",
-				"sql": "CREATE TABLE \"public\".\"AntiNukeIncident\" (\n  \"case_id\" int4,\n  \"category\" \"AntiNukeCategory\" NOT NULL,\n  \"channel_id\" int8,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"detail\" text,\n  \"entries\" \"jsonb\" DEFAULT ('[]'::jsonb) NOT NULL,\n  \"executor_id\" int8 NOT NULL,\n  \"guild_id\" int8 NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"message_id\" int8,\n  \"outcome\" \"AntiNukeOutcome\" NOT NULL,\n  \"punishment\" \"AntiNukePunishment\",\n  \"resolution\" \"AntiNukeResolution\",\n  \"resolved_at\" timestamp(3),\n  \"resolved_by\" int8,\n  \"taken_roles\" int8[] DEFAULT '{}' NOT NULL,\n  CONSTRAINT \"AntiNukeIncident_pkey\" PRIMARY KEY (\"id\")\n)",
+				"sql": "CREATE TABLE \"public\".\"AntiNukeIncident\" (\n  \"action_count\" int4 DEFAULT 0 NOT NULL,\n  \"case_id\" int4,\n  \"category\" \"AntiNukeCategory\" NOT NULL,\n  \"channel_id\" int8,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"detail\" text,\n  \"entries\" \"jsonb\" DEFAULT ('[]'::jsonb) NOT NULL,\n  \"executor_id\" int8 NOT NULL,\n  \"guild_id\" int8 NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"message_id\" int8,\n  \"outcome\" \"AntiNukeOutcome\" NOT NULL,\n  \"punishment\" \"AntiNukePunishment\",\n  \"resolution\" \"AntiNukeResolution\",\n  \"resolved_at\" timestamp(3),\n  \"resolved_by\" int8,\n  \"taken_roles\" int8[] DEFAULT '{}' NOT NULL,\n  CONSTRAINT \"AntiNukeIncident_pkey\" PRIMARY KEY (\"id\")\n)",
 				"params": []
 			}
 		],
