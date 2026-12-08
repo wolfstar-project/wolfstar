@@ -104,14 +104,14 @@ export function renderAntiNukeSummary(t: Translator, summary: AntiNukeSummary) {
 	const status = [
 		`## ${Emojis.ModuleAntiNuke} ${t(`${Root}:showTitle`)}`,
 		`${settings.antiNukeEnabled ? Emojis.Checked : Emojis.Unchecked} ${t(`${Root}:showStatus`, { status: t(settings.antiNukeEnabled ? `${Root}:showOn` : `${Root}:showOff`) })}`,
-		t(`${Root}:showLogChannel`, { channel: settings.antiNukeLogChannel === null ? none : channelMention(settings.antiNukeLogChannel) }),
-		t(`${Root}:showAlertRole`, { role: settings.antiNukeAlertRole === null ? none : roleMention(settings.antiNukeAlertRole) }),
-		t(`${Root}:showNotifyOwner`, { status: t(settings.antiNukeNotifyOwner ? `${Root}:showOn` : `${Root}:showOff`) }),
-		t(`${Root}:showWatchBots`, { status: t(settings.antiNukeWatchBots ? `${Root}:showOn` : `${Root}:showOff`) }),
-		t(`${Root}:showImmune`, {
+		`${Emojis.LogChannel} ${t(`${Root}:showLogChannel`, { channel: settings.antiNukeLogChannel === null ? none : channelMention(settings.antiNukeLogChannel) })}`,
+		`${Emojis.AlertRole} ${t(`${Root}:showAlertRole`, { role: settings.antiNukeAlertRole === null ? none : roleMention(settings.antiNukeAlertRole) })}`,
+		`${Emojis.NotifyOwner} ${t(`${Root}:showNotifyOwner`, { status: t(settings.antiNukeNotifyOwner ? `${Root}:showOn` : `${Root}:showOff`) })}`,
+		`${Emojis.WatchBots} ${t(`${Root}:showWatchBots`, { status: t(settings.antiNukeWatchBots ? `${Root}:showOn` : `${Root}:showOff`) })}`,
+		`${Emojis.Immune} ${t(`${Root}:showImmune`, {
 			users: settings.antiNukeImmuneUsers.length === 0 ? none : settings.antiNukeImmuneUsers.map(userMention).join(', '),
 			roles: settings.antiNukeImmuneRoles.length === 0 ? none : settings.antiNukeImmuneRoles.map(roleMention).join(', ')
-		})
+		})}`
 	];
 
 	const resolved = AntiNukeCategories.map((category) => resolveAntiNukePolicy(policies, category));

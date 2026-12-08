@@ -128,6 +128,12 @@ export const EmojiDefinitions = {
 	ModuleModeration: emoji('module_moderation', '🔨'),
 	ModuleReports: emoji('module_reports', '🚩'),
 	ModuleRoles: emoji('module_roles', '🎭'),
+	// The settings of the anti-nuke summary, next to the name of each one:
+	LogChannel: emoji('log_channel', '🗒️'),
+	AlertRole: emoji('alert_role', '🔔'),
+	NotifyOwner: emoji('notify_owner', '👑'),
+	WatchBots: emoji('watch_bots', '🤖'),
+	Immune: emoji('immune', '🛡️'),
 	// The types of rule in the auto-moderation creation and rule select menus:
 	AutoModAttachments: emoji('automod_attachments', '📎'),
 	AutoModCapitals: emoji('automod_capitals', '🔠'),
