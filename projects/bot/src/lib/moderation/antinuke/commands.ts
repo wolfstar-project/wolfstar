@@ -102,8 +102,8 @@ export function renderAntiNukeSummary(t: Translator, summary: AntiNukeSummary) {
 	];
 
 	const status = [
-		`## ${t(`${Root}:showTitle`)}`,
-		t(`${Root}:showStatus`, { status: t(settings.antiNukeEnabled ? `${Root}:showOn` : `${Root}:showOff`) }),
+		`## ${Emojis.ModuleAntiNuke} ${t(`${Root}:showTitle`)}`,
+		`${settings.antiNukeEnabled ? Emojis.Checked : Emojis.Unchecked} ${t(`${Root}:showStatus`, { status: t(settings.antiNukeEnabled ? `${Root}:showOn` : `${Root}:showOff`) })}`,
 		t(`${Root}:showLogChannel`, { channel: settings.antiNukeLogChannel === null ? none : channelMention(settings.antiNukeLogChannel) }),
 		t(`${Root}:showAlertRole`, { role: settings.antiNukeAlertRole === null ? none : roleMention(settings.antiNukeAlertRole) }),
 		t(`${Root}:showNotifyOwner`, { status: t(settings.antiNukeNotifyOwner ? `${Root}:showOn` : `${Root}:showOff`) }),
@@ -117,12 +117,12 @@ export function renderAntiNukeSummary(t: Translator, summary: AntiNukeSummary) {
 	const resolved = AntiNukeCategories.map((category) => resolveAntiNukePolicy(policies, category));
 	const content = [
 		{ type: ComponentType.TextDisplay as const, content: status.join('\n') },
-		...block(`### ${t(`${Root}:showPoliciesTitle`)}`, ...resolved.map((policy) => formatAntiNukePolicy(t, policy)))
+		...block(`### ${Emojis.Lock} ${t(`${Root}:showPoliciesTitle`)}`, ...resolved.map((policy) => formatAntiNukePolicy(t, policy)))
 	];
 
 	const { problems } = summary;
 	if (problems.auditLog || problems.punishments.length > 0) {
-		const lines = [`### ${t(`${Root}:showProblemsTitle`)}`];
+		const lines = [`### ${Emojis.Warning} ${t(`${Root}:showProblemsTitle`)}`];
 		if (problems.auditLog) lines.push(t(`${Root}:showProblemAuditLog`));
 		for (const punishment of problems.punishments) {
 			lines.push(t(`${Root}:showProblemPunishment`, { punishment: t(AntiNukePunishmentKeys[punishment]) }));
@@ -132,7 +132,7 @@ export function renderAntiNukeSummary(t: Translator, summary: AntiNukeSummary) {
 
 	content.push(
 		...block(
-			`### ${t(`${Root}:showIncidentsTitle`)}`,
+			`### ${Emojis.History} ${t(`${Root}:showIncidentsTitle`)}`,
 			...(summary.incidents.length === 0 ? [t(`${Root}:showIncidentsNone`)] : summary.incidents.map((incident) => formatIncident(t, incident)))
 		)
 	);
