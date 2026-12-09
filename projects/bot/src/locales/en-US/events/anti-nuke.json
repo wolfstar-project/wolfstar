@@ -38,7 +38,7 @@
 	"actionUnknown": "Did something",
 	"outcomeStripRoles": "**What I did**: I took {{count}} roles from them. Once you know the account is safe, give them back with the button.",
 	"outcomeStripRolesLinked": "**What I did**: I took {{count}} roles from them. Once you know the account is safe, open the incident and give them back with its button.",
-	"outcomeStripRolesNoLog": "**What I did**: I took {{count}} roles from them. Once you know the account is safe, give them back in the server.",
+	"outcomeStripRolesNoLog": "**What I did**: I took {{count}} roles from them. No log channel holds this incident, so its button is nowhere: once you know the account is safe, give the roles back by hand, and set `anti-nuke.log-channel` for the next one.",
 	"outcomeStripRolesNone": "**What I did**: they had no role I can take.",
 	"outcomeKick": "**What I did**: I kicked them, case {{caseId}}.",
 	"outcomeBan": "**What I did**: I banned them, case {{caseId}}.",

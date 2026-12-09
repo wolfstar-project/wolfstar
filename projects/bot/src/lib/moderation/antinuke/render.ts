@@ -258,13 +258,23 @@ export function renderAntiNukeIncident(
  * incident was not sent there.
  */
 function getDirectMessageLink(t: Translator, incident: AntiNukeIncident) {
-	const logged = incident.channelId !== null && incident.messageId !== null;
+	const logMessage = getLogMessage(incident);
 	return {
 		type: ComponentType.Button as const,
 		style: ButtonStyle.Link as const,
-		label: t(logged ? `${Root}:buttonOpenIncident` : `${Root}:buttonOpenServer`),
-		url: logged ? messageLink(incident.channelId!, incident.messageId!, incident.guildId) : `https://discord.com/channels/${incident.guildId}`
+		label: t(logMessage === null ? `${Root}:buttonOpenServer` : `${Root}:buttonOpenIncident`),
+		url:
+			logMessage === null
+				? `https://discord.com/channels/${incident.guildId}`
+				: messageLink(logMessage.channelId, logMessage.messageId, incident.guildId)
 	};
+}
+
+/**
+ * The message of an incident in the log channel, where its buttons are: `null` when it was not sent there.
+ */
+function getLogMessage(incident: AntiNukeIncident): { readonly channelId: Snowflake; readonly messageId: Snowflake } | null {
+	return incident.channelId === null || incident.messageId === null ? null : { channelId: incident.channelId, messageId: incident.messageId };
 }
 
 function getActionLines(t: Translator, view: AntiNukeIncidentView): string[] {
@@ -295,7 +305,7 @@ function getOutcomeLine(t: Translator, view: AntiNukeIncidentView): string {
 			const key =
 				view.surface.kind === 'log'
 					? `${Root}:outcomeStripRoles`
-					: incident.messageId === null
+					: getLogMessage(incident) === null
 						? `${Root}:outcomeStripRolesNoLog`
 						: `${Root}:outcomeStripRolesLinked`;
 			return t(key, { count: incident.takenRoles.length });

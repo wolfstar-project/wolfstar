@@ -149,6 +149,13 @@ describe('renderAntiNukeIncident', () => {
 			expect(JSON.stringify(body.components)).toContain('events/anti-nuke:outcomeStripRolesLinked');
 		});
 
+		test('GIVEN a message but no channel THEN the text and the link both treat it as not logged', () => {
+			const body = render({ channelId: null, messageId: '80' });
+
+			expect(buttonsOf(body)).toEqual([expect.objectContaining({ url: 'https://discord.com/channels/10' })]);
+			expect(JSON.stringify(body.components)).toContain('events/anti-nuke:outcomeStripRolesNoLog');
+		});
+
 		test('THEN with no message in the log channel it links to the server instead', () => {
 			const body = render();
 			const buttons = buttonsOf(body);
