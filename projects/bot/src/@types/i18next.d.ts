@@ -2610,6 +2610,7 @@ declare module "i18next" {
       "events/anti-nuke": {
         title: "Anti-Nuke: {{category}}";
         footer: "Incident {{id}} • {{time}}";
+        footerDirectMessage: "In {{guild}} • Incident {{id}} • {{time}}";
         categoryChannels: "Channels";
         categoryRoles: "Roles";
         categoryMembers: "Members";
@@ -2645,6 +2646,8 @@ declare module "i18next" {
         actionGuildUpdate: "Changed the server";
         actionUnknown: "Did something";
         outcomeStripRoles: "**What I did**: I took {{count}} roles from them. Once you know the account is safe, give them back with the button.";
+        outcomeStripRolesLinked: "**What I did**: I took {{count}} roles from them. Once you know the account is safe, open the incident and give them back with its button.";
+        outcomeStripRolesNoLog: "**What I did**: I took {{count}} roles from them. Once you know the account is safe, give them back in the server.";
         outcomeStripRolesNone: "**What I did**: they had no role I can take.";
         outcomeKick: "**What I did**: I kicked them, case {{caseId}}.";
         outcomeBan: "**What I did**: I banned them, case {{caseId}}.";
@@ -2666,7 +2669,8 @@ declare module "i18next" {
         resolvedDismissed: "{{user}} dismissed this incident {{time}}.";
         buttonGiveRolesBack: "Give roles back";
         buttonDismiss: "Dismiss";
-        directMessage: "The Anti-Nuke stopped somebody in {{guild}}:";
+        buttonOpenIncident: "Open the incident";
+        buttonOpenServer: "Open the server";
         caseReason: "Anti-Nuke: {{count}} actions of the {{category}} category within {{window}}";
         rolesReason: "Anti-Nuke: incident {{id}}";
         rolesBackReason: "Anti-Nuke: roles given back by {{user}}, incident {{id}}";

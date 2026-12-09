@@ -1,8 +1,8 @@
-import { formatAntiNukeSeconds, getAntiNukeCategoryKey } from '#lib/moderation/antinuke/render';
+import { AntiNukeCategoryEmojis, formatAntiNukeSeconds, getAntiNukeCategoryKey } from '#lib/moderation/antinuke/render';
 import { AntiNukePunishmentPermissions } from '#lib/moderation/antinuke/punish';
 import { resolveAntiNukePolicy, type AntiNukeConfig } from '#lib/moderation/antinuke/store';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
-import { Emojis, type EmojiKey } from '#utils/emojis';
+import { Emojis } from '#utils/emojis';
 import { channelMention, roleMention, time, TimestampStyles, userMention } from '@discordjs/formatters';
 import { container } from '@wolfstar/http-framework';
 import {
@@ -13,7 +13,7 @@ import {
 	type APIComponentInContainer,
 	type Snowflake
 } from 'discord-api-types/v10';
-import { AntiNukeCategories, type AntiNukeCategory, type AntiNukeIncident, type AntiNukePolicy, type AntiNukePunishment } from 'wolfstar-database';
+import { AntiNukeCategories, type AntiNukeIncident, type AntiNukePolicy, type AntiNukePunishment } from 'wolfstar-database';
 
 export const AntiNukeRoot = 'commands/anti-nuke';
 const Root = AntiNukeRoot;
@@ -47,20 +47,6 @@ export async function readAntiNukePermissionProblems(
 		punishments: [...used].filter((punishment) => !permissions.has(AntiNukePunishmentPermissions[punishment]))
 	};
 }
-
-/**
- * The emoji of each category of the policies, next to its name. The keys are read when the policy is formatted:
- * `Emojis` is only filled once the application emojis are loaded, after this module is imported.
- */
-const AntiNukeCategoryEmojis = {
-	Channels: 'AntiNukeChannels',
-	Roles: 'AntiNukeRoles',
-	Members: 'Member',
-	Webhooks: 'AntiNukeWebhooks',
-	Expressions: 'AntiNukeExpressions',
-	Bots: 'AntiNukeBots',
-	Server: 'AntiNukeServer'
-} as const satisfies Record<AntiNukeCategory, EmojiKey>;
 
 /**
  * Describes a policy in one line: its threshold, its window and its punishment.
