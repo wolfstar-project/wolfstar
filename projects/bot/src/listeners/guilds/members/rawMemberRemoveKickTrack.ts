@@ -2,7 +2,7 @@ import { readSettings } from '#lib/database';
 import { fetchMemberRoleIds } from '#lib/moderation/common';
 import { Events } from '#lib/types';
 import { getLogger, getModeration } from '#utils/functions';
-import { TypeVariation } from '#utils/moderationConstants';
+import { TypeMetadata, TypeVariation } from '#utils/moderationConstants';
 import { ApplyOptions } from '@wolfstar/decorators';
 import { Listener } from '@wolfstar/http-framework';
 import type { Guild, GuildMember } from '@wolfstar/plugin-gateway';
@@ -48,6 +48,7 @@ export class UserListener extends Listener {
 				moderator: context.userId,
 				reason: context.reason,
 				type: TypeVariation.Kick,
+				metadata: TypeMetadata.Native,
 				extraData: roles.length === 0 ? null : roles
 			})
 		);
