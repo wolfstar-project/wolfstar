@@ -19,12 +19,27 @@ WORKDIR /usr/src/app
 ENV HUSKY=0
 ENV CI="true"
 ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
+ENV PATH="/opt/pnpm:$PNPM_HOME:$PATH"
 # pnpm 12 keeps its managed runtime under PNPM_HOME, so keep the BuildKit-cached store
 # in its own directory (as recommended by https://pnpm.io/docker) instead of /pnpm/store.
 ENV pnpm_config_store_dir="/var/cache/pnpm"
 
-RUN apk add --no-cache dumb-init g++ make python3
+RUN apk add --no-cache dumb-init
+
+# pnpm comes from its official image: a standalone binary, pinned to `packageManager` in
+# package.json, readable by every user. The unprivileged `node` user runs `pnpm start` with it.
+# Node 25 and later no longer ship Corepack, which this replaces. Keep the tag and
+# `packageManager` in step: on a mismatch the build downloads the `packageManager` version.
+COPY --from=ghcr.io/pnpm/pnpm:12.24.0-alpine /opt/pnpm /opt/pnpm
+
+ENTRYPOINT ["dumb-init", "--"]
+
+# ================ #
+#  Manifest Stage  #
+# ================ #
+
+FROM base AS manifests
+
 # pnpm validates the whole workspace on install, so every workspace manifest has
 # to be present even when only one project is built.
 COPY --chown=node:node pnpm-lock.yaml .
@@ -39,27 +54,17 @@ COPY --chown=node:node projects/bot/package.json projects/bot/package.json
 COPY --chown=node:node projects/database/package.json projects/database/package.json
 COPY --chown=node:node projects/shared/package.json projects/shared/package.json
 
-# pnpm comes from its official image: a standalone binary, pinned to `packageManager` in
-# package.json, readable by every user. The unprivileged `node` user runs `pnpm start` with it
-# and downloads nothing on start. Node 25 and later no longer ship Corepack, which this replaces.
-# Keep the tag and `packageManager` in step.
-COPY --from=ghcr.io/pnpm/pnpm:12.18.0-alpine /opt/pnpm /opt/pnpm
-ENV PATH="/opt/pnpm:$PATH"
-
-# Populate the pnpm store from the lockfile only, so this layer stays cached
-# until dependencies change and later installs can resolve from it.
-RUN --mount=type=cache,id=pnpm-store,target=/var/cache/pnpm \
-    pnpm fetch
-
-ENTRYPOINT ["dumb-init", "--"]
-
 # ================ #
 #   Builder Stage  #
 # ================ #
 
-FROM base AS builder
+FROM manifests AS builder
 
 ENV NODE_ENV="development"
+
+# Installed before the sources are copied, so a source change keeps this layer cached.
+RUN --mount=type=cache,id=pnpm-store,target=/var/cache/pnpm \
+    pnpm install --frozen-lockfile
 
 COPY --chown=node:node tsconfig.base.json tsconfig.base.json
 COPY --chown=node:node scripts/ scripts/
@@ -70,10 +75,19 @@ COPY --chown=node:node projects/database/ projects/database/
 COPY --chown=node:node projects/shared/ projects/shared/
 COPY --chown=node:node projects/bot/ projects/bot/
 
-RUN --mount=type=cache,id=pnpm-store,target=/var/cache/pnpm \
-    pnpm install --frozen-lockfile \
-    && pnpm --filter wolfstar-database prisma:generate \
+RUN pnpm --filter wolfstar-database prisma:generate \
     && pnpm --filter wolfstar-database --filter wolfstar-shared --filter wolfstar-bot run build
+
+# ================ #
+#   Deps Stage     #
+# ================ #
+
+FROM manifests AS deps
+
+ENV NODE_ENV="production"
+
+RUN --mount=type=cache,id=pnpm-store,target=/var/cache/pnpm \
+    pnpm install --prod --frozen-lockfile
 
 # ================ #
 #   Runner Stage   #
@@ -83,6 +97,9 @@ FROM base AS runner
 
 ENV NODE_ENV="production"
 ENV NODE_OPTIONS="--enable-source-maps --max_old_space_size=4096"
+# `pnpm start` runs the pnpm of the image, even if `packageManager` moves ahead of its tag:
+# the container never downloads another version when it starts.
+ENV pnpm_config_pm_on_fail="ignore"
 
 # The OpenTelemetry SDK (the preload of `@wolfstar/plugin-opentelemetry`) only starts when Railway sets an OTLP endpoint.
 # Its receiver takes traces only, so the metrics and the logs are not exported, and the cloud resource detectors (AWS,
@@ -93,6 +110,9 @@ ENV OTEL_METRICS_EXPORTER="none"
 ENV OTEL_LOGS_EXPORTER="none"
 ENV OTEL_NODE_RESOURCE_DETECTORS="env,host,os,process,serviceinstance,container"
 ENV OTEL_NODE_DISABLED_INSTRUMENTATIONS="net,dns"
+
+# The manifests and the production `node_modules` of every project, without the dev dependencies.
+COPY --from=deps /usr/src/app ./
 
 # The environment is described by the varlock schemas (the bot's imports the root one) and its values come from the
 # process environment at run time; see `.env.schema`. Secrets are never baked into the image.
@@ -111,8 +131,6 @@ COPY --chown=node:node projects/database/scripts/ projects/database/scripts/
 COPY --chown=node:node projects/database/src/contract.prisma projects/database/src/contract.prisma
 COPY --chown=node:node --from=builder /usr/src/app/projects/database/src/generated/prisma projects/database/src/generated/prisma
 
-RUN --mount=type=cache,id=pnpm-store,target=/var/cache/pnpm \
-    pnpm install --prod --frozen-lockfile
 RUN chown node:node /usr/src/app/
 
 USER node

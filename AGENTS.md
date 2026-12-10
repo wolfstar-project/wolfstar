@@ -173,6 +173,8 @@ pnpm prisma migrate deploy   # first-time only
 
 InfluxDB and Redis in `compose.dev.yaml` are optional. For local dev without InfluxDB, set `INFLUX_ENABLED=false` when starting the bot (see `projects/bot/src/.env.schema`).
 
+`docker compose -f compose.dev.yaml up --build` runs the whole stack with the bot in a container: HTTP interactions on port 3000 and the API on 8282, bound to `127.0.0.1`, with the service hosts overridden in the compose file. The Dockerfiles install the production dependencies in their own stage, and their `pnpm` image tag follows `packageManager` in `package.json`.
+
 ### Common commands
 
 | Task                     | Command                           |

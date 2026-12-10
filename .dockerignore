@@ -7,6 +7,10 @@
 **/.turbo
 **/*.tsbuildinfo
 
+# Local env files hold real secrets and the image reads none of them.
+**/.env.local
+**/.env.*.local
+
 # Generated Prisma output; the builder stage regenerates it.
 **/generated
 
