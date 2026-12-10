@@ -21,6 +21,14 @@ export enum CommandPermissionLevel {
 }
 
 /**
+ * Who is checked against a permission level: the member of an interaction, or one the API builds from the gateway.
+ */
+export interface CommandPermissionAuthor {
+	guildId: Snowflake;
+	member: { user: { id: Snowflake }; roles: readonly Snowflake[]; permissions: string };
+}
+
+/**
  * Checks whether the author of an interaction is allowed to run a command of the given level.
  *
  * @remarks
@@ -50,7 +58,7 @@ export enum CommandPermissionLevel {
  * gate. Without it, an empty list lets everybody in, relying on the permission Discord checked for the command.
  */
 export async function hasCommandPermissionLevel(
-	interaction: Pick<GuildChatInputInteraction, 'guildId' | 'member'>,
+	interaction: CommandPermissionAuthor,
 	level: CommandPermissionLevel,
 	fallback?: bigint
 ): Promise<boolean> {
