@@ -40,7 +40,7 @@ export class UserListener extends EventGatewayListener<'guildMemberUpdate'> {
 			user,
 			moderator: context?.userId,
 			type: TypeVariation.Timeout,
-			metadata: duration ? TypeMetadata.Temporary : TypeMetadata.Undo,
+			metadata: (duration ? TypeMetadata.Temporary : TypeMetadata.Undo) | TypeMetadata.Native,
 			duration,
 			reason: context?.reason
 		});

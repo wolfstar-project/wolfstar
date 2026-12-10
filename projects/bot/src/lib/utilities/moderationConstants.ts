@@ -25,7 +25,9 @@ export const enum TypeMetadata {
 	/** @deprecated Use Temporary instead */
 	Fast = 1 << 2,
 	Archived = 1 << 3,
-	Completed = 1 << 4
+	Completed = 1 << 4,
+	/** The action was made by hand in Discord, and the bot recorded it from the audit log. */
+	Native = 1 << 5
 }
 
 export const enum SchemaKeys {

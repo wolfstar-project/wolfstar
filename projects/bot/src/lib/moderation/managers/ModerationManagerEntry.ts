@@ -84,6 +84,8 @@ export class ModerationManagerEntry<Type extends TypeVariation = TypeVariation> 
 	 * - `1 << 0`: The moderation entry is an undo action.
 	 * - `1 << 1`: The moderation entry is temporary.
 	 * - `1 << 3`: The moderation entry is archived.
+	 * - `1 << 4`: The moderation entry is completed.
+	 * - `1 << 5`: The moderation entry was made by hand in Discord, not through the bot.
 	 *
 	 * The value can be updated adding or removing any of the aforementioned
 	 * flags.
@@ -214,6 +216,13 @@ export class ModerationManagerEntry<Type extends TypeVariation = TypeVariation> 
 	 */
 	public isTemporary() {
 		return (this.metadata & TypeMetadata.Temporary) === TypeMetadata.Temporary;
+	}
+
+	/**
+	 * Checks if the entry was recorded from an action made by hand in Discord, not through the bot.
+	 */
+	public isNative() {
+		return (this.metadata & TypeMetadata.Native) === TypeMetadata.Native;
 	}
 
 	/**
