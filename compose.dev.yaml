@@ -80,6 +80,8 @@ services:
         # network the services have their own names, and the servers have to listen beyond loopback.
         environment:
             DATABASE_URL: 'postgresql://postgres:postgres@postgres2:5432/wolfstar?schema=public'
+            # The migrations prefer this one, which a local env file may point elsewhere.
+            DATABASE_MIGRATION_URL: 'postgresql://postgres:postgres@postgres2:5432/wolfstar?schema=public'
             REDIS_HOST: redis
             INFLUX_URL: 'http://influx:8086'
             HTTP_ADDRESS: 0.0.0.0
