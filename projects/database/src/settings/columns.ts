@@ -15,6 +15,7 @@ export const Tables = [
 	'GuildHoneypot',
 	'GuildJoinGuard',
 	'GuildAntiNuke',
+	'GuildAntiRaid',
 	'GuildOnboarding',
 	'GuildLogs',
 	'GuildLogsOptions',
@@ -161,6 +162,15 @@ export const Columns = {
 		antiNukeWatchBots: ['watchBots', 'value'],
 		antiNukeImmuneUsers: ['immuneUsers', 'snowflakes'],
 		antiNukeImmuneRoles: ['immuneRoles', 'snowflakes']
+	}),
+	...columns('GuildAntiRaid', {
+		antiRaidEnabled: ['enabled', 'value'],
+		antiRaidLogChannel: ['logChannelId', 'snowflake'],
+		antiRaidAlertRole: ['alertRoleId', 'snowflake'],
+		antiRaidThreshold: ['threshold', 'value'],
+		antiRaidWindow: ['window', 'value'],
+		antiRaidDuration: ['duration', 'value'],
+		antiRaidKickMembers: ['kickMembers', 'value']
 	}),
 	// Only the switch: the log channel, the message and the stages are written with the revision of the row, see
 	// `settings/onboarding/storage.ts`.

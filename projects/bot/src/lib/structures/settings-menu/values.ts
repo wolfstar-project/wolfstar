@@ -31,6 +31,7 @@ export const OwnTableModuleSwitches = [
 	'appealsEnabled',
 	'joinGuardEnabled',
 	'antiNukeEnabled',
+	'antiRaidEnabled',
 	'onboardingEnabled'
 ] as const satisfies readonly SchemaDataKey[];
 
@@ -150,7 +151,7 @@ const MaximumTextValues = 100;
  * The modules the dashboard and the menu call by another name than their path: the `logs` keys are the Events module,
  * and `anti-nuke` keeps its hyphen. The path stays as it is, it is what the exports of the settings and the `/settings` keys name.
  */
-const ModuleTitles: Readonly<Record<string, string>> = { logs: 'Events', 'anti-nuke': 'Anti-Nuke' };
+const ModuleTitles: Readonly<Record<string, string>> = { logs: 'Events', 'anti-nuke': 'Anti-Nuke', 'anti-raid': 'Anti-Raid' };
 
 /**
  * The title of a group, from the last part of its path: `ignored-roles` is `Ignored Roles`. A module that has a name

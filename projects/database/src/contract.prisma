@@ -438,6 +438,20 @@ namespace public {
     modules      Modules  @relation(fields:[id], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildAntiNuke_id_fkey")
   }
 
+  // The settings of the Anti-Raid of a guild: how many members joining within how many seconds is a raid, how long the
+  // raid mode lasts, and whether it kicks the members who join meanwhile instead of sending them to the checkpoint.
+  model GuildAntiRaid {
+    id           BigInt  @id(map: "GuildAntiRaid_pkey")
+    enabled      Boolean @default(false)
+    logChannelId BigInt? @map("log_channel_id")
+    alertRoleId  BigInt? @map("alert_role_id")
+    threshold    Int     @default(10)
+    window       Int     @default(30)
+    duration     Int     @default(900)
+    kickMembers  Boolean @default(false) @map("kick_members")
+    modules      Modules @relation(fields:[id], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildAntiRaid_id_fkey")
+  }
+
   // How the Anti-Nuke of a guild treats one category of actions. A category with no row uses the default the bot keeps.
   model GuildAntiNukePolicy {
     id         BigInt                      @id(map: "GuildAntiNukePolicy_pkey") @default(autoincrement())

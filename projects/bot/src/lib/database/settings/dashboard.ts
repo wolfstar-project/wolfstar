@@ -49,7 +49,8 @@ const DerivedCacheMessages = [
 	'roleRulesUpdate',
 	'joinGuardUpdate',
 	'onboardingUpdate',
-	'antiNukeUpdate'
+	'antiNukeUpdate',
+	'antiRaidUpdate'
 ] as const satisfies readonly ShardMessageType[];
 
 /**

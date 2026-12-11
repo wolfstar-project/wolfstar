@@ -4,6 +4,7 @@ import { guardJoiningMember } from '#lib/moderation/joinguard/join';
 import { recordSharedBan, sendJoinGuardLog } from '#lib/moderation/joinguard/log';
 import { getJoinGuardRoleProblem, getJoinGuardTargetProblem, getMissingJoinGuardPermissions } from '#lib/moderation/joinguard/permissions';
 import { readJoinGuardConfig } from '#lib/moderation/joinguard/store';
+import { trackAntiRaidJoin } from '#lib/moderation/antiraid/track';
 import type { JoinGuardLogEntry } from '#lib/moderation/joinguard/render';
 import { DiscordSnowflake } from '@sapphire/snowflake';
 import { container } from '@wolfstar/http-framework';
@@ -22,6 +23,7 @@ vi.mock('wolfstar-database', async (importOriginal) => ({
 	createJoinGuardCheckpoint: vi.fn(async (_db: unknown, _guild: string, data: { status: string }) => ({ id: '55', ...data })),
 	deleteJoinGuardCheckpoint: vi.fn(async () => true)
 }));
+vi.mock('#lib/moderation/antiraid/track', () => ({ trackAntiRaidJoin: vi.fn(async () => ({ kind: 'None' })) }));
 vi.mock('#lib/moderation/joinguard/store', () => ({
 	readJoinGuardConfig: vi.fn(),
 	withJoinGuardMemberLock: (_guild: string, _user: string, callback: () => Promise<unknown>) => callback()
@@ -92,6 +94,7 @@ function readLog() {
 beforeEach(() => {
 	vi.clearAllMocks();
 	stickyRoles = [];
+	vi.mocked(trackAntiRaidJoin).mockResolvedValue({ kind: 'None' });
 	vi.mocked(ModerationActions.ban.apply).mockResolvedValue({ id: 9 } as never);
 	vi.mocked(ModerationActions.kick.apply).mockResolvedValue({ id: 8 } as never);
 	Object.assign(container, {
@@ -157,6 +160,63 @@ describe('guardJoiningMember', () => {
 		expect(scheduleJoinGuardTimeout).toHaveBeenCalledWith('55', 86_400);
 		expect(send).toHaveBeenCalledTimes(1);
 		expect(readLog()).toMatchObject({ outcome: { kind: 'Checkpoint', expiresAt: now + 86_400_000 } });
+	});
+
+	describe('a member who joins in raid mode', () => {
+		const mode = { startedAt: now, endsAt: now + 900_000, trigger: { kind: 'Automatic', joins: 10 } } as const;
+		const raid = (antiRaidKickMembers: boolean) => ({ kind: 'RaidMode', mode, settings: { antiRaidKickMembers } }) as never;
+		const checkpoint = { joinGuardCheckpoint: true, joinGuardPendingRole: '300' } as const;
+
+		test('GIVEN a guard with no rules THEN the member still waits at the checkpoint, with the raid mode named as the rule', async () => {
+			vi.mocked(trackAntiRaidJoin).mockResolvedValue(raid(false));
+			configure([], { ...checkpoint, joinGuardEnabled: false });
+			const member = createMember();
+
+			await guardJoiningMember(member, now);
+
+			expect(member.roles.add).toHaveBeenCalledWith('300', 'events/join-guard:pendingRoleReason');
+			expect(createJoinGuardCheckpoint).toHaveBeenCalledWith(
+				{},
+				guildId,
+				expect.objectContaining({ status: 'Waiting', ruleId: 'anti-raid', ruleName: 'Raid mode' })
+			);
+			expect(send).toHaveBeenCalledTimes(1);
+			expect(readLog()).toMatchObject({ rules: ['Raid mode'], outcome: { kind: 'Checkpoint' } });
+		});
+
+		test('GIVEN kick members on THEN the member is kicked as a case', async () => {
+			vi.mocked(trackAntiRaidJoin).mockResolvedValue(raid(true));
+			configure([], checkpoint);
+
+			await guardJoiningMember(createMember(), now);
+
+			expect(ModerationActions.kick.apply).toHaveBeenCalledWith(
+				guild,
+				expect.objectContaining({ reason: 'events/join-guard:caseReason' }),
+				expect.anything()
+			);
+			expect(readLog()).toMatchObject({ outcome: { kind: 'Kicked', caseId: 8 } });
+		});
+
+		test('GIVEN a member of the allow list THEN they are not held', async () => {
+			vi.mocked(trackAntiRaidJoin).mockResolvedValue(raid(true));
+			configure([], { ...checkpoint, joinGuardAllowedUsers: [userId] });
+
+			await guardJoiningMember(createMember(), now);
+
+			expect(ModerationActions.kick.apply).not.toHaveBeenCalled();
+			expect(sendJoinGuardLog).not.toHaveBeenCalled();
+		});
+
+		test('GIVEN a rule of the guard that matches too THEN the raid mode does not take its place', async () => {
+			vi.mocked(trackAntiRaidJoin).mockResolvedValue(raid(false));
+			configure([createRule({ ...young, hardAction: 'Ban' })], checkpoint);
+
+			await guardJoiningMember(createMember(), now);
+
+			expect(ModerationActions.ban.apply).toHaveBeenCalled();
+			expect(readLog()).toMatchObject({ rules: ['New accounts', 'Raid mode'], outcome: { kind: 'Banned' } });
+		});
 	});
 
 	describe('a checkpoint that cannot be set up', () => {

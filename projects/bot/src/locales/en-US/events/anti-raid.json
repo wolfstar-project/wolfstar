@@ -1,0 +1,13 @@
+{
+	"startedTitle": "Raid mode started",
+	"endedTitle": "Raid mode ended",
+	"triggerAutomatic": "**Why**: {{joins}} members joined within the window.",
+	"triggerManual": "**Why**: {{moderator}} started it.",
+	"responseKick": "**New members**: kicked while it lasts.",
+	"responseCheckpoint": "**New members**: held at the checkpoint of the Join Guard while it lasts.",
+	"responseCheckpointOff": "**New members**: not stopped. The checkpoint of the Join Guard is off, turn it on or turn on `anti-raid.kick-members`.",
+	"endsAt": "**Ends**: {{time}} (after {{duration}}).",
+	"endedExpired": "**Why**: its time ran out.",
+	"endedManual": "**Why**: {{moderator}} ended it.",
+	"lasted": "**Lasted**: {{duration}}."
+}

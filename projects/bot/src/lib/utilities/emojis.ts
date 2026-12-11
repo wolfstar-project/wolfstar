@@ -123,6 +123,7 @@ export const EmojiDefinitions = {
 	ModuleHoneypot: emoji('module_honeypot', '🍯'),
 	ModuleJoinGuard: emoji('module_join_guard', '🛂'),
 	ModuleAntiNuke: emoji('module_anti_nuke', '🚨'),
+	ModuleAntiRaid: emoji('module_anti_raid', '🌊'),
 	ModuleAppeals: emoji('module_appeals', '⚖️'),
 	ModuleLogs: emoji('module_logs', '📜'),
 	ModuleModeration: emoji('module_moderation', '🔨'),

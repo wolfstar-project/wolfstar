@@ -32,6 +32,8 @@ import {
 	type JoinGuardOutcome
 } from '#lib/moderation/joinguard/render';
 import { readJoinGuardConfig, withJoinGuardMemberLock } from '#lib/moderation/joinguard/store';
+import { createAntiRaidRule } from '#lib/moderation/antiraid/rule';
+import { trackAntiRaidJoin, type AntiRaidJoinDecision } from '#lib/moderation/antiraid/track';
 import { getModeration, getStickyRoles } from '#utils/functions';
 import { TypeVariation } from '#utils/moderationConstants';
 import { channelMention, roleMention } from '@discordjs/formatters';
@@ -72,8 +74,14 @@ function toJoinGuardUser(user: User): JoinGuardUser {
  */
 export async function guardJoiningMember(member: GuildMember, now = Date.now()): Promise<JoinGuardPlan | null> {
 	const { guildId } = member;
+	// A failure of the Anti-Raid never keeps the rules of the guard from running:
+	const raid = await trackAntiRaidJoin(member, now).catch((error: unknown): AntiRaidJoinDecision => {
+		container.logger.error(`[AntiRaid] Could not track the join of a member of ${guildId}:`, error);
+		return { kind: 'None' };
+	});
 	const { settings, rules } = await readJoinGuardConfig(guildId);
-	if (!settings.joinGuardEnabled || rules.length === 0) {
+	const guarding = settings.joinGuardEnabled && rules.length > 0;
+	if (!guarding && raid.kind === 'None') {
 		container.logger.debug(`[JoinGuard] Member of ${guildId} not checked: enabled ${settings.joinGuardEnabled}, ${rules.length} rules`);
 		return null;
 	}
@@ -86,11 +94,13 @@ export async function guardJoiningMember(member: GuildMember, now = Date.now()):
 	}
 
 	const signals = readJoinGuardSignals(toJoinGuardUser(user));
-	const matched = rules.filter((rule) => matchesJoinGuardRule(rule, signals, now));
+	const matched = guarding ? rules.filter((rule) => matchesJoinGuardRule(rule, signals, now)) : [];
 	container.logger.debug(`[JoinGuard] ${user.id} of ${guildId} matched ${matched.length} of ${rules.length} rules`);
-	if (matched.length === 0) return null;
+	// A member who joins in raid mode matches the rule of the mode too, the same way a rule of the guard does:
+	const candidates = raid.kind === 'RaidMode' ? [...matched, createAntiRaidRule(guildId, raid.settings, raid.mode.startedAt)] : matched;
+	if (candidates.length === 0) return null;
 
-	const plan = planJoinGuardActions(matched, settings);
+	const plan = planJoinGuardActions(candidates, settings);
 	container.logger.debug(
 		`[JoinGuard] ${user.id} of ${guildId}: stopped with ${plan.stop.kind}, rules ${plan.rules.map((rule) => rule.id).join(', ')}`
 	);
