@@ -1,6 +1,6 @@
 {
 	"name": "wolfstar",
-	"version": "7.0.0",
+	"version": "7.2.0",
 	"description": "Multipurpose Discord bot built on the WolfStar HTTP Framework",
 	"author": "WolfStar Project",
 	"license": "Apache-2.0",
@@ -21,6 +21,7 @@
 		"knip:fix": "knip --fix",
 		"scripts:tlds": "node --experimental-strip-types scripts/tlds.ts",
 		"scripts:phishing": "node --experimental-strip-types scripts/phishing.ts",
+		"version:set": "node --experimental-strip-types scripts/set-version.ts",
 		"prepare": "node .husky/install.mjs",
 		"tolgee:pull": "varlock run -- tolgee pull && node --experimental-strip-types scripts/tolgee-pull-remap.ts",
 		"tolgee:push": "varlock run -- tolgee push --languages en-US",
