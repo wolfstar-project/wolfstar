@@ -14,3 +14,8 @@ export type AntiRaidSettings = Pick<ReadonlyGuildData, TableSettingKey<'GuildAnt
 export const AntiRaidThresholdLimits = { minimum: 3, maximum: 200 } as const;
 export const AntiRaidWindowLimits = { minimum: 5, maximum: 600 } as const;
 export const AntiRaidDurationLimits = { minimum: 60, maximum: 86_400 } as const;
+
+/**
+ * The slowmode raid mode sets, in seconds: `0` sets none, and Discord allows six hours at most.
+ */
+export const AntiRaidSlowmodeLimits = { minimum: 0, maximum: 21_600 } as const;

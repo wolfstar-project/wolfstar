@@ -439,17 +439,23 @@ namespace public {
   }
 
   // The settings of the Anti-Raid of a guild: how many members joining within how many seconds is a raid, how long the
-  // raid mode lasts, and whether it kicks the members who join meanwhile instead of sending them to the checkpoint.
+  // raid mode lasts, and whether it kicks the members who join meanwhile instead of sending them to the checkpoint. Four more switches answer
+  // a raid on the server itself: the block of invites and direct messages of Discord, the lockdown of the channels, a higher
+  // verification level and a slowmode (seconds, 0 for none).
   model GuildAntiRaid {
-    id           BigInt  @id(map: "GuildAntiRaid_pkey")
-    enabled      Boolean @default(false)
-    logChannelId BigInt? @map("log_channel_id")
-    alertRoleId  BigInt? @map("alert_role_id")
-    threshold    Int     @default(10)
-    window       Int     @default(30)
-    duration     Int     @default(900)
-    kickMembers  Boolean @default(false) @map("kick_members")
-    modules      Modules @relation(fields:[id], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildAntiRaid_id_fkey")
+    id                BigInt  @id(map: "GuildAntiRaid_pkey")
+    enabled           Boolean @default(false)
+    logChannelId      BigInt? @map("log_channel_id")
+    alertRoleId       BigInt? @map("alert_role_id")
+    threshold         Int     @default(10)
+    window            Int     @default(30)
+    duration          Int     @default(900)
+    kickMembers       Boolean @default(false) @map("kick_members")
+    nativeBlock       Boolean @default(false) @map("native_block")
+    lockdown          Boolean @default(false)
+    raiseVerification Boolean @default(false) @map("raise_verification")
+    slowmode          Int     @default(0)
+    modules           Modules @relation(fields:[id], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildAntiRaid_id_fkey")
   }
 
   // How the Anti-Nuke of a guild treats one category of actions. A category with no row uses the default the bot keeps.

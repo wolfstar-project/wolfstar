@@ -3847,6 +3847,10 @@ declare module "i18next" {
         antiRaidWindow: "The window the joins are counted in, in seconds.";
         antiRaidDuration: "How long raid mode lasts once it started, in seconds. Another join over the threshold does not extend it.";
         antiRaidKickMembers: "Whether the members who join in raid mode are kicked. When it is off they are held at the checkpoint, which needs the Join Guard checkpoint to be set up.";
+        antiRaidNativeBlock: "Whether raid mode asks Discord to pause invites and direct messages of the server for as long as it lasts. It needs Manage Server.";
+        antiRaidLockdown: "Whether raid mode locks down the channels of `moderation.lockdown-channels` and unlocks them when it ends.";
+        antiRaidRaiseVerification: "Whether raid mode raises the verification level of the server to the highest one and puts it back when it ends. It needs Manage Server.";
+        antiRaidSlowmode: "The slowmode raid mode sets, in seconds, on the channels of `moderation.lockdown-channels`. 0 sets none. The channels get their own slowmode back when it ends.";
         antiNukeImmuneRoles: "The roles whose members the Anti-Nuke never counts. Only the owner changes this list.";
         onboardingEnabled: "Whether new members pass the stages of the onboarding before they are in. Set the stages up with /settings onboarding or on the dashboard.";
         language: "The language I will use for your server. It may not be available in the language you want.";
@@ -3980,6 +3984,10 @@ declare module "i18next" {
           antiRaidWindow: "Window (seconds)";
           antiRaidDuration: "Duration (seconds)";
           antiRaidKickMembers: "Kick the New Members";
+          antiRaidNativeBlock: "Pause Invites and DMs";
+          antiRaidLockdown: "Lock Down the Channels";
+          antiRaidRaiseVerification: "Raise the Verification Level";
+          antiRaidSlowmode: "Slowmode (seconds)";
           antiNukeImmuneRoles: "Immune Roles";
           onboardingEnabled: "Onboarding Module";
           logsMemberAdd: "Member Join Logs";
