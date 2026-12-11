@@ -58,7 +58,12 @@ export class UserListener extends EventGatewayListener<'messageDelete'> {
 					images,
 					footer: t('events/messages:logFooter', { userId: message.author.id, messageId: message.id }),
 					timeFormat: settings.timeFormat,
-					buttons: getMessageLogButtons(t, { userId: message.author.id, guildId: guild.id, channelId: channel.id, messageId: message.id })
+					buttons: getMessageLogButtons(createTranslator(t), {
+						userId: message.author.id,
+						guildId: guild.id,
+						channelId: channel.id,
+						messageId: message.id
+					})
 				});
 			}
 		});
