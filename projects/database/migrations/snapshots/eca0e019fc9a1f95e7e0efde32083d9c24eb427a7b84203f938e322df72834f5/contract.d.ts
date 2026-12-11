@@ -24,7 +24,7 @@ import type { CodecTypes as TypedJsonTypes } from 'prisma-orm-extension-typed-js
 import type { ContractWithTypeMaps, RelationKeys, TypeMaps as TypeMapsType } from '@prisma/orm-postgres/family-contract/types';
 import type { Contract as ContractType, ExecutionHashBase, NamespaceId, ProfileHashBase, StorageHashBase } from '@prisma/orm-postgres/contract/types';
 
-export type StorageHash = StorageHashBase<'4623698ca9afdcf39d517b4f994583eb53c23a9a6738bc054d438adb7f190960'>;
+export type StorageHash = StorageHashBase<'eca0e019fc9a1f95e7e0efde32083d9c24eb427a7b84203f938e322df72834f5'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash = ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -7000,7 +7000,7 @@ type ContractBase = Omit<
 									readonly nullable: false;
 									readonly default: {
 										readonly kind: 'function';
-										readonly expression: '(chr(97 + floor(random() * 6)::int) || substr(md5(random()::text || clock_timestamp()::text), 1, 7))';
+										readonly expression: '(chr((97 + (floor((random() * (6)::double precision)))::integer)) || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 7))';
 									};
 								};
 								readonly id: {
