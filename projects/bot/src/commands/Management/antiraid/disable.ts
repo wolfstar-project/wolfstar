@@ -1,7 +1,8 @@
 import { writeSettings } from '#lib/database';
 import { AntiRaidRoot } from '#lib/moderation/antiraid/commands';
 import { announceAntiRaidChange, readAntiRaidSettings } from '#lib/moderation/antiraid/store';
-import { createTranslator, type GuildChatInputInteraction } from '#lib/structures/commands/utils';
+import { createTranslator } from '#lib/structures/commands/utils';
+import type { GuildChatInputInteraction } from '#lib/structures/commands/utils';
 import { renderStatus } from '#utils/status';
 import { applyLocalizedBuilder, getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
 import { Command, RegisterAsSubcommand } from '@wolfstar/plugin-subcommands-advanced';
@@ -20,7 +21,9 @@ export class UserCommand extends Command {
 		const deferred = await interaction.defer({ flags: MessageFlags.Ephemeral });
 
 		const settings = await readAntiRaidSettings(guildId);
-		if (!settings.antiRaidEnabled) return deferred.update(renderStatus('info', t(`${Root}:alreadyDisabled`)));
+		if (!settings.antiRaidEnabled) {
+			return deferred.update(renderStatus('info', t(`${Root}:alreadyDisabled`)));
+		}
 
 		await writeSettings(guildId, { antiRaidEnabled: false }, interaction.user.id);
 		announceAntiRaidChange(guildId);

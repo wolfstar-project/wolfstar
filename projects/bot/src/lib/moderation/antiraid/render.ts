@@ -4,15 +4,8 @@ import type { Translator } from '#lib/structures/commands/utils';
 import { Colors } from '#utils/constants';
 import { Emojis } from '#utils/emojis';
 import { time, TimestampStyles, roleMention, userMention } from '@discordjs/formatters';
-import {
-	ComponentType,
-	MessageFlags,
-	SeparatorSpacingSize,
-	type APIComponentInContainer,
-	type APIMessageTopLevelComponent,
-	type RESTPostAPIChannelMessageJSONBody,
-	type Snowflake
-} from 'discord-api-types/v10';
+import { ComponentType, MessageFlags, SeparatorSpacingSize } from 'discord-api-types/v10';
+import type { APIComponentInContainer, APIMessageTopLevelComponent, RESTPostAPIChannelMessageJSONBody, Snowflake } from 'discord-api-types/v10';
 
 const Root = 'events/anti-raid';
 
@@ -28,7 +21,9 @@ export type AntiRaidResponse = 'Kick' | 'Checkpoint' | 'CheckpointOff';
  * Join Guard has it on.
  */
 export function getAntiRaidResponse(settings: { antiRaidKickMembers: boolean }, checkpoint: boolean): AntiRaidResponse {
-	if (settings.antiRaidKickMembers) return 'Kick';
+	if (settings.antiRaidKickMembers) {
+		return 'Kick';
+	}
 	return checkpoint ? 'Checkpoint' : 'CheckpointOff';
 }
 
@@ -52,11 +47,11 @@ function getResponseLine(t: Translator, response: AntiRaidResponse): string {
 	}
 }
 
-function container(accent: number, lines: readonly string[]): APIMessageTopLevelComponent {
-	const components: APIComponentInContainer[] = [
-		{ type: ComponentType.TextDisplay, content: lines[0]! },
+function container(accent: number, title: string, lines: ReadonlyArray<string>): APIMessageTopLevelComponent {
+	const components: Array<APIComponentInContainer> = [
+		{ type: ComponentType.TextDisplay, content: title },
 		{ type: ComponentType.Separator, divider: true, spacing: SeparatorSpacingSize.Small },
-		{ type: ComponentType.TextDisplay, content: lines.slice(1).join('\n') }
+		{ type: ComponentType.TextDisplay, content: lines.join('\n') }
 	];
 	return { type: ComponentType.Container, accent_color: accent, components };
 }
@@ -70,11 +65,12 @@ function container(accent: number, lines: readonly string[]): APIMessageTopLevel
  * @param alertRoleId - The role to mention, `null` for none.
  */
 export function renderAntiRaidStarted(t: Translator, mode: AntiRaidMode, response: AntiRaidResponse, alertRoleId: Snowflake | null): AntiRaidMessage {
-	const components: APIMessageTopLevelComponent[] = [];
-	if (alertRoleId !== null) components.push({ type: ComponentType.TextDisplay, content: roleMention(alertRoleId) });
+	const components: Array<APIMessageTopLevelComponent> = [];
+	if (alertRoleId !== null) {
+		components.push({ type: ComponentType.TextDisplay, content: roleMention(alertRoleId) });
+	}
 	components.push(
-		container(Colors.Red, [
-			`## ${Emojis.ModuleAntiRaid} ${t(`${Root}:startedTitle`)}`,
+		container(Colors.Red, `## ${Emojis.ModuleAntiRaid} ${t(`${Root}:startedTitle`)}`, [
 			getAntiRaidTriggerLine(t, mode),
 			getResponseLine(t, response),
 			t(`${Root}:endsAt`, {
@@ -103,8 +99,7 @@ export function renderAntiRaidEnded(t: Translator, mode: AntiRaidMode, by: Snowf
 	const seconds = Math.max(1, Math.round((Math.min(now, mode.endsAt) - mode.startedAt) / 1000));
 	return {
 		components: [
-			container(Colors.Green, [
-				`## ${Emojis.ModuleAntiRaid} ${t(`${Root}:endedTitle`)}`,
+			container(Colors.Green, `## ${Emojis.ModuleAntiRaid} ${t(`${Root}:endedTitle`)}`, [
 				by === null ? t(`${Root}:endedExpired`) : t(`${Root}:endedManual`, { moderator: userMention(by) }),
 				t(`${Root}:lasted`, { duration: formatAntiNukeSeconds(seconds) })
 			])

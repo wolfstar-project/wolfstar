@@ -1,5 +1,6 @@
 import { countAntiRaidJoin } from '#lib/moderation/antiraid/counter';
-import { getAntiRaidMode, startAntiRaidMode, type AntiRaidMode, type AntiRaidTrigger } from '#lib/moderation/antiraid/mode';
+import { getAntiRaidMode, startAntiRaidMode } from '#lib/moderation/antiraid/mode';
+import type { AntiRaidMode, AntiRaidTrigger } from '#lib/moderation/antiraid/mode';
 import { announceAntiRaidStart, scheduleAntiRaidEnd } from '#lib/moderation/antiraid/announce';
 import { readAntiRaidSettings } from '#lib/moderation/antiraid/store';
 import type { GuildMember } from '@wolfstar/plugin-gateway';
@@ -26,19 +27,27 @@ export type AntiRaidJoinDecision =
 export async function trackAntiRaidJoin(member: GuildMember, now = Date.now()): Promise<AntiRaidJoinDecision> {
 	const { guildId } = member;
 	const settings = await readAntiRaidSettings(guildId);
-	if (!settings.antiRaidEnabled) return { kind: 'None' };
+	if (!settings.antiRaidEnabled) {
+		return { kind: 'None' };
+	}
 
 	const active = await getAntiRaidMode(guildId, now);
-	if (active !== null) return { kind: 'RaidMode', mode: active, settings };
+	if (active !== null) {
+		return { kind: 'RaidMode', mode: active, settings };
+	}
 
 	const userId = (member.user ?? (await member.fetchUser())).id;
 	const joins = await countAntiRaidJoin(guildId, userId, settings.antiRaidWindow, now);
 	container.logger.debug(`[AntiRaid] ${userId} joined ${guildId}: ${joins} of ${settings.antiRaidThreshold} in ${settings.antiRaidWindow}s`);
-	if (joins < settings.antiRaidThreshold) return { kind: 'None' };
+	if (joins < settings.antiRaidThreshold) {
+		return { kind: 'None' };
+	}
 
 	const trigger: AntiRaidTrigger = { kind: 'Automatic', joins };
 	const { mode, started } = await startAntiRaidMode(guildId, trigger, settings.antiRaidDuration, now);
-	if (started) await beginAntiRaid(guildId, mode, settings);
+	if (started) {
+		await beginAntiRaid(guildId, mode, settings);
+	}
 	return { kind: 'RaidMode', mode, settings };
 }
 

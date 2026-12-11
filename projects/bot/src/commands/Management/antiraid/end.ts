@@ -1,6 +1,7 @@
 import { AntiRaidRoot } from '#lib/moderation/antiraid/commands';
 import { finishAntiRaid } from '#lib/moderation/antiraid/announce';
-import { createTranslator, type GuildChatInputInteraction } from '#lib/structures/commands/utils';
+import { createTranslator } from '#lib/structures/commands/utils';
+import type { GuildChatInputInteraction } from '#lib/structures/commands/utils';
 import { renderStatus } from '#utils/status';
 import { applyLocalizedBuilder, getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
 import { Command, RegisterAsSubcommand } from '@wolfstar/plugin-subcommands-advanced';

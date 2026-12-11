@@ -2,7 +2,8 @@ import { broadcastShardMessage, onShardMessage } from '#lib/sharder/messages';
 import { Collection } from '@discordjs/collection';
 import { container } from '@wolfstar/http-framework';
 import type { Snowflake } from 'discord-api-types/v10';
-import { fetchTableSettings, type AntiRaidSettings } from 'wolfstar-database';
+import { fetchTableSettings } from 'wolfstar-database';
+import type { AntiRaidSettings } from 'wolfstar-database';
 
 /**
  * How long the settings of a guild are kept, in milliseconds.
@@ -29,19 +30,27 @@ const versions = new Collection<Snowflake, number>();
  */
 export function readAntiRaidSettings(guildId: Snowflake): Promise<AntiRaidSettings> {
 	const cached = cache.get(guildId);
-	if (cached !== undefined && cached.expiresAt > Date.now()) return Promise.resolve(cached.settings);
+	if (cached !== undefined && cached.expiresAt > Date.now()) {
+		return Promise.resolve(cached.settings);
+	}
 
 	const previous = queue.get(guildId);
-	if (previous) return previous;
+	if (previous) {
+		return previous;
+	}
 
 	const version = versions.get(guildId) ?? 0;
 	const promise = fetchTableSettings(container.prisma.orm, 'GuildAntiRaid', guildId)
 		.then((settings) => {
-			if ((versions.get(guildId) ?? 0) === version) cache.set(guildId, { settings, expiresAt: Date.now() + AntiRaidConfigLifetime });
+			if ((versions.get(guildId) ?? 0) === version) {
+				cache.set(guildId, { settings, expiresAt: Date.now() + AntiRaidConfigLifetime });
+			}
 			return settings;
 		})
 		.finally(() => {
-			if (queue.get(guildId) === promise) queue.delete(guildId);
+			if (queue.get(guildId) === promise) {
+				queue.delete(guildId);
+			}
 		});
 	queue.set(guildId, promise);
 	return promise;
@@ -61,7 +70,9 @@ function deleteAntiRaidSettingsCached(guildId: Snowflake) {
 onShardMessage('antiRaidUpdate', ({ guildId }) => deleteAntiRaidSettingsCached(guildId));
 onShardMessage('settingsUpdate', ({ guildId }) => deleteAntiRaidSettingsCached(guildId));
 onShardMessage('settingsInvalidateAll', () => {
-	for (const guildId of new Set([...cache.keys(), ...queue.keys()])) deleteAntiRaidSettingsCached(guildId);
+	for (const guildId of new Set([...cache.keys(), ...queue.keys()])) {
+		deleteAntiRaidSettingsCached(guildId);
+	}
 });
 
 /**

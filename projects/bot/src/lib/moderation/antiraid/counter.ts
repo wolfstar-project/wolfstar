@@ -63,19 +63,27 @@ function countLocally(guildId: Snowflake, userId: Snowflake, now: number, window
 
 	const set = localSets.get(guildId) ?? { members: new Map<Snowflake, number>(), expiresAt: 0 };
 	for (const [member, time] of set.members) {
-		if (time <= now - windowMs) set.members.delete(member);
+		if (time <= now - windowMs) {
+			set.members.delete(member);
+		}
 	}
-	if (!set.members.has(userId)) set.members.set(userId, now);
+	if (!set.members.has(userId)) {
+		set.members.set(userId, now);
+	}
 	set.expiresAt = now + windowMs;
 	localSets.set(guildId, set);
 	return set.members.size;
 }
 
 function sweepLocally(now: number) {
-	if (now - lastLocalSweep < LocalSweepInterval) return;
+	if (now - lastLocalSweep < LocalSweepInterval) {
+		return;
+	}
 	lastLocalSweep = now;
 	for (const [guildId, set] of localSets) {
-		if (set.expiresAt <= now) localSets.delete(guildId);
+		if (set.expiresAt <= now) {
+			localSets.delete(guildId);
+		}
 	}
 }
 

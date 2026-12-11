@@ -53,34 +53,40 @@ function getKey(guildId: Snowflake) {
 	return `wolfstar:antiraid:mode:${guildId}`;
 }
 
-function isTrigger(value: unknown): value is AntiRaidTrigger {
-	if (typeof value !== 'object' || value === null) return false;
-	const trigger = value as Record<string, unknown>;
-	if (trigger.kind === 'Automatic') return typeof trigger.joins === 'number';
-	return trigger.kind === 'Manual' && typeof trigger.moderatorId === 'string';
-}
-
 /**
  * Parses what Redis holds, once, at the boundary.
  *
  * @returns The mode, `null` when it is not one.
  */
 export function parseAntiRaidMode(value: string | null | false | undefined): AntiRaidMode | null {
-	if (typeof value !== 'string') return null;
+	if (typeof value !== 'string') {
+		return null;
+	}
 
 	try {
-		const parsed: unknown = JSON.parse(value);
-		if (typeof parsed !== 'object' || parsed === null) return null;
-		const { startedAt, endsAt, trigger } = parsed as Record<string, unknown>;
-		if (typeof startedAt !== 'number' || typeof endsAt !== 'number' || !isTrigger(trigger)) return null;
-		return { startedAt, endsAt, trigger };
+		const parsed = JSON.parse(value);
+		if (typeof parsed !== 'object' || parsed === null) {
+			return null;
+		}
+		const { startedAt, endsAt, trigger } = parsed;
+		if (typeof startedAt !== 'number' || typeof endsAt !== 'number' || typeof trigger !== 'object' || trigger === null) {
+			return null;
+		}
+		if (trigger.kind === 'Automatic' && typeof trigger.joins === 'number') {
+			return { startedAt, endsAt, trigger: { kind: 'Automatic', joins: trigger.joins } };
+		}
+		if (trigger.kind === 'Manual' && typeof trigger.moderatorId === 'string') {
+			return { startedAt, endsAt, trigger: { kind: 'Manual', moderatorId: trigger.moderatorId } };
+		}
+		return null;
 	} catch {
 		return null;
 	}
 }
 
-function isReady() {
-	return container.redis?.status === 'ready';
+function getReadyRedis() {
+	const { redis } = container;
+	return redis?.status === 'ready' ? redis : null;
 }
 
 /**
@@ -92,9 +98,10 @@ function isReady() {
  */
 export async function getAntiRaidMode(guildId: Snowflake, now = Date.now()): Promise<AntiRaidMode | null> {
 	let mode: AntiRaidMode | null;
-	if (isReady()) {
+	const redis = getReadyRedis();
+	if (redis !== null) {
 		try {
-			mode = parseAntiRaidMode(await container.redis!.get(getKey(guildId)));
+			mode = parseAntiRaidMode(await redis.get(getKey(guildId)));
 		} catch (error) {
 			container.logger.error(`[AntiRaid] Could not read the raid mode of ${guildId} in Redis:`, error);
 			mode = localModes.get(guildId) ?? null;
@@ -129,17 +136,22 @@ export async function startAntiRaidMode(guildId: Snowflake, trigger: AntiRaidTri
 	const mode: AntiRaidMode = { startedAt: now, endsAt: now + duration * 1000, trigger };
 	const keep = duration * 1000 + Grace;
 
-	if (isReady()) {
+	const redis = getReadyRedis();
+	if (redis !== null) {
 		try {
-			const [value, taken] = (await container.redis!.eval(StartScript, 1, getKey(guildId), JSON.stringify(mode), keep)) as [string, number];
-			if (taken === 1) return { mode, started: true };
+			const [value, taken] = (await redis.eval(StartScript, 1, getKey(guildId), JSON.stringify(mode), keep)) as [string, number];
+			if (taken === 1) {
+				return { mode, started: true };
+			}
 
 			const current = parseAntiRaidMode(value);
-			if (current !== null && current.endsAt > now) return { mode: current, started: false };
+			if (current !== null && current.endsAt > now) {
+				return { mode: current, started: false };
+			}
 
 			// A mode that ended and was not removed yet (the grace), or one nothing can read, is replaced:
 
-			await container.redis!.set(getKey(guildId), JSON.stringify(mode), 'PX', keep);
+			await redis.set(getKey(guildId), JSON.stringify(mode), 'PX', keep);
 			return { mode, started: true };
 		} catch (error) {
 			container.logger.error(`[AntiRaid] Could not start the raid mode of ${guildId} in Redis:`, error);
@@ -147,7 +159,9 @@ export async function startAntiRaidMode(guildId: Snowflake, trigger: AntiRaidTri
 	}
 
 	const current = localModes.get(guildId);
-	if (current !== undefined && current.endsAt > now) return { mode: current, started: false };
+	if (current !== undefined && current.endsAt > now) {
+		return { mode: current, started: false };
+	}
 
 	localModes.set(guildId, mode);
 	return { mode, started: true };
@@ -162,9 +176,10 @@ export async function startAntiRaidMode(guildId: Snowflake, trigger: AntiRaidTri
  */
 export async function endAntiRaidMode(guildId: Snowflake, startedAt?: number): Promise<AntiRaidMode | null> {
 	let ended: AntiRaidMode | null = null;
-	if (isReady()) {
+	const redis = getReadyRedis();
+	if (redis !== null) {
 		try {
-			ended = parseAntiRaidMode((await container.redis!.eval(EndScript, 1, getKey(guildId), startedAt ?? '')) as string | false);
+			ended = parseAntiRaidMode((await redis.eval(EndScript, 1, getKey(guildId), startedAt ?? '')) as string | false);
 		} catch (error) {
 			container.logger.error(`[AntiRaid] Could not end the raid mode of ${guildId} in Redis:`, error);
 		}

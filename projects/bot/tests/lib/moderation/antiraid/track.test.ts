@@ -12,19 +12,21 @@ vi.mock('#lib/moderation/antiraid/announce', () => ({
 	scheduleAntiRaidEnd: vi.fn(async () => undefined)
 }));
 
-const settings = (overrides: Partial<AntiRaidSettings> = {}) =>
-	({
-		antiRaidEnabled: true,
-		antiRaidThreshold: 3,
-		antiRaidWindow: 30,
-		antiRaidDuration: 900,
-		antiRaidKickMembers: false,
-		antiRaidLogChannel: null,
-		antiRaidAlertRole: null,
-		...overrides
-	}) as AntiRaidSettings;
+const baseSettings: AntiRaidSettings = {
+	antiRaidEnabled: true,
+	antiRaidThreshold: 3,
+	antiRaidWindow: 30,
+	antiRaidDuration: 900,
+	antiRaidKickMembers: false,
+	antiRaidLogChannel: null,
+	antiRaidAlertRole: null
+};
 
-const member = (id: string) => ({ guildId: '1', user: { id } }) as unknown as GuildMember;
+const settings = (overrides: Partial<AntiRaidSettings> = {}): AntiRaidSettings => ({ ...baseSettings, ...overrides });
+
+function member(id: string): GuildMember {
+	return { guildId: '1', user: { id } } as GuildMember;
+}
 
 describe('trackAntiRaidJoin', () => {
 	const original = container.redis;
@@ -43,7 +45,9 @@ describe('trackAntiRaidJoin', () => {
 
 	test('GIVEN the module off THEN nothing is counted', async () => {
 		vi.mocked(readAntiRaidSettings).mockResolvedValue(settings({ antiRaidEnabled: false }));
-		for (const id of ['a', 'b', 'c', 'd']) expect(await trackAntiRaidJoin(member(id), 0)).toEqual({ kind: 'None' });
+		for (const id of ['a', 'b', 'c', 'd']) {
+			expect(await trackAntiRaidJoin(member(id), 0)).toEqual({ kind: 'None' });
+		}
 		expect(await getAntiRaidMode('1', 1)).toBeNull();
 	});
 

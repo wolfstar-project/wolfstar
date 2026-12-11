@@ -2,7 +2,8 @@ import { AntiRaidRoot, renderAntiRaidOff } from '#lib/moderation/antiraid/comman
 import { startAntiRaidMode } from '#lib/moderation/antiraid/mode';
 import { readAntiRaidSettings } from '#lib/moderation/antiraid/store';
 import { beginAntiRaid } from '#lib/moderation/antiraid/track';
-import { createTranslator, type GuildChatInputInteraction } from '#lib/structures/commands/utils';
+import { createTranslator } from '#lib/structures/commands/utils';
+import type { GuildChatInputInteraction } from '#lib/structures/commands/utils';
 import { renderStatus } from '#utils/status';
 import { time, TimestampStyles } from '@discordjs/formatters';
 import { applyLocalizedBuilder, getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
@@ -23,11 +24,15 @@ export class UserCommand extends Command {
 		const deferred = await interaction.defer({ flags: MessageFlags.Ephemeral });
 
 		const settings = await readAntiRaidSettings(guildId);
-		if (!settings.antiRaidEnabled) return deferred.update(renderAntiRaidOff(t));
+		if (!settings.antiRaidEnabled) {
+			return deferred.update(renderAntiRaidOff(t));
+		}
 
 		const { mode, started } = await startAntiRaidMode(guildId, { kind: 'Manual', moderatorId: interaction.user.id }, settings.antiRaidDuration);
 		const ends = time(Math.round(mode.endsAt / 1000), TimestampStyles.RelativeTime);
-		if (!started) return deferred.update(renderStatus('info', t(`${Root}:alreadyRaidMode`, { time: ends })));
+		if (!started) {
+			return deferred.update(renderStatus('info', t(`${Root}:alreadyRaidMode`, { time: ends })));
+		}
 
 		await beginAntiRaid(guildId, mode, settings);
 		return deferred.update(renderStatus('success', t(`${Root}:started`, { time: ends })));

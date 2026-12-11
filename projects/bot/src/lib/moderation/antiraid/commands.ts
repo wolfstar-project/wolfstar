@@ -1,4 +1,5 @@
-import { getAntiRaidMode, type AntiRaidMode } from '#lib/moderation/antiraid/mode';
+import { getAntiRaidMode } from '#lib/moderation/antiraid/mode';
+import type { AntiRaidMode } from '#lib/moderation/antiraid/mode';
 import { getAntiRaidResponse, getAntiRaidTriggerLine } from '#lib/moderation/antiraid/render';
 import { formatAntiNukeSeconds } from '#lib/moderation/antinuke/render';
 import { readAntiRaidSettings } from '#lib/moderation/antiraid/store';
@@ -8,14 +9,8 @@ import { Emojis } from '#utils/emojis';
 import { renderStatus } from '#utils/status';
 import { channelMention, roleMention, time, TimestampStyles } from '@discordjs/formatters';
 import { container } from '@wolfstar/http-framework';
-import {
-	ComponentType,
-	MessageFlags,
-	PermissionFlagsBits,
-	SeparatorSpacingSize,
-	type APIComponentInContainer,
-	type Snowflake
-} from 'discord-api-types/v10';
+import { ComponentType, MessageFlags, PermissionFlagsBits, SeparatorSpacingSize } from 'discord-api-types/v10';
+import type { APIComponentInContainer, Snowflake } from 'discord-api-types/v10';
 import type { AntiRaidSettings } from 'wolfstar-database';
 
 export const AntiRaidRoot = 'commands/anti-raid';
@@ -66,17 +61,23 @@ export function renderAntiRaidSummary(t: Translator, summary: AntiRaidSummary) {
 	const { settings, mode } = summary;
 	const response = getAntiRaidResponse(settings, summary.checkpoint);
 	const none = t(`${Root}:showNone`);
-	const block = (...lines: string[]): APIComponentInContainer[] => [
+	const block = (...lines: Array<string>): Array<APIComponentInContainer> => [
 		{ type: ComponentType.Separator, divider: true, spacing: SeparatorSpacingSize.Small },
 		{ type: ComponentType.TextDisplay, content: lines.join('\n') }
 	];
 
-	const problems: string[] = [];
-	if (settings.antiRaidEnabled && response === 'CheckpointOff') problems.push(t(`${Root}:showProblemCheckpoint`));
-	if (summary.missingKick) problems.push(t(`${Root}:showProblemKick`));
-	if (settings.antiRaidEnabled && settings.antiRaidLogChannel === null) problems.push(t(`${Root}:showProblemLogChannel`));
+	const problems: Array<string> = [];
+	if (settings.antiRaidEnabled && response === 'CheckpointOff') {
+		problems.push(t(`${Root}:showProblemCheckpoint`));
+	}
+	if (summary.missingKick) {
+		problems.push(t(`${Root}:showProblemKick`));
+	}
+	if (settings.antiRaidEnabled && settings.antiRaidLogChannel === null) {
+		problems.push(t(`${Root}:showProblemLogChannel`));
+	}
 
-	const components: APIComponentInContainer[] = [
+	const components: Array<APIComponentInContainer> = [
 		{ type: ComponentType.TextDisplay, content: `## ${Emojis.ModuleAntiRaid} ${t(`${Root}:showTitle`)}` },
 		...block(
 			t(`${Root}:showStatus`, { status: getOnOff(t, settings.antiRaidEnabled) }),
@@ -95,7 +96,9 @@ export function renderAntiRaidSummary(t: Translator, summary: AntiRaidSummary) {
 					])
 		)
 	];
-	if (problems.length > 0) components.push(...block(`**${t(`${Root}:showProblemsTitle`)}**`, ...problems.map((problem) => `- ${problem}`)));
+	if (problems.length > 0) {
+		components.push(...block(`**${t(`${Root}:showProblemsTitle`)}**`, ...problems.map((problem) => `- ${problem}`)));
+	}
 
 	return {
 		components: [{ type: ComponentType.Container as const, components }],

@@ -1,5 +1,6 @@
 import { AntiRaidRoot, readAntiRaidSummary, renderAntiRaidSummary } from '#lib/moderation/antiraid/commands';
-import { createTranslator, type GuildChatInputInteraction } from '#lib/structures/commands/utils';
+import { createTranslator } from '#lib/structures/commands/utils';
+import type { GuildChatInputInteraction } from '#lib/structures/commands/utils';
 import { applyLocalizedBuilder, getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
 import { Command, RegisterAsSubcommand } from '@wolfstar/plugin-subcommands-advanced';
 import { MessageFlags } from 'discord-api-types/v10';

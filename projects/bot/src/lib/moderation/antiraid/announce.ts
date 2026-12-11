@@ -1,5 +1,6 @@
 import { readSettings } from '#lib/database';
-import { endAntiRaidMode, type AntiRaidMode } from '#lib/moderation/antiraid/mode';
+import { endAntiRaidMode } from '#lib/moderation/antiraid/mode';
+import type { AntiRaidMode } from '#lib/moderation/antiraid/mode';
 import { getAntiRaidResponse, renderAntiRaidEnded, renderAntiRaidStarted } from '#lib/moderation/antiraid/render';
 import { readJoinGuardConfig } from '#lib/moderation/joinguard/store';
 import { createTranslator } from '#lib/structures/commands/utils';
@@ -63,7 +64,9 @@ async function sendToLogChannel(guildId: Snowflake, channelId: Snowflake | null,
  * Tells the log channel that a raid mode started, mentioning the alert role.
  */
 export async function announceAntiRaidStart(guildId: Snowflake, mode: AntiRaidMode, settings: AntiRaidSettings) {
-	if (settings.antiRaidLogChannel === null) return;
+	if (settings.antiRaidLogChannel === null) {
+		return;
+	}
 
 	const guild = await container.gatewayClient.guilds.fetch(guildId);
 	const [t, { settings: joinGuard }] = await Promise.all([fetchT(guild), readJoinGuardConfig(guildId)]);
@@ -85,9 +88,13 @@ export async function announceAntiRaidStart(guildId: Snowflake, mode: AntiRaidMo
  */
 export async function finishAntiRaid(guildId: Snowflake, startedAt?: number, by: Snowflake | null = null): Promise<boolean> {
 	const mode = await endAntiRaidMode(guildId, startedAt);
-	if (mode === null) return false;
+	if (mode === null) {
+		return false;
+	}
 
-	if (by !== null) await cancelAntiRaidEnd(guildId, mode.startedAt);
+	if (by !== null) {
+		await cancelAntiRaidEnd(guildId, mode.startedAt);
+	}
 	container.logger.info(`[AntiRaid] The raid mode of ${guildId} ended${by === null ? '' : ` by ${by}`}`);
 
 	const guild = await container.gatewayClient.guilds.fetch(guildId);
