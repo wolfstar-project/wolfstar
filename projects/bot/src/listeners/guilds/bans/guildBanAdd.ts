@@ -1,7 +1,7 @@
 import { readSettings } from '#lib/database';
 import { fetchCaseMemberRoleIds } from '#lib/moderation/common/roles';
 import { getLogger, getModeration } from '#utils/functions';
-import { TypeVariation } from '#utils/moderationConstants';
+import { TypeMetadata, TypeVariation } from '#utils/moderationConstants';
 import { EventGatewayListener, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
 import type { GuildBan } from '@wolfstar/plugin-gateway';
 
@@ -33,7 +33,14 @@ export class UserListener extends EventGatewayListener<'guildBanAdd'> {
 		// A ban made in Discord keeps the roles too, when the member is still cached:
 		const extraData = await fetchCaseMemberRoleIds(guild, user.id);
 		await moderation.insert(
-			moderation.create({ user: user.id, moderator: context?.userId, reason: context?.reason, type: TypeVariation.Ban, extraData })
+			moderation.create({
+				user: user.id,
+				moderator: context?.userId,
+				reason: context?.reason,
+				type: TypeVariation.Ban,
+				metadata: TypeMetadata.Native,
+				extraData
+			})
 		);
 	}
 }

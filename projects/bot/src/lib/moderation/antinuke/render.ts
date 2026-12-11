@@ -1,6 +1,7 @@
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
 import { formatGuildTimestamp } from '#utils/functions';
-import { inlineCode, roleMention, time, TimestampStyles, userMention } from '@discordjs/formatters';
+import { Emojis, type EmojiKey } from '#utils/emojis';
+import { inlineCode, messageLink, roleMention, time, TimestampStyles, userMention } from '@discordjs/formatters';
 import { cutText } from '@sapphire/utilities';
 import { encodeCustomId } from '@wolfstar/http-framework-utilities';
 import {
@@ -85,6 +86,20 @@ export function formatAntiNukeName(name: string): string {
 }
 
 /**
+ * The emoji of each category, next to its name. The keys are read when a message is rendered: `Emojis` is only filled
+ * once the application emojis are loaded, after this module is imported.
+ */
+export const AntiNukeCategoryEmojis = {
+	Channels: 'AntiNukeChannels',
+	Roles: 'AntiNukeRoles',
+	Members: 'Member',
+	Webhooks: 'AntiNukeWebhooks',
+	Expressions: 'AntiNukeExpressions',
+	Bots: 'AntiNukeBots',
+	Server: 'AntiNukeServer'
+} as const satisfies Record<AntiNukeCategory, EmojiKey>;
+
+/**
  * The key of the name of a category.
  */
 export function getAntiNukeCategoryKey(category: AntiNukeCategory): TranslationKey {
@@ -146,15 +161,21 @@ export interface AntiNukeIncidentView {
 	 */
 	readonly duration: number | null;
 	/**
-	 * The role to mention with the incident, `null` for none (and in a direct message).
+	 * Where the message goes, which decides what it holds besides the incident.
 	 */
-	readonly alertRoleId: Snowflake | null;
-	/**
-	 * Whether the message has the buttons: the one of the log channel does, a direct message does not.
-	 */
-	readonly buttons: boolean;
+	readonly surface: AntiNukeIncidentSurface;
 	readonly timeFormat?: string;
 }
+
+/**
+ * Where the message of an incident goes:
+ * - `log`: `anti-nuke.log-channel`, with the alert role and the buttons that close the incident.
+ * - `directMessage`: the owner of the server, who reads it out of the server: it names the server, and links to the
+ *   incident in the log channel (or to the server when it has none), since its buttons are only there.
+ */
+export type AntiNukeIncidentSurface =
+	| { readonly kind: 'log'; readonly alertRoleId: Snowflake | null }
+	| { readonly kind: 'directMessage'; readonly guildName: string };
 
 /**
  * Builds the message of an incident: who crossed a threshold, what they did, what the bot did, and, while the incident
@@ -173,9 +194,16 @@ export function renderAntiNukeIncident(
 		{ type: ComponentType.TextDisplay, content: lines.join('\n') }
 	];
 
+	const { surface } = view;
+	const direct = surface.kind === 'directMessage';
+	const footer = {
+		id: incident.id,
+		time: formatGuildTimestamp(Math.floor(incident.createdAt / 1000), view.timeFormat),
+		guild: direct ? formatAntiNukeName(surface.guildName) : undefined
+	};
 	const header = [
-		`## ${t(`${Root}:title`, { category: t(getAntiNukeCategoryKey(incident.category)) })}`,
-		`-# ${t(`${Root}:footer`, { id: incident.id, time: formatGuildTimestamp(Math.floor(incident.createdAt / 1000), view.timeFormat) })}`
+		`## ${Emojis[AntiNukeCategoryEmojis[incident.category]]} ${t(`${Root}:title`, { category: t(getAntiNukeCategoryKey(incident.category)) })}`,
+		`-# ${t(direct ? `${Root}:footerDirectMessage` : `${Root}:footer`, footer)}`
 	];
 	const content: APIComponentInContainer[] = [
 		{ type: ComponentType.TextDisplay, content: header.join('\n') },
@@ -187,7 +215,9 @@ export function renderAntiNukeIncident(
 	const closed = incident.resolution !== null;
 	if (closed) content.push(...block(getResolutionLine(t, incident)));
 
-	if (view.buttons && !closed) {
+	if (direct) {
+		content.push({ type: ComponentType.ActionRow, components: [getDirectMessageLink(t, incident)] });
+	} else if (!closed) {
 		content.push({
 			type: ComponentType.ActionRow,
 			components: [
@@ -212,15 +242,39 @@ export function renderAntiNukeIncident(
 	}
 
 	const components: APIMessageTopLevelComponent[] = [];
-	const alert = view.alertRoleId !== null && !closed;
-	if (alert) components.push({ type: ComponentType.TextDisplay, content: roleMention(view.alertRoleId!) });
+	const alertRoleId = surface.kind === 'log' && !closed ? surface.alertRoleId : null;
+	if (alertRoleId !== null) components.push({ type: ComponentType.TextDisplay, content: roleMention(alertRoleId) });
 	components.push({ type: ComponentType.Container, accent_color: closed ? ClosedAccentColor : AccentColor, components: content });
 
 	return {
 		components,
 		flags: MessageFlags.IsComponentsV2,
-		allowed_mentions: alert ? { parse: [], roles: [view.alertRoleId!] } : { parse: [] }
+		allowed_mentions: alertRoleId === null ? { parse: [] } : { parse: [], roles: [alertRoleId] }
 	};
+}
+
+/**
+ * The link of a direct message: to the incident in the log channel, where its buttons are, or to the server when the
+ * incident was not sent there.
+ */
+function getDirectMessageLink(t: Translator, incident: AntiNukeIncident) {
+	const logMessage = getLogMessage(incident);
+	return {
+		type: ComponentType.Button as const,
+		style: ButtonStyle.Link as const,
+		label: t(logMessage === null ? `${Root}:buttonOpenServer` : `${Root}:buttonOpenIncident`),
+		url:
+			logMessage === null
+				? `https://discord.com/channels/${incident.guildId}`
+				: messageLink(logMessage.channelId, logMessage.messageId, incident.guildId)
+	};
+}
+
+/**
+ * The message of an incident in the log channel, where its buttons are: `null` when it was not sent there.
+ */
+function getLogMessage(incident: AntiNukeIncident): { readonly channelId: Snowflake; readonly messageId: Snowflake } | null {
+	return incident.channelId === null || incident.messageId === null ? null : { channelId: incident.channelId, messageId: incident.messageId };
 }
 
 function getActionLines(t: Translator, view: AntiNukeIncidentView): string[] {
@@ -246,10 +300,16 @@ function getOutcomeLine(t: Translator, view: AntiNukeIncidentView): string {
 	}
 
 	switch (punishment) {
-		case 'StripRoles':
-			return incident.takenRoles.length === 0
-				? t(`${Root}:outcomeStripRolesNone`)
-				: t(`${Root}:outcomeStripRoles`, { count: incident.takenRoles.length });
+		case 'StripRoles': {
+			if (incident.takenRoles.length === 0) return t(`${Root}:outcomeStripRolesNone`);
+			const key =
+				view.surface.kind === 'log'
+					? `${Root}:outcomeStripRoles`
+					: getLogMessage(incident) === null
+						? `${Root}:outcomeStripRolesNoLog`
+						: `${Root}:outcomeStripRolesLinked`;
+			return t(key, { count: incident.takenRoles.length });
+		}
 		case 'Kick':
 			return t(`${Root}:outcomeKick`, { caseId: incident.caseId });
 		case 'Ban':
