@@ -10,6 +10,7 @@ const t = ((key: string, options?: Record<string, unknown>) => (options ? `${key
 
 const record: ModerationRecord = {
 	id: 3,
+	hash: 'a1b2c3d4',
 	createdAt: Date.now(),
 	duration: null,
 	guildId: guild.id,

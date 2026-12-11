@@ -7,6 +7,7 @@ import { isNullish } from '@sapphire/utilities';
 import { container } from '@wolfstar/http-framework';
 import { HttpCodes, type Route } from '@wolfstar/plugin-api';
 import { PermissionFlagsBits } from 'discord-api-types/v10';
+import { isCaseHash } from 'wolfstar-database';
 
 /**
  * The most characters the duration of a case takes when it is written, as the `duration` option of `/case edit`.
@@ -62,8 +63,14 @@ export async function resolveModeratedCase(request: ApiAuthRequest, response: Ro
 		return null;
 	}
 
-	const caseId = parseCaseId(request.params.case);
-	const entry = caseId === null ? null : await (await getModeration(guildId)).fetch(caseId);
+	const reference = parseCaseReference(request.params.case);
+	const moderation = await getModeration(guildId);
+	const entry =
+		reference === null
+			? null
+			: reference.hash === undefined
+				? await moderation.fetch(reference.id)
+				: await moderation.fetchByHash(reference.hash);
 	if (entry === null) {
 		response.error(HttpCodes.NotFound);
 		return null;
@@ -80,6 +87,23 @@ export function parseCaseId(value: string | undefined): number | null {
 
 	const id = Number(value);
 	return id >= 1 && id <= 2_147_483_647 ? id : null;
+}
+
+/**
+ * A case as the path of a route names it: by its number, or by its ID (the hash).
+ */
+export type CaseReference = { id: number; hash?: undefined } | { hash: string; id?: undefined };
+
+/**
+ * Reads what the path names: the number of a case, `12`, or its ID, `a1b2c3d4` (in any case). An ID starts with a letter,
+ * so the two never mean the same text.
+ */
+export function parseCaseReference(value: string | undefined): CaseReference | null {
+	if (value === undefined) return null;
+	if (isCaseHash(value)) return { hash: value.toLowerCase() };
+
+	const id = parseCaseId(value);
+	return id === null ? null : { id };
 }
 
 /**

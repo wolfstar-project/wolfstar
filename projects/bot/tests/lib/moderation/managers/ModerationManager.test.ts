@@ -48,6 +48,7 @@ describe('ModerationManager across processes', () => {
 	function row(type: TypeVariation, ago: number, id = rows.length + 1) {
 		return toModerationRow({
 			id,
+			hash: `a${String(id).padStart(7, '0')}`,
 			createdAt: Date.now() - ago,
 			duration: null,
 			guildId: guild.id,

@@ -1,6 +1,6 @@
 import { closeCase } from '#lib/moderation/caseEdits';
 import type { GuildChatInputInteraction } from '#lib/structures/commands';
-import { getCase, getDisplayT, handleCase } from '#lib/structures/commands/moderationCase';
+import { getCase, getDisplayT, handleCase, MaximumCaseReferenceLength } from '#lib/structures/commands/moderationCase';
 import { renderStatus } from '#utils/status';
 import { applyLocalizedBuilder } from '@wolfstar/plugin-i18next';
 import { Command, RegisterAsSubcommand } from '@wolfstar/plugin-subcommands-advanced';
@@ -13,7 +13,9 @@ import { MessageFlags } from 'discord-api-types/v10';
  */
 @RegisterAsSubcommand('case', (builder) =>
 	applyLocalizedBuilder(builder, 'commands/case:archive') //
-		.addIntegerOption((option) => applyLocalizedBuilder(option, 'commands/case:optionsCase').setMinValue(1).setRequired(true))
+		.addStringOption((option) =>
+			applyLocalizedBuilder(option, 'commands/case:optionsCase').setMaxLength(MaximumCaseReferenceLength).setRequired(true)
+		)
 )
 export class UserCommand extends Command {
 	public override chatInputRun(interaction: GuildChatInputInteraction, options: Command.OptionsOf<'case archive'>) {

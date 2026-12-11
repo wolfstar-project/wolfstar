@@ -16,6 +16,8 @@ import type { Snowflake } from 'discord-api-types/v10';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
+	createCaseHash,
+	isCaseHashClash,
 	clearModerationCaseData,
 	deleteModerationCaseData,
 	deleteModerationCaseEdits,
@@ -42,6 +44,12 @@ const SharedLockInterval = 50;
  * How many of the latest cases of a user are read from the database to find a recent one.
  */
 const RecentCasesLimit = 5;
+
+/**
+ * How many IDs are made for a case that clashes with the ID of another one before the write is given up. A clash takes
+ * one in some billions, so the second one is as good as certain.
+ */
+const MaximumHashAttempts = 5;
 
 export class ModerationManager {
 	/**
@@ -161,6 +169,7 @@ export class ModerationManager {
 	public create<Type extends TypeVariation = TypeVariation>(data: ModerationManager.CreateData<Type>): ModerationManager.Entry<Type> {
 		return new ModerationManagerEntry({
 			id: -1,
+			hash: '',
 			createdAt: -1,
 			...data,
 			duration: data.duration ?? null,
@@ -183,9 +192,19 @@ export class ModerationManager {
 			return await withSharedLock(`moderation-cases:${this.guild.id}`, async () => {
 				this.#latest = null;
 				const id = (await this.getCurrentId()) + 1;
-				const entry = new ModerationManagerEntry({ ...data.toData(), id, createdAt: Date.now() });
-				await this.#performInsert(entry);
-				return this.#addToCache(entry, CacheActions.Insert);
+				const createdAt = Date.now();
+				for (let attempt = 1; ; attempt++) {
+					const entry = new ModerationManagerEntry({ ...data.toData(), id, hash: createCaseHash(), createdAt });
+					try {
+						await this.#performInsert(entry);
+					} catch (error) {
+						// The ID is random and unique among every case: the odd clash is solved with another one.
+						if (attempt < MaximumHashAttempts && isCaseHashClash(error)) continue;
+						throw error;
+					}
+
+					return this.#addToCache(entry, CacheActions.Insert);
+				}
 			});
 		} finally {
 			this.#saveQueue.shift();
@@ -290,6 +309,25 @@ export class ModerationManager {
 		}
 
 		return this.#cache;
+	}
+
+	/**
+	 * Fetches a moderation entry of this guild by its ID, the hash, from the cache or the database.
+	 *
+	 * @param hash - The ID of the moderation entry, in any case.
+	 * @returns The entry, or `null` when this guild has no case with it.
+	 */
+	public async fetchByHash(hash: string): Promise<ModerationManager.Entry | null> {
+		const wanted = hash.toLowerCase();
+		for (const entry of this.#cache.values()) {
+			if (entry.hash === wanted) return entry;
+		}
+
+		const row = await this.#table.where({ hash: wanted, guildId: this.#guildId }).first();
+		if (!row) return null;
+
+		// The cache may hold the case of this number, read before it had the entry in it:
+		return this.#getSingle(row.id) ?? this.#addToCache(await this.#fetchSingle(row.id), CacheActions.None);
 	}
 
 	/**

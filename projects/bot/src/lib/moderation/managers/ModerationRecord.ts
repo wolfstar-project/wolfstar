@@ -20,7 +20,8 @@ export type ModerationRow = Omit<ModerationData, 'guild'>;
  * extra data, and it only has an enum for the action that was taken. To not
  * lose the information that can be stored, the record is encoded this way:
  *
- * - `id` is the case ID, `targetId` is the user and `moderatorId` the moderator.
+ * - `id` is the case number in the guild, `hash` the ID of the case, which no other case has, `targetId` is the user and
+ *   `moderatorId` the moderator.
  * - `action` is the closest action to the type of the case, and it is the source
  *   of truth only for the records that were not written by this encoder.
  * - `metadata` contains the {@linkcode TypeMetadata} in its first 8 bits, the
@@ -33,6 +34,8 @@ export type ModerationRow = Omit<ModerationData, 'guild'>;
  */
 export interface ModerationRecord {
 	id: number;
+	/** The ID of the case, which no other case has. It is empty for a case that is not stored yet. */
+	hash: string;
 	createdAt: number;
 	duration: number | null;
 	guildId: string;
@@ -154,6 +157,7 @@ export function fromModerationRow(row: ModerationRow): ModerationRecord {
 	const { type, metadata } = decodeModerationRecordMetadata(row.action, row.metadata);
 	return {
 		id: row.id,
+		hash: row.hash,
 		createdAt: parseTimestamp(row.createdAt),
 		duration: decodeModerationRecordDuration(row.duration),
 		guildId: row.guildId.toString(),
@@ -173,6 +177,7 @@ export function fromModerationRow(row: ModerationRow): ModerationRecord {
 export function toModerationRow(record: ModerationRecord) {
 	return {
 		id: record.id,
+		hash: record.hash,
 		guildId: BigInt(record.guildId),
 		action: getModerationRecordAction(record.type, record.metadata),
 		metadata: encodeModerationRecordMetadata(record.type, record.metadata),

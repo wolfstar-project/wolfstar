@@ -153,13 +153,13 @@ declare module '@wolfstar/http-framework' {
       user: TransformedArguments.User;
     };
     'case archive': {
-      case: number;
+      case: string;
     };
     'case delete': {
-      case: number;
+      case: string;
     };
     'case edit': {
-      case: number;
+      case: string;
       duration?: string;
       reason?: string;
     };
@@ -169,7 +169,7 @@ declare module '@wolfstar/http-framework' {
       user?: TransformedArguments.User;
     };
     'case view': {
-      case: number;
+      case: string;
       show?: boolean;
     };
     'commands': {};
