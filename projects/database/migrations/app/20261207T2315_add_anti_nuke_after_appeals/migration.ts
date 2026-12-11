@@ -1,8 +1,8 @@
 #!/usr/bin/env -S node
-import type { Contract as Start } from '../../snapshots/29f9d94db555b1a6361190cc5b00a554a7041f94c433c65b05bc3d533c589ec2/contract';
-import startContract from '../../snapshots/29f9d94db555b1a6361190cc5b00a554a7041f94c433c65b05bc3d533c589ec2/contract.json' with { type: 'json' };
-import type { Contract as End } from '../../snapshots/475de85377a531a58ba323c94aafbba1a6a7a1bf2896fd3a2e8e2ce7b8dbae5f/contract';
-import endContract from '../../snapshots/475de85377a531a58ba323c94aafbba1a6a7a1bf2896fd3a2e8e2ce7b8dbae5f/contract.json' with { type: 'json' };
+import type { Contract as Start } from '../../snapshots/279db39578345976b2713a969c594bfa17b6f008d8092b1627eb6196d7fed4b0/contract';
+import startContract from '../../snapshots/279db39578345976b2713a969c594bfa17b6f008d8092b1627eb6196d7fed4b0/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/285803e649ca0ec28348b264cd14f13bcb77504d9ea80217abc31ba6bb22fd5d/contract';
+import endContract from '../../snapshots/285803e649ca0ec28348b264cd14f13bcb77504d9ea80217abc31ba6bb22fd5d/contract.json' with { type: 'json' };
 import { Migration, MigrationCLI, col, fn, lit, primaryKey } from '@prisma/orm-postgres/migration';
 
 export default class M extends Migration<Start, End> {
@@ -35,6 +35,11 @@ export default class M extends Migration<Start, End> {
 				schema: 'public',
 				table: 'AntiNukeIncident',
 				columns: [
+					col('action_count', 'int4', {
+						notNull: true,
+						default: lit(0),
+						codecRef: { codecId: 'pg/int4@1' }
+					}),
 					col('case_id', 'int4', { codecRef: { codecId: 'pg/int4@1' } }),
 					col('category', '"AntiNukeCategory"', {
 						notNull: true,

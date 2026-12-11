@@ -1,6 +1,6 @@
 import { resolveOnErrorCodes } from '#common';
 import { readSettings } from '#lib/database';
-import { formatAntiNukeName, renderAntiNukeIncident, type AntiNukeIncidentView } from '#lib/moderation/antinuke/render';
+import { renderAntiNukeIncident, type AntiNukeIncidentView } from '#lib/moderation/antinuke/render';
 import { readAntiNukeConfig, resolveAntiNukePolicy } from '#lib/moderation/antinuke/store';
 import { createTranslator } from '#lib/structures/commands/utils';
 import { claim, claimOnce, hasAnyClaim, releaseClaim } from '#utils/claims';
@@ -8,7 +8,7 @@ import { readTimeFormat } from '#utils/functions';
 import { container } from '@wolfstar/http-framework';
 import { fetchT } from '@wolfstar/plugin-i18next';
 import type { Guild } from '@wolfstar/plugin-gateway';
-import { ComponentType, RESTJSONErrorCodes, type Snowflake } from 'discord-api-types/v10';
+import { RESTJSONErrorCodes, type Snowflake } from 'discord-api-types/v10';
 import {
 	AntiNukeCategories,
 	appendAntiNukeIncidentEntries,
@@ -20,8 +20,6 @@ import {
 	type AntiNukeIncidentCreateData,
 	type AntiNukeIncidentEntry
 } from 'wolfstar-database';
-
-const Root = 'events/anti-nuke';
 
 /**
  * How long the message of an incident waits before it is edited with the actions added meanwhile, in milliseconds: the
@@ -172,7 +170,7 @@ export async function openAntiNukeIncident(guild: Guild, report: AntiNukeInciden
 
 	const t = createTranslator(await fetchT(guild));
 	const timeFormat = await readTimeFormat(guild);
-	const view: Omit<AntiNukeIncidentView, 'alertRoleId' | 'buttons'> = {
+	const view: Omit<AntiNukeIncidentView, 'surface'> = {
 		incident,
 		bot: report.bot,
 		count: incident.actionCount,
@@ -186,7 +184,7 @@ export async function openAntiNukeIncident(guild: Guild, report: AntiNukeInciden
 		try {
 			const message = await api.channels.createMessage(
 				settings.antiNukeLogChannel,
-				renderAntiNukeIncident(t, { ...view, alertRoleId: settings.antiNukeAlertRole, buttons: true })
+				renderAntiNukeIncident(t, { ...view, surface: { kind: 'log', alertRoleId: settings.antiNukeAlertRole } })
 			);
 			await setAntiNukeIncidentMessage(container.prisma, incident.id, settings.antiNukeLogChannel, message.id);
 			incident = { ...incident, channelId: settings.antiNukeLogChannel, messageId: message.id };
@@ -197,7 +195,7 @@ export async function openAntiNukeIncident(guild: Guild, report: AntiNukeInciden
 		container.logger.debug(`[AntiNuke] ${guild.id}: incident ${incident.id} has no log channel to go to`);
 	}
 
-	if (settings.antiNukeNotifyOwner) await notifyOwner(guild, t, { ...view, incident, alertRoleId: null, buttons: false });
+	if (settings.antiNukeNotifyOwner) await notifyOwner(guild, t, { ...view, incident, surface: { kind: 'directMessage', guildName: guild.name } });
 	return incident;
 }
 
@@ -210,10 +208,8 @@ async function notifyOwner(guild: Guild, t: ReturnType<typeof createTranslator>,
 			return;
 		}
 
-		const body = renderAntiNukeIncident(t, view);
-		const intro = { type: ComponentType.TextDisplay as const, content: t(`${Root}:directMessage`, { guild: formatAntiNukeName(guild.name) }) };
 		await resolveOnErrorCodes(
-			api.channels.createMessage(channel.id, { ...body, components: [intro, ...(body.components ?? [])] }),
+			api.channels.createMessage(channel.id, renderAntiNukeIncident(t, view)),
 			RESTJSONErrorCodes.CannotSendMessagesToThisUser
 		);
 	} catch (error) {
@@ -265,8 +261,7 @@ export async function refreshAntiNukeIncidentMessage(guild: Guild, incidentId: s
 			count: incident.actionCount,
 			window: policy.window,
 			duration: policy.duration,
-			alertRoleId: settings.antiNukeAlertRole,
-			buttons: true,
+			surface: { kind: 'log', alertRoleId: settings.antiNukeAlertRole },
 			timeFormat: await readTimeFormat(guild)
 		});
 		// The alert role was pinged when the incident was sent, an edit does not ping it again:

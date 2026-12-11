@@ -39,6 +39,7 @@ export * from './settings/appeals/requests.js';
 export * from './settings/appeals/storage.js';
 export * from './settings/appeals/types.js';
 export * from './settings/automod/types.js';
+export * from './settings/cases/hash.js';
 export * from './settings/cases/storage.js';
 export * from './settings/cases/types.js';
 export * from './settings/cleanup/storage.js';

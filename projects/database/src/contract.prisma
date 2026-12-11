@@ -748,9 +748,14 @@ namespace public {
     moderatorId BigInt                        @map("moderator_id")
     reason      String?
     referenceId Int?                          @map("reference_id")
+    // The ID of the case, which no other case has: eight characters, a letter first, then letters from `a` to `f` and digits. The
+    // `id` above is its number in the guild. The bot writes one at its own, the default is for a row it did not write. The
+    // default is written the way Postgres prints it back, since the check of a migration compares the text.
+    hash        String                        @default(sql`(chr((97 + (floor((random() * (6)::double precision)))::integer)) || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 7))`)
     guild       Guild                         @relation(fields:[guildId], references:[id], onDelete: Restrict, onUpdate: Cascade, map: "ModerationAction_guild_id_fkey", index: false)
 
     @@id([id, guildId], map: "ModerationAction_pkey")
+    @@unique([hash], map: "ModerationAction_hash_key")
     // The table is owned outside this repository, so the indexes are created by hand (`20261018T1353_add_moderation_action_indexes`).
     @@index([guildId, createdAt, id], map: "ModerationAction_guild_id_created_at_id_idx")
     @@index([guildId, targetId, createdAt], map: "ModerationAction_guild_id_target_id_created_at_idx")

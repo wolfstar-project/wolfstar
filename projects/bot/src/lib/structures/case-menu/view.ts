@@ -97,6 +97,7 @@ export function renderCaseView(context: CaseViewContext, entry: ModerationManage
 			caseId: entry.id,
 			type: t(getTranslationKey(entry.type)).toUpperCase()
 		})}`,
+		t('commands/case:viewId', { hash: entry.hash }),
 		t('commands/case:viewUser', { mention: userMention(entry.userId), userId: entry.userId }),
 		t('commands/case:viewModerator', { mention: userMention(entry.moderatorId), userId: entry.moderatorId }),
 		t('commands/case:viewStatus', { status: t(getCaseStatusKey(entry)) })

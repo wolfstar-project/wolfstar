@@ -1,7 +1,8 @@
-import { formatAntiNukeSeconds, getAntiNukeCategoryKey } from '#lib/moderation/antinuke/render';
+import { AntiNukeCategoryEmojis, formatAntiNukeSeconds, getAntiNukeCategoryKey } from '#lib/moderation/antinuke/render';
 import { AntiNukePunishmentPermissions } from '#lib/moderation/antinuke/punish';
 import { resolveAntiNukePolicy, type AntiNukeConfig } from '#lib/moderation/antinuke/store';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
+import { Emojis } from '#utils/emojis';
 import { channelMention, roleMention, time, TimestampStyles, userMention } from '@discordjs/formatters';
 import { container } from '@wolfstar/http-framework';
 import {
@@ -51,7 +52,8 @@ export async function readAntiNukePermissionProblems(
  * Describes a policy in one line: its threshold, its window and its punishment.
  */
 export function formatAntiNukePolicy(t: Translator, policy: AntiNukePolicy): string {
-	const category = t(getAntiNukeCategoryKey(policy.category));
+	const name = t(getAntiNukeCategoryKey(policy.category));
+	const category = `${Emojis[AntiNukeCategoryEmojis[policy.category]]} ${name}`;
 	if (!policy.enabled) return t(`${Root}:showPolicyDisabled`, { category });
 
 	const punishment = t(AntiNukePunishmentKeys[policy.punishment]);
@@ -102,27 +104,27 @@ export function renderAntiNukeSummary(t: Translator, summary: AntiNukeSummary) {
 	];
 
 	const status = [
-		`## ${t(`${Root}:showTitle`)}`,
-		t(`${Root}:showStatus`, { status: t(settings.antiNukeEnabled ? `${Root}:showOn` : `${Root}:showOff`) }),
-		t(`${Root}:showLogChannel`, { channel: settings.antiNukeLogChannel === null ? none : channelMention(settings.antiNukeLogChannel) }),
-		t(`${Root}:showAlertRole`, { role: settings.antiNukeAlertRole === null ? none : roleMention(settings.antiNukeAlertRole) }),
-		t(`${Root}:showNotifyOwner`, { status: t(settings.antiNukeNotifyOwner ? `${Root}:showOn` : `${Root}:showOff`) }),
-		t(`${Root}:showWatchBots`, { status: t(settings.antiNukeWatchBots ? `${Root}:showOn` : `${Root}:showOff`) }),
-		t(`${Root}:showImmune`, {
+		`## ${Emojis.ModuleAntiNuke} ${t(`${Root}:showTitle`)}`,
+		`${settings.antiNukeEnabled ? Emojis.Checked : Emojis.Unchecked} ${t(`${Root}:showStatus`, { status: t(settings.antiNukeEnabled ? `${Root}:showOn` : `${Root}:showOff`) })}`,
+		`${Emojis.LogChannel} ${t(`${Root}:showLogChannel`, { channel: settings.antiNukeLogChannel === null ? none : channelMention(settings.antiNukeLogChannel) })}`,
+		`${Emojis.AlertRole} ${t(`${Root}:showAlertRole`, { role: settings.antiNukeAlertRole === null ? none : roleMention(settings.antiNukeAlertRole) })}`,
+		`${Emojis.NotifyOwner} ${t(`${Root}:showNotifyOwner`, { status: t(settings.antiNukeNotifyOwner ? `${Root}:showOn` : `${Root}:showOff`) })}`,
+		`${Emojis.WatchBots} ${t(`${Root}:showWatchBots`, { status: t(settings.antiNukeWatchBots ? `${Root}:showOn` : `${Root}:showOff`) })}`,
+		`${Emojis.Immune} ${t(`${Root}:showImmune`, {
 			users: settings.antiNukeImmuneUsers.length === 0 ? none : settings.antiNukeImmuneUsers.map(userMention).join(', '),
 			roles: settings.antiNukeImmuneRoles.length === 0 ? none : settings.antiNukeImmuneRoles.map(roleMention).join(', ')
-		})
+		})}`
 	];
 
 	const resolved = AntiNukeCategories.map((category) => resolveAntiNukePolicy(policies, category));
 	const content = [
 		{ type: ComponentType.TextDisplay as const, content: status.join('\n') },
-		...block(`### ${t(`${Root}:showPoliciesTitle`)}`, ...resolved.map((policy) => formatAntiNukePolicy(t, policy)))
+		...block(`### ${Emojis.Lock} ${t(`${Root}:showPoliciesTitle`)}`, ...resolved.map((policy) => formatAntiNukePolicy(t, policy)))
 	];
 
 	const { problems } = summary;
 	if (problems.auditLog || problems.punishments.length > 0) {
-		const lines = [`### ${t(`${Root}:showProblemsTitle`)}`];
+		const lines = [`### ${Emojis.Warning} ${t(`${Root}:showProblemsTitle`)}`];
 		if (problems.auditLog) lines.push(t(`${Root}:showProblemAuditLog`));
 		for (const punishment of problems.punishments) {
 			lines.push(t(`${Root}:showProblemPunishment`, { punishment: t(AntiNukePunishmentKeys[punishment]) }));
@@ -132,7 +134,7 @@ export function renderAntiNukeSummary(t: Translator, summary: AntiNukeSummary) {
 
 	content.push(
 		...block(
-			`### ${t(`${Root}:showIncidentsTitle`)}`,
+			`### ${Emojis.History} ${t(`${Root}:showIncidentsTitle`)}`,
 			...(summary.incidents.length === 0 ? [t(`${Root}:showIncidentsNone`)] : summary.incidents.map((incident) => formatIncident(t, incident)))
 		)
 	);

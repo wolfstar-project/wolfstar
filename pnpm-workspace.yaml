@@ -48,3 +48,6 @@ shamefullyHoist: true
 ignoreWorkspaceRootCheck: true
 patchedDependencies:
     prisma-orm-extension-typed-json: patches/prisma-orm-extension-typed-json.patch
+permissions:
+    '@cloudflare/oxlint-config':
+        skills: true

@@ -19,7 +19,7 @@ declare module "i18next" {
         booleanFalseOptions: ["false", "f", "no", "n", "off", "disable", "disabled", "0", "-"];
         booleanTrueOptions: ["true", "t", "yes", "y", "on", "enable", "enabled", "1", "+"];
         caseNoEntries: "I could not resolve `{{parameter}}` to a case, as there are no moderation cases in this server!";
-        caseUnknownEntry: "I could not resolve `{{parameter}}` to a case, make sure you typed its number correctly!";
+        caseUnknownEntry: "I could not resolve `{{parameter}}` to a case, make sure you typed its number or its ID correctly!";
         caseNotInThisGuild: "I somehow resolved `{{parameter}}` to a case, but it is not from this server!";
         caseLatestOptions: ["last", "latest"];
         categoryChannelError: "I could not resolve `{{parameter}}` to a category channel, please make sure you typed its name or ID correctly!";
@@ -533,7 +533,7 @@ declare module "i18next" {
         listName: "list";
         listDescription: "List the moderation cases.";
         optionsCaseName: "case";
-        optionsCaseDescription: "The number of the moderation case.";
+        optionsCaseDescription: "The number or the ID of the moderation case.";
         optionsReasonName: "reason";
         optionsReasonDescription: "The new reason for the moderation case.";
         optionsDurationName: "duration";
@@ -575,6 +575,7 @@ declare module "i18next" {
         statusClosed: "Closed";
         statusCompleted: "Completed";
         viewTitle: "Case {{caseId}} - {{type}}";
+        viewId: "**Case ID:** `{{hash}}`";
         viewUser: "**Target User:** {{mention}} ({{userId}})";
         viewModerator: "**Moderator:** {{mention}} ({{userId}})";
         viewStatus: "**Status:** {{status}}";
@@ -2610,6 +2611,7 @@ declare module "i18next" {
       "events/anti-nuke": {
         title: "Anti-Nuke: {{category}}";
         footer: "Incident {{id}} • {{time}}";
+        footerDirectMessage: "In {{guild}} • Incident {{id}} • {{time}}";
         categoryChannels: "Channels";
         categoryRoles: "Roles";
         categoryMembers: "Members";
@@ -2645,6 +2647,8 @@ declare module "i18next" {
         actionGuildUpdate: "Changed the server";
         actionUnknown: "Did something";
         outcomeStripRoles: "**What I did**: I took {{count}} roles from them. Once you know the account is safe, give them back with the button.";
+        outcomeStripRolesLinked: "**What I did**: I took {{count}} roles from them. Once you know the account is safe, open the incident and give them back with its button.";
+        outcomeStripRolesNoLog: "**What I did**: I took {{count}} roles from them. No log channel holds this incident, so its button is nowhere: once you know the account is safe, give the roles back by hand, and set `anti-nuke.log-channel` for the next one.";
         outcomeStripRolesNone: "**What I did**: they had no role I can take.";
         outcomeKick: "**What I did**: I kicked them, case {{caseId}}.";
         outcomeBan: "**What I did**: I banned them, case {{caseId}}.";
@@ -2666,7 +2670,8 @@ declare module "i18next" {
         resolvedDismissed: "{{user}} dismissed this incident {{time}}.";
         buttonGiveRolesBack: "Give roles back";
         buttonDismiss: "Dismiss";
-        directMessage: "The Anti-Nuke stopped somebody in {{guild}}:";
+        buttonOpenIncident: "Open the incident";
+        buttonOpenServer: "Open the server";
         caseReason: "Anti-Nuke: {{count}} actions of the {{category}} category within {{window}}";
         rolesReason: "Anti-Nuke: incident {{id}}";
         rolesBackReason: "Anti-Nuke: roles given back by {{user}}, incident {{id}}";

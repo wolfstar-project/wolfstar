@@ -1,6 +1,6 @@
 import { editCase, MaximumCaseReasonLength, resolveCaseDuration } from '#lib/moderation/caseEdits';
 import type { GuildChatInputInteraction } from '#lib/structures/commands';
-import { getCase, getDisplayT, handleCase } from '#lib/structures/commands/moderationCase';
+import { getCase, getDisplayT, handleCase, MaximumCaseReferenceLength } from '#lib/structures/commands/moderationCase';
 import { readTimeFormat } from '#utils/functions';
 import { renderStatus } from '#utils/status';
 import { isNullish } from '@sapphire/utilities';
@@ -16,7 +16,9 @@ import { MessageFlags } from 'discord-api-types/v10';
  */
 @RegisterAsSubcommand('case', (builder) =>
 	applyLocalizedBuilder(builder, 'commands/case:edit')
-		.addIntegerOption((option) => applyLocalizedBuilder(option, 'commands/case:optionsCase').setMinValue(1).setRequired(true))
+		.addStringOption((option) =>
+			applyLocalizedBuilder(option, 'commands/case:optionsCase').setMaxLength(MaximumCaseReferenceLength).setRequired(true)
+		)
 		.addStringOption((option) => applyLocalizedBuilder(option, 'commands/case:optionsReason').setMaxLength(MaximumCaseReasonLength))
 		.addStringOption((option) => applyLocalizedBuilder(option, 'commands/case:optionsDuration').setMaxLength(50))
 )

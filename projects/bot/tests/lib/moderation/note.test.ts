@@ -14,6 +14,7 @@ import { ApplicationCommandOptionType } from 'discord-api-types/v10';
 
 const record: ModerationRecord = {
 	id: 12,
+	hash: 'a1b2c3d4',
 	createdAt: 1_700_000_000_000,
 	duration: null,
 	guildId: guild.id,
