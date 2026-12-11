@@ -1,0 +1,115 @@
+import { getAntiRaidMode } from '#lib/moderation/antiraid/mode';
+import type { AntiRaidMode } from '#lib/moderation/antiraid/mode';
+import { getAntiRaidResponse, getAntiRaidTriggerLine } from '#lib/moderation/antiraid/render';
+import { formatAntiNukeSeconds } from '#lib/moderation/antinuke/render';
+import { readAntiRaidSettings } from '#lib/moderation/antiraid/store';
+import { readJoinGuardConfig } from '#lib/moderation/joinguard/store';
+import type { Translator } from '#lib/structures/commands/utils';
+import { Emojis } from '#utils/emojis';
+import { renderStatus } from '#utils/status';
+import { channelMention, roleMention, time, TimestampStyles } from '@discordjs/formatters';
+import { container } from '@wolfstar/http-framework';
+import { ComponentType, MessageFlags, PermissionFlagsBits, SeparatorSpacingSize } from 'discord-api-types/v10';
+import type { APIComponentInContainer, Snowflake } from 'discord-api-types/v10';
+import type { AntiRaidSettings } from 'wolfstar-database';
+
+export const AntiRaidRoot = 'commands/anti-raid';
+const Root = AntiRaidRoot;
+
+/**
+ * What the summary of the Anti-Raid shows: how it is set up, the raid mode when there is one and what keeps it from
+ * acting.
+ */
+export interface AntiRaidSummary {
+	readonly settings: AntiRaidSettings;
+	readonly mode: AntiRaidMode | null;
+	/** Whether the checkpoint of the Join Guard, which holds the members in raid mode, is on. */
+	readonly checkpoint: boolean;
+	/** The permissions the bot lacks for what raid mode does to the members, without which it cannot act. */
+	readonly missingKick: boolean;
+}
+
+/**
+ * Reads everything the summary of the Anti-Raid shows.
+ *
+ * @param guildId - The guild.
+ */
+export async function readAntiRaidSummary(guildId: Snowflake): Promise<AntiRaidSummary> {
+	const [settings, mode, { settings: joinGuard }, me] = await Promise.all([
+		readAntiRaidSettings(guildId),
+		getAntiRaidMode(guildId),
+		readJoinGuardConfig(guildId),
+		container.gatewayClient.members.fetchMe(guildId)
+	]);
+	const permissions = await me.fetchPermissions();
+	return {
+		settings,
+		mode,
+		checkpoint: joinGuard.joinGuardCheckpoint,
+		missingKick: settings.antiRaidKickMembers && !permissions.has(PermissionFlagsBits.KickMembers)
+	};
+}
+
+function getOnOff(t: Translator, value: boolean) {
+	return t(value ? `${Root}:showOn` : `${Root}:showOff`);
+}
+
+/**
+ * The summary `/antiraid show` answers with.
+ */
+export function renderAntiRaidSummary(t: Translator, summary: AntiRaidSummary) {
+	const { settings, mode } = summary;
+	const response = getAntiRaidResponse(settings, summary.checkpoint);
+	const none = t(`${Root}:showNone`);
+	const block = (...lines: Array<string>): Array<APIComponentInContainer> => [
+		{ type: ComponentType.Separator, divider: true, spacing: SeparatorSpacingSize.Small },
+		{ type: ComponentType.TextDisplay, content: lines.join('\n') }
+	];
+
+	const problems: Array<string> = [];
+	if (settings.antiRaidEnabled && response === 'CheckpointOff') {
+		problems.push(t(`${Root}:showProblemCheckpoint`));
+	}
+	if (summary.missingKick) {
+		problems.push(t(`${Root}:showProblemKick`));
+	}
+	if (settings.antiRaidEnabled && settings.antiRaidLogChannel === null) {
+		problems.push(t(`${Root}:showProblemLogChannel`));
+	}
+
+	const components: Array<APIComponentInContainer> = [
+		{ type: ComponentType.TextDisplay, content: `## ${Emojis.ModuleAntiRaid} ${t(`${Root}:showTitle`)}` },
+		...block(
+			t(`${Root}:showStatus`, { status: getOnOff(t, settings.antiRaidEnabled) }),
+			t(`${Root}:showThreshold`, { threshold: settings.antiRaidThreshold, window: formatAntiNukeSeconds(settings.antiRaidWindow) }),
+			t(`${Root}:showDuration`, { duration: formatAntiNukeSeconds(settings.antiRaidDuration) }),
+			t(`${Root}:showResponse`, { response: t(`${Root}:showResponse${response}`) }),
+			t(`${Root}:showLogChannel`, { channel: settings.antiRaidLogChannel === null ? none : channelMention(settings.antiRaidLogChannel) }),
+			t(`${Root}:showAlertRole`, { role: settings.antiRaidAlertRole === null ? none : roleMention(settings.antiRaidAlertRole) })
+		),
+		...block(
+			...(mode === null
+				? [t(`${Root}:showNoRaidMode`)]
+				: [
+						t(`${Root}:showRaidMode`, { time: time(Math.round(mode.endsAt / 1000), TimestampStyles.RelativeTime) }),
+						getAntiRaidTriggerLine(t, mode)
+					])
+		)
+	];
+	if (problems.length > 0) {
+		components.push(...block(`**${t(`${Root}:showProblemsTitle`)}**`, ...problems.map((problem) => `- ${problem}`)));
+	}
+
+	return {
+		components: [{ type: ComponentType.Container as const, components }],
+		flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
+		allowed_mentions: { parse: [] }
+	};
+}
+
+/**
+ * The answer of a command that cannot do what it is asked while the module is off.
+ */
+export function renderAntiRaidOff(t: Translator) {
+	return renderStatus('error', t(`${Root}:notEnabled`));
+}

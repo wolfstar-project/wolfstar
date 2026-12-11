@@ -62,6 +62,11 @@ export interface ShardMessages {
 	antiNukeUpdate: { guildId: string };
 
 	/**
+	 * The bot changed the Anti-Raid of a guild (its settings or its raid mode), the others drop their cached copy.
+	 */
+	antiRaidUpdate: { guildId: string };
+
+	/**
 	 * The website asked the join guard for something, which the shard manager hears and hands to the first shard.
 	 */
 	joinGuardRequest: { requestId: string };

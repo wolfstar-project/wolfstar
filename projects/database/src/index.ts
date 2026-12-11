@@ -57,6 +57,7 @@ export * from './settings/permissions.js';
 export * from './settings/constants.js';
 export * from './settings/antinuke/storage.js';
 export * from './settings/antinuke/types.js';
+export * from './settings/antiraid/types.js';
 export * from './settings/honeypot/storage.js';
 export * from './settings/joinguard/storage.js';
 export * from './settings/joinguard/types.js';

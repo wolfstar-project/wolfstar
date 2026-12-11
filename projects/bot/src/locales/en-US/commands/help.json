@@ -11,6 +11,11 @@
 		],
 		"reminder": "The owner, the immune users and roles and I are never counted. Apps are only reported while `anti-nuke.watch-bots` is off."
 	},
+	"/antiraid": {
+		"extendedHelp": "Shows and changes the Anti-Raid, which counts the members who join. When more than `anti-raid.threshold` join within `anti-raid.window` seconds, the server goes into raid mode for `anti-raid.duration` seconds: the members who join meanwhile are held at the checkpoint of the Join Guard, or kicked with `anti-raid.kick-members`, and the log channel is told, mentioning the alert role.\n`start` and `end` start and end raid mode by hand. The allowed users and roles of the Join Guard are never held.",
+		"examples": ["show", "enable", "start", "end", "disable"],
+		"reminder": "The checkpoint only holds the members when the Join Guard has it on. The moderators let the held members in from the dashboard or with `/verify`."
+	},
 	"/appeal": {
 		"extendedHelp": "Reviews the appeals the members send from the website. `list` lists them, with a menu that shows the pending, accepted or denied ones, and `view` shows everything a member wrote in one. `approve` accepts an appeal, which undoes its case, and `deny` denies it: the member is told in a direct message, with the reason, and the message of the appeal changes as the buttons on it change it.\n`send`, in the thread of an appeal or with its `appeal` option, sends a direct message to the member, and leaves what was sent in the thread.\n`block` keeps a user from appealing here, which `unblock` undoes.",
 		"examples": [

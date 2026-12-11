@@ -2,6 +2,9 @@ import { SchemaGroup, type NonEmptyArray } from '#lib/database/settings/schema/S
 import { SchemaKey, type ConfigurableKeyValueOptions } from '#lib/database/settings/schema/SchemaKey';
 import {
 	JoinGuardMinimumTrustLimits,
+	AntiRaidDurationLimits,
+	AntiRaidThresholdLimits,
+	AntiRaidWindowLimits,
 	MaximumAntiNukeImmuneEntries,
 	MaximumJoinGuardDirectMessageLength,
 	MaximumModerationResponseLength,
@@ -190,6 +193,36 @@ export function getConfiguration() {
 			array: true,
 			maximum: MaximumAntiNukeImmuneEntries
 		},
+
+		// Anti-Raid. Its state (the raid mode) is in Redis; every administrator changes these keys:
+		antiRaidEnabled: { type: 'boolean', name: 'anti-raid.enabled', description: 'settings:antiRaidEnabled' },
+		antiRaidLogChannel: { type: 'guildTextChannel', name: 'anti-raid.log-channel', description: 'settings:antiRaidLogChannel' },
+		antiRaidAlertRole: { type: 'role', name: 'anti-raid.alert-role', description: 'settings:antiRaidAlertRole' },
+		antiRaidThreshold: {
+			type: 'integer',
+			name: 'anti-raid.threshold',
+			description: 'settings:antiRaidThreshold',
+			minimum: AntiRaidThresholdLimits.minimum,
+			maximum: AntiRaidThresholdLimits.maximum,
+			default: 10
+		},
+		antiRaidWindow: {
+			type: 'integer',
+			name: 'anti-raid.window',
+			description: 'settings:antiRaidWindow',
+			minimum: AntiRaidWindowLimits.minimum,
+			maximum: AntiRaidWindowLimits.maximum,
+			default: 30
+		},
+		antiRaidDuration: {
+			type: 'integer',
+			name: 'anti-raid.duration',
+			description: 'settings:antiRaidDuration',
+			minimum: AntiRaidDurationLimits.minimum,
+			maximum: AntiRaidDurationLimits.maximum,
+			default: 900
+		},
+		antiRaidKickMembers: { type: 'boolean', name: 'anti-raid.kick-members', description: 'settings:antiRaidKickMembers' },
 
 		// Onboarding. The stages, the log channel and the verification message are rows of their own, which `/settings onboarding` and the dashboard edit:
 		onboardingEnabled: { type: 'boolean', name: 'onboarding.enabled', description: 'settings:onboardingEnabled' },

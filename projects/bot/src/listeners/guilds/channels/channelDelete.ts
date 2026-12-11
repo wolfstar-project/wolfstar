@@ -24,6 +24,22 @@ export class UserListener extends EventGatewayListener<'channelDelete'> {
 		await this.#forgetLockdownChannel(channel);
 		await this.#forgetAutoModerationChannel(channel);
 		await this.#forgetAntiNukeLogChannel(channel);
+		await this.#forgetAntiRaidLogChannel(channel);
+	}
+
+	/**
+	 * The Anti-Raid forgets its log channel: its alerts would be sent nowhere.
+	 */
+	async #forgetAntiRaidLogChannel(channel: GuildBasedChannel) {
+		const { guildId, id } = channel;
+		try {
+			const settings = await readSettings(guildId);
+			if (settings.antiRaidLogChannel !== id) return;
+
+			await writeSettings(guildId, (current) => (current.antiRaidLogChannel === id ? { antiRaidLogChannel: null } : {}), process.env.CLIENT_ID);
+		} catch (error) {
+			this.container.logger.error(`${getLogPrefix(this)} Could not remove the deleted channel ${id} from the Anti-Raid of ${guildId}:`, error);
+		}
 	}
 
 	/**

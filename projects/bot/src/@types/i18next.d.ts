@@ -144,6 +144,48 @@ declare module "i18next" {
         outcomeFailed: "could not be stopped";
         outcomeReported: "reported";
       };
+      "commands/anti-raid": {
+        antiraidName: "antiraid";
+        antiraidDescription: "Hold the new members back when too many join in a short time.";
+        showName: "show";
+        showDescription: "Show how the Anti-Raid is set up, the raid mode when there is one and what keeps it from acting.";
+        enableName: "enable";
+        enableDescription: "Turn the Anti-Raid on.";
+        disableName: "disable";
+        disableDescription: "Turn the Anti-Raid off. Its settings are kept.";
+        startName: "start";
+        startDescription: "Start raid mode now, as if the joins had crossed the threshold.";
+        endName: "end";
+        endDescription: "End raid mode before its time runs out.";
+        enabled: "The Anti-Raid is on: I count the joins, and raid mode starts when too many members join in a short time.";
+        disabled: "The Anti-Raid is off. Its settings are kept.";
+        alreadyEnabled: "The Anti-Raid is already on.";
+        alreadyDisabled: "The Anti-Raid is already off.";
+        notEnabled: "The Anti-Raid is off. Turn it on with `/antiraid enable` first.";
+        started: "Raid mode is on until {{time}}. The members who join meanwhile are held back.";
+        alreadyRaidMode: "The server is already in raid mode, until {{time}}.";
+        ended: "Raid mode is over. The members held at the checkpoint stay there until a moderator lets them in.";
+        notRaidMode: "The server is not in raid mode.";
+        showTitle: "Anti-Raid";
+        showStatus: "**Status**: {{status}}";
+        showOn: "On";
+        showOff: "Off";
+        showNone: "None";
+        showThreshold: "**Starts at**: {{threshold}} joins within {{window}}";
+        showDuration: "**Raid mode lasts**: {{duration}}";
+        showResponse: "**New members meanwhile**: {{response}}";
+        showResponseKick: "Kicked";
+        showResponseCheckpoint: "Held at the checkpoint";
+        showResponseCheckpointOff: "Not stopped, the checkpoint is off";
+        showLogChannel: "**Log channel**: {{channel}}";
+        showAlertRole: "**Alert role**: {{role}}";
+        showNoRaidMode: "The server is not in raid mode.";
+        showRaidMode: "**The server is in raid mode**, until {{time}}.";
+        showProblemsTitle: "What keeps it from acting";
+        showProblemCheckpoint: "The checkpoint of the Join Guard is off, so the members who join in raid mode are not stopped. Turn it on, or turn on `anti-raid.kick-members`.";
+        showProblemKick: "I lack the Kick Members permission, so I cannot kick the members who join in raid mode.";
+        showProblemLogChannel: "No log channel is set, so nobody is told when raid mode starts.";
+      };
       "commands/appeal": {
         name: "appeal";
         description: "Review the appeals the members of this server send.";
@@ -952,6 +994,11 @@ declare module "i18next" {
             "disable",
           ];
           reminder: "The owner, the immune users and roles and I are never counted. Apps are only reported while `anti-nuke.watch-bots` is off.";
+        };
+        "/antiraid": {
+          extendedHelp: "Shows and changes the Anti-Raid, which counts the members who join. When more than `anti-raid.threshold` join within `anti-raid.window` seconds, the server goes into raid mode for `anti-raid.duration` seconds: the members who join meanwhile are held at the checkpoint of the Join Guard, or kicked with `anti-raid.kick-members`, and the log channel is told, mentioning the alert role.\n`start` and `end` start and end raid mode by hand. The allowed users and roles of the Join Guard are never held.";
+          examples: ["show", "enable", "start", "end", "disable"];
+          reminder: "The checkpoint only holds the members when the Join Guard has it on. The moderators let the held members in from the dashboard or with `/verify`.";
         };
         "/appeal": {
           extendedHelp: "Reviews the appeals the members send from the website. `list` lists them, with a menu that shows the pending, accepted or denied ones, and `view` shows everything a member wrote in one. `approve` accepts an appeal, which undoes its case, and `deny` denies it: the member is told in a direct message, with the reason, and the message of the appeal changes as the buttons on it change it.\n`send`, in the thread of an appeal or with its `appeal` option, sends a direct message to the member, and leaves what was sent in the thread.\n`block` keeps a user from appealing here, which `unblock` undoes.";
@@ -2684,6 +2731,19 @@ declare module "i18next" {
         alreadyResolved: "This incident was already closed.";
         unknownIncident: "I cannot find this incident anymore: incidents are kept 90 days.";
       };
+      "events/anti-raid": {
+        startedTitle: "Raid mode started";
+        endedTitle: "Raid mode ended";
+        triggerAutomatic: "**Why**: {{joins}} members joined within the window.";
+        triggerManual: "**Why**: {{moderator}} started it.";
+        responseKick: "**New members**: kicked while it lasts.";
+        responseCheckpoint: "**New members**: held at the checkpoint of the Join Guard while it lasts.";
+        responseCheckpointOff: "**New members**: not stopped. The checkpoint of the Join Guard is off, turn it on or turn on `anti-raid.kick-members`.";
+        endsAt: "**Ends**: {{time}} (after {{duration}}).";
+        endedExpired: "**Why**: its time ran out.";
+        endedManual: "**Why**: {{moderator}} ended it.";
+        lasted: "**Lasted**: {{duration}}.";
+      };
       "events/errors": {
         string: "{{REDCROSS}} Dear {{mention}}, {{message}}";
         unexpectedError: "I found an unexpected error, please report the steps you have taken to my developers!";
@@ -3761,6 +3821,13 @@ declare module "i18next" {
         antiNukeNotifyOwner: "Whether I also tell the owner of each incident of the Anti-Nuke in a direct message, in case the log channel was deleted. Only the owner and the immune users change it.";
         antiNukeWatchBots: "Whether the Anti-Nuke punishes the other bots too. When it is off, a bot that crosses a threshold is only reported, since a ticket or a voice bot makes channels all day. Only the owner and the immune users change it.";
         antiNukeImmuneUsers: "The users the Anti-Nuke never counts, who may also change its settings. Only the owner changes this list.";
+        antiRaidEnabled: "Whether the Anti-Raid watches the joins: when too many members join in a short time, raid mode starts and the new members are held at the checkpoint (or kicked) until it ends.";
+        antiRaidLogChannel: "The channel I report the raids to, when raid mode starts and when it ends.";
+        antiRaidAlertRole: "The role I mention when raid mode starts.";
+        antiRaidThreshold: "How many members must join within the window to start raid mode.";
+        antiRaidWindow: "The window the joins are counted in, in seconds.";
+        antiRaidDuration: "How long raid mode lasts once it started, in seconds. Another join over the threshold does not extend it.";
+        antiRaidKickMembers: "Whether the members who join in raid mode are kicked. When it is off they are held at the checkpoint, which needs the Join Guard checkpoint to be set up.";
         antiNukeImmuneRoles: "The roles whose members the Anti-Nuke never counts. Only the owner changes this list.";
         onboardingEnabled: "Whether new members pass the stages of the onboarding before they are in. Set the stages up with /settings onboarding or on the dashboard.";
         language: "The language I will use for your server. It may not be available in the language you want.";
@@ -3887,6 +3954,13 @@ declare module "i18next" {
           antiNukeNotifyOwner: "Tell the Owner";
           antiNukeWatchBots: "Watch the Bots";
           antiNukeImmuneUsers: "Immune Users";
+          antiRaidEnabled: "Anti-Raid Module";
+          antiRaidLogChannel: "Anti-Raid Logs Channel";
+          antiRaidAlertRole: "Alert Role";
+          antiRaidThreshold: "Joins to Start";
+          antiRaidWindow: "Window (seconds)";
+          antiRaidDuration: "Duration (seconds)";
+          antiRaidKickMembers: "Kick the New Members";
           antiNukeImmuneRoles: "Immune Roles";
           onboardingEnabled: "Onboarding Module";
           logsMemberAdd: "Member Join Logs";
