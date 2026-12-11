@@ -24,9 +24,11 @@
 		"prepare": "node .husky/install.mjs",
 		"tolgee:pull": "varlock run -- tolgee pull && node --experimental-strip-types scripts/tolgee-pull-remap.ts",
 		"tolgee:push": "varlock run -- tolgee push --languages en-US",
-		"tolgee:remap": "node --experimental-strip-types scripts/tolgee-pull-remap.ts"
+		"tolgee:remap": "node --experimental-strip-types scripts/tolgee-pull-remap.ts",
+		"lint:type-aware": "oxlint --type-aware"
 	},
 	"devDependencies": {
+		"@cloudflare/oxlint-config": "^0.2.0",
 		"@commitlint/cli": "^21.3.0",
 		"@commitlint/config-conventional": "^21.3.0",
 		"@sapphire/fetch": "^4.0.0",
@@ -43,6 +45,7 @@
 		"oxlint": "^1.96.0",
 		"taze": "^21.3.0",
 		"tsdown": "0.23.7",
+		"tsrs": "7.1.0-rc.3",
 		"typescript": "^7.0.2",
 		"varlock": "^1.25.0",
 		"vite": "^8.4.0",
