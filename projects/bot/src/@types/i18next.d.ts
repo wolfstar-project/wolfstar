@@ -19,7 +19,7 @@ declare module "i18next" {
         booleanFalseOptions: ["false", "f", "no", "n", "off", "disable", "disabled", "0", "-"];
         booleanTrueOptions: ["true", "t", "yes", "y", "on", "enable", "enabled", "1", "+"];
         caseNoEntries: "I could not resolve `{{parameter}}` to a case, as there are no moderation cases in this server!";
-        caseUnknownEntry: "I could not resolve `{{parameter}}` to a case, make sure you typed its number correctly!";
+        caseUnknownEntry: "I could not resolve `{{parameter}}` to a case, make sure you typed its number or its ID correctly!";
         caseNotInThisGuild: "I somehow resolved `{{parameter}}` to a case, but it is not from this server!";
         caseLatestOptions: ["last", "latest"];
         categoryChannelError: "I could not resolve `{{parameter}}` to a category channel, please make sure you typed its name or ID correctly!";
@@ -533,7 +533,7 @@ declare module "i18next" {
         listName: "list";
         listDescription: "List the moderation cases.";
         optionsCaseName: "case";
-        optionsCaseDescription: "The number of the moderation case.";
+        optionsCaseDescription: "The number or the ID of the moderation case.";
         optionsReasonName: "reason";
         optionsReasonDescription: "The new reason for the moderation case.";
         optionsDurationName: "duration";
@@ -575,6 +575,7 @@ declare module "i18next" {
         statusClosed: "Closed";
         statusCompleted: "Completed";
         viewTitle: "Case {{caseId}} - {{type}}";
+        viewId: "**Case ID:** `{{hash}}`";
         viewUser: "**Target User:** {{mention}} ({{userId}})";
         viewModerator: "**Moderator:** {{mention}} ({{userId}})";
         viewStatus: "**Status:** {{status}}";

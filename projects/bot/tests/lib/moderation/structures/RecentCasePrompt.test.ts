@@ -57,6 +57,7 @@ describe('renderRecentCasePrompt', () => {
 	test('GIVEN a recent mute THEN it asks in one container whether to go on, with a red button and a cancel', () => {
 		const entry = ModerationManagerEntry.from(guild, {
 			id: 4,
+			hash: 'a1b2c3d4',
 			createdAt: 1_700_000_000_000,
 			duration: null,
 			guildId: guild.id,

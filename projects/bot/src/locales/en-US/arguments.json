@@ -7,7 +7,7 @@
 	"booleanFalseOptions": ["false", "f", "no", "n", "off", "disable", "disabled", "0", "-"],
 	"booleanTrueOptions": ["true", "t", "yes", "y", "on", "enable", "enabled", "1", "+"],
 	"caseNoEntries": "I could not resolve `{{parameter}}` to a case, as there are no moderation cases in this server!",
-	"caseUnknownEntry": "I could not resolve `{{parameter}}` to a case, make sure you typed its number correctly!",
+	"caseUnknownEntry": "I could not resolve `{{parameter}}` to a case, make sure you typed its number or its ID correctly!",
 	"caseNotInThisGuild": "I somehow resolved `{{parameter}}` to a case, but it is not from this server!",
 	"caseLatestOptions": ["last", "latest"],
 	"categoryChannelError": "I could not resolve `{{parameter}}` to a category channel, please make sure you typed its name or ID correctly!",

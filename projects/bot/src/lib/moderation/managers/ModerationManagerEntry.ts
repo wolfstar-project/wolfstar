@@ -14,9 +14,15 @@ import type { ModerationCaseData } from 'wolfstar-database';
  */
 export class ModerationManagerEntry<Type extends TypeVariation = TypeVariation> {
 	/**
-	 * The ID of this moderation entry.
+	 * The number of this moderation entry in its guild, `-1` while it is not stored.
 	 */
 	public readonly id: number;
+
+	/**
+	 * The ID of this moderation entry, which no other has: eight characters, a letter first (see `createCaseHash`).
+	 * It is empty while the entry is not stored.
+	 */
+	public readonly hash: string;
 
 	/**
 	 * The timestamp when the moderation entry was created.
@@ -103,6 +109,7 @@ export class ModerationManagerEntry<Type extends TypeVariation = TypeVariation> 
 	 */
 	public constructor(data: ModerationManagerEntry.Data<Type>) {
 		this.id = data.id;
+		this.hash = data.hash;
 		this.createdAt = data.createdAt;
 		this.extraData = data.extraData;
 		this.guild = data.guild;
@@ -259,6 +266,7 @@ export class ModerationManagerEntry<Type extends TypeVariation = TypeVariation> 
 	public toData(): ModerationManagerEntry.Data<Type> {
 		return {
 			id: this.id,
+			hash: this.hash,
 			createdAt: this.createdAt,
 			duration: this.duration,
 			extraData: this.extraData,
@@ -275,6 +283,7 @@ export class ModerationManagerEntry<Type extends TypeVariation = TypeVariation> 
 	public toJSON() {
 		return {
 			id: this.id,
+			hash: this.hash,
 			createdAt: this.createdAt,
 			duration: this.duration,
 			extraData: this.extraData,
@@ -312,6 +321,7 @@ export class ModerationManagerEntry<Type extends TypeVariation = TypeVariation> 
 
 		return new this({
 			id: record.id,
+			hash: record.hash,
 			createdAt: record.createdAt,
 			duration: record.duration,
 			// The table stores neither the extra data nor the message, `ModerationCaseData` does:
@@ -349,6 +359,7 @@ export declare namespace ModerationManagerEntry {
 
 	interface Data<Type extends TypeVariation = TypeVariation> {
 		id: number;
+		hash: string;
 		createdAt: number;
 		duration: bigint | number | null;
 		extraData: ExtraData<Type>;
@@ -362,11 +373,11 @@ export declare namespace ModerationManagerEntry {
 	}
 
 	type CreateData<Type extends TypeVariation = TypeVariation> = MakeOptional<
-		Omit<Data<Type>, 'id' | 'guild' | 'createdAt'>,
+		Omit<Data<Type>, 'id' | 'hash' | 'guild' | 'createdAt'>,
 		'duration' | 'messageReference' | 'extraData' | 'metadata' | 'moderator' | 'reason'
 	>;
 	type UpdateData<Type extends TypeVariation = TypeVariation> = Partial<
-		Omit<Data<Type>, 'id' | 'createdAt' | 'extraData' | 'moderator' | 'user' | 'type' | 'guild'>
+		Omit<Data<Type>, 'id' | 'hash' | 'createdAt' | 'extraData' | 'moderator' | 'user' | 'type' | 'guild'>
 	>;
 
 	type ExtraData<Type extends TypeVariation = TypeVariation> = ExtraDataTypes[Type];

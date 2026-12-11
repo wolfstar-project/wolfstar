@@ -1,4 +1,11 @@
-import { MaximumCaseDurationLength, parseCaseCloseBody, parseCaseEditBody, parseCaseId, resolveModeratedCase } from '#lib/api/cases';
+import {
+	MaximumCaseDurationLength,
+	parseCaseCloseBody,
+	parseCaseEditBody,
+	parseCaseId,
+	parseCaseReference,
+	resolveModeratedCase
+} from '#lib/api/cases';
 import { CommandPermissionLevel, hasCommandPermissionLevel } from '#lib/structures/commands/permissions';
 import { getModeration } from '#utils/functions';
 import { container } from '@wolfstar/http-framework';
@@ -21,6 +28,20 @@ describe('parseCaseId', () => {
 
 	test.each([undefined, '', '0', '-1', '1.5', 'abc', '2147483648', '12345678901'])('GIVEN %s THEN it is not', (value) => {
 		expect(parseCaseId(value)).toBeNull();
+	});
+});
+
+describe('parseCaseReference', () => {
+	test('GIVEN the number of a case THEN it is read as a number', () => {
+		expect(parseCaseReference('12')).toEqual({ id: 12 });
+	});
+
+	test('GIVEN the ID of a case in any case THEN it is read as an ID in lower case', () => {
+		expect(parseCaseReference('A1b2C3d4')).toEqual({ hash: 'a1b2c3d4' });
+	});
+
+	test.each([undefined, '', '0', 'abc', '12345678901', 'g1b2c3d4', '1abcdef0'])('GIVEN %s THEN it names no case', (value) => {
+		expect(parseCaseReference(value)).toBeNull();
 	});
 });
 
@@ -79,6 +100,7 @@ describe('parseCaseCloseBody', () => {
 describe('resolveModeratedCase', () => {
 	const entry = { id: 7 };
 	const fetchCase = vi.fn();
+	const fetchCaseByHash = vi.fn();
 
 	function setup(options: { guild?: boolean; member?: boolean } = {}) {
 		const { guild = true, member = true } = options;
@@ -96,7 +118,7 @@ describe('resolveModeratedCase', () => {
 				}
 			}
 		});
-		vi.mocked(getModeration).mockResolvedValue({ fetch: fetchCase } as never);
+		vi.mocked(getModeration).mockResolvedValue({ fetch: fetchCase, fetchByHash: fetchCaseByHash } as never);
 	}
 
 	function run(caseId = '7') {
@@ -107,6 +129,7 @@ describe('resolveModeratedCase', () => {
 
 	beforeEach(() => {
 		fetchCase.mockReset().mockResolvedValue(entry);
+		fetchCaseByHash.mockReset().mockResolvedValue(entry);
 		vi.mocked(hasCommandPermissionLevel).mockReset().mockResolvedValue(true);
 	});
 
@@ -121,6 +144,24 @@ describe('resolveModeratedCase', () => {
 			CommandPermissionLevel.Moderator,
 			PermissionFlagsBits.ManageGuild
 		);
+	});
+
+	test('GIVEN the ID of a case THEN the case is read by it, not by a number', async () => {
+		setup();
+		const { result } = run('A1B2C3D4');
+
+		await expect(result).resolves.toEqual({ entry, moderatorId: '2' });
+		expect(fetchCaseByHash).toHaveBeenCalledWith('a1b2c3d4');
+		expect(fetchCase).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN an ID no case of the guild has THEN 404', async () => {
+		setup();
+		fetchCaseByHash.mockResolvedValue(null);
+		const { result, response } = run('a1b2c3d4');
+
+		await expect(result).resolves.toBeNull();
+		expect(response.error).toHaveBeenCalledWith(HttpCodes.NotFound);
 	});
 
 	test('GIVEN an unknown guild THEN 400', async () => {
