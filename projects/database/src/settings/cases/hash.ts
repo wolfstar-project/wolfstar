@@ -26,7 +26,7 @@ export function createCaseHash(): string {
 }
 
 /**
- * The name of the unique index of the IDs, which a clash is reported by.
+ * The name of the unique constraint of the IDs, which a clash is reported by.
  */
 export const CaseHashIndex = 'ModerationAction_hash_key';
 

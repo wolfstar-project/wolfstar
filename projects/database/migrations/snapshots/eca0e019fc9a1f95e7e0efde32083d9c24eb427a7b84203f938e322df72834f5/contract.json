@@ -483,40 +483,6 @@
 							"table": "GuildAntiNukePolicy"
 						}
 					},
-					"GuildAntiRaid": {
-						"fields": {
-							"alertRoleId": { "nullable": true, "type": { "codecId": "pg/int8@1", "kind": "scalar" } },
-							"duration": { "nullable": false, "type": { "codecId": "pg/int4@1", "kind": "scalar" } },
-							"enabled": { "nullable": false, "type": { "codecId": "pg/bool@1", "kind": "scalar" } },
-							"id": { "nullable": false, "type": { "codecId": "pg/int8@1", "kind": "scalar" } },
-							"kickMembers": { "nullable": false, "type": { "codecId": "pg/bool@1", "kind": "scalar" } },
-							"logChannelId": { "nullable": true, "type": { "codecId": "pg/int8@1", "kind": "scalar" } },
-							"threshold": { "nullable": false, "type": { "codecId": "pg/int4@1", "kind": "scalar" } },
-							"window": { "nullable": false, "type": { "codecId": "pg/int4@1", "kind": "scalar" } }
-						},
-						"relations": {
-							"modules": {
-								"cardinality": "N:1",
-								"nullable": false,
-								"on": { "localFields": ["id"], "targetFields": ["id"] },
-								"to": { "model": "Modules", "namespace": "public" }
-							}
-						},
-						"storage": {
-							"fields": {
-								"alertRoleId": { "column": "alert_role_id" },
-								"duration": { "column": "duration" },
-								"enabled": { "column": "enabled" },
-								"id": { "column": "id" },
-								"kickMembers": { "column": "kick_members" },
-								"logChannelId": { "column": "log_channel_id" },
-								"threshold": { "column": "threshold" },
-								"window": { "column": "window" }
-							},
-							"namespaceId": "public",
-							"table": "GuildAntiRaid"
-						}
-					},
 					"GuildAppeals": {
 						"fields": {
 							"anonymous": { "nullable": false, "type": { "codecId": "pg/bool@1", "kind": "scalar" } },
@@ -2000,7 +1966,6 @@
 		"Guild": { "model": "Guild", "namespace": "public" },
 		"GuildAntiNuke": { "model": "GuildAntiNuke", "namespace": "public" },
 		"GuildAntiNukePolicy": { "model": "GuildAntiNukePolicy", "namespace": "public" },
-		"GuildAntiRaid": { "model": "GuildAntiRaid", "namespace": "public" },
 		"GuildAppeals": { "model": "GuildAppeals", "namespace": "public" },
 		"GuildAutoDelete": { "model": "GuildAutoDelete", "namespace": "public" },
 		"GuildAutoMessage": { "model": "GuildAutoMessage", "namespace": "public" },
@@ -2743,55 +2708,6 @@
 							"indexes": [],
 							"primaryKey": { "columns": ["id"], "name": "GuildAntiNukePolicy_pkey" },
 							"uniques": [{ "columns": ["guild_id", "category"], "name": "GuildAntiNukePolicy_guild_id_category_key" }]
-						},
-						"GuildAntiRaid": {
-							"columns": {
-								"alert_role_id": { "codecId": "pg/int8@1", "nativeType": "int8", "nullable": true },
-								"duration": {
-									"codecId": "pg/int4@1",
-									"default": { "kind": "literal", "value": 900 },
-									"nativeType": "int4",
-									"nullable": false
-								},
-								"enabled": {
-									"codecId": "pg/bool@1",
-									"default": { "kind": "literal", "value": false },
-									"nativeType": "bool",
-									"nullable": false
-								},
-								"id": { "codecId": "pg/int8@1", "nativeType": "int8", "nullable": false },
-								"kick_members": {
-									"codecId": "pg/bool@1",
-									"default": { "kind": "literal", "value": false },
-									"nativeType": "bool",
-									"nullable": false
-								},
-								"log_channel_id": { "codecId": "pg/int8@1", "nativeType": "int8", "nullable": true },
-								"threshold": {
-									"codecId": "pg/int4@1",
-									"default": { "kind": "literal", "value": 10 },
-									"nativeType": "int4",
-									"nullable": false
-								},
-								"window": {
-									"codecId": "pg/int4@1",
-									"default": { "kind": "literal", "value": 30 },
-									"nativeType": "int4",
-									"nullable": false
-								}
-							},
-							"foreignKeys": [
-								{
-									"name": "GuildAntiRaid_id_fkey",
-									"onDelete": "cascade",
-									"onUpdate": "cascade",
-									"source": { "columns": ["id"], "namespaceId": "public", "tableName": "GuildAntiRaid" },
-									"target": { "columns": ["id"], "namespaceId": "public", "tableName": "Modules" }
-								}
-							],
-							"indexes": [],
-							"primaryKey": { "columns": ["id"], "name": "GuildAntiRaid_pkey" },
-							"uniques": []
 						},
 						"GuildAppeals": {
 							"columns": {
@@ -4368,7 +4284,7 @@
 								"hash": {
 									"codecId": "pg/text@1",
 									"default": {
-										"expression": "(chr(97 + floor(random() * 6)::int) || substr(md5(random()::text || clock_timestamp()::text), 1, 7))",
+										"expression": "(chr((97 + (floor((random() * (6)::double precision)))::integer)) || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 7))",
 										"kind": "function"
 									},
 									"nativeType": "text",
@@ -4860,7 +4776,7 @@
 				"kind": "postgres-schema"
 			}
 		},
-		"storageHash": "14043444dd15bb988aa6ef8c069cfb8d166faca382648e2c4f62e4d0bf574bd0",
+		"storageHash": "eca0e019fc9a1f95e7e0efde32083d9c24eb427a7b84203f938e322df72834f5",
 		"types": {
 			"AntiNukeIncidentEntries": {
 				"codecId": "typed/json@1",

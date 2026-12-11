@@ -763,8 +763,9 @@ namespace public {
     reason      String?
     referenceId Int?                          @map("reference_id")
     // The ID of the case, which no other case has: eight characters, a letter first, then letters from `a` to `f` and digits. The
-    // `id` above is its number in the guild. The bot writes one at its own, the default is for a row it did not write.
-    hash        String                        @default(sql`(chr(97 + floor(random() * 6)::int) || substr(md5(random()::text || clock_timestamp()::text), 1, 7))`)
+    // `id` above is its number in the guild. The bot writes one at its own, the default is for a row it did not write. The
+    // default is written the way Postgres prints it back, since the check of a migration compares the text.
+    hash        String                        @default(sql`(chr((97 + (floor((random() * (6)::double precision)))::integer)) || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 7))`)
     guild       Guild                         @relation(fields:[guildId], references:[id], onDelete: Restrict, onUpdate: Cascade, map: "ModerationAction_guild_id_fkey", index: false)
 
     @@id([id, guildId], map: "ModerationAction_pkey")

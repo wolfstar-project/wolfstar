@@ -24,7 +24,7 @@ import type { CodecTypes as TypedJsonTypes } from 'prisma-orm-extension-typed-js
 import type { ContractWithTypeMaps, RelationKeys, TypeMaps as TypeMapsType } from '@prisma/orm-postgres/family-contract/types';
 import type { Contract as ContractType, ExecutionHashBase, NamespaceId, ProfileHashBase, StorageHashBase } from '@prisma/orm-postgres/contract/types';
 
-export type StorageHash = StorageHashBase<'4623698ca9afdcf39d517b4f994583eb53c23a9a6738bc054d438adb7f190960'>;
+export type StorageHash = StorageHashBase<'32851e096d63daea97acb8811302ea769aebcecd26b2aa1ad87886ca86e56a57'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash = ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -373,6 +373,16 @@ export type FieldOutputTypes = {
 			readonly guildId: CodecTypes['pg/int8@1']['output'];
 			readonly id: CodecTypes['pg/int8@1']['output'];
 			readonly punishment: 'StripRoles' | 'Kick' | 'Ban' | 'Timeout';
+			readonly threshold: CodecTypes['pg/int4@1']['output'];
+			readonly window: CodecTypes['pg/int4@1']['output'];
+		};
+		readonly GuildAntiRaid: {
+			readonly alertRoleId: CodecTypes['pg/int8@1']['output'] | null;
+			readonly duration: CodecTypes['pg/int4@1']['output'];
+			readonly enabled: CodecTypes['pg/bool@1']['output'];
+			readonly id: CodecTypes['pg/int8@1']['output'];
+			readonly kickMembers: CodecTypes['pg/bool@1']['output'];
+			readonly logChannelId: CodecTypes['pg/int8@1']['output'] | null;
 			readonly threshold: CodecTypes['pg/int4@1']['output'];
 			readonly window: CodecTypes['pg/int4@1']['output'];
 		};
@@ -972,6 +982,16 @@ export type FieldInputTypes = {
 			readonly threshold: CodecTypes['pg/int4@1']['input'];
 			readonly window: CodecTypes['pg/int4@1']['input'];
 		};
+		readonly GuildAntiRaid: {
+			readonly alertRoleId: CodecTypes['pg/int8@1']['input'] | null;
+			readonly duration: CodecTypes['pg/int4@1']['input'];
+			readonly enabled: CodecTypes['pg/bool@1']['input'];
+			readonly id: CodecTypes['pg/int8@1']['input'];
+			readonly kickMembers: CodecTypes['pg/bool@1']['input'];
+			readonly logChannelId: CodecTypes['pg/int8@1']['input'] | null;
+			readonly threshold: CodecTypes['pg/int4@1']['input'];
+			readonly window: CodecTypes['pg/int4@1']['input'];
+		};
 		readonly GuildAppeals: {
 			readonly anonymous: CodecTypes['pg/bool@1']['input'];
 			readonly bans: CodecTypes['pg/bool@1']['input'];
@@ -1568,6 +1588,16 @@ export type StorageColumnTypes = {
 			readonly threshold: CodecTypes['pg/int4@1']['output'];
 			readonly window: CodecTypes['pg/int4@1']['output'];
 		};
+		readonly GuildAntiRaid: {
+			readonly alert_role_id: CodecTypes['pg/int8@1']['output'] | null;
+			readonly duration: CodecTypes['pg/int4@1']['output'];
+			readonly enabled: CodecTypes['pg/bool@1']['output'];
+			readonly id: CodecTypes['pg/int8@1']['output'];
+			readonly kick_members: CodecTypes['pg/bool@1']['output'];
+			readonly log_channel_id: CodecTypes['pg/int8@1']['output'] | null;
+			readonly threshold: CodecTypes['pg/int4@1']['output'];
+			readonly window: CodecTypes['pg/int4@1']['output'];
+		};
 		readonly GuildAppeals: {
 			readonly anonymous: CodecTypes['pg/bool@1']['output'];
 			readonly bans: CodecTypes['pg/bool@1']['output'];
@@ -2161,6 +2191,16 @@ export type StorageColumnInputTypes = {
 			readonly guild_id: CodecTypes['pg/int8@1']['input'];
 			readonly id: CodecTypes['pg/int8@1']['input'];
 			readonly punishment: 'StripRoles' | 'Kick' | 'Ban' | 'Timeout';
+			readonly threshold: CodecTypes['pg/int4@1']['input'];
+			readonly window: CodecTypes['pg/int4@1']['input'];
+		};
+		readonly GuildAntiRaid: {
+			readonly alert_role_id: CodecTypes['pg/int8@1']['input'] | null;
+			readonly duration: CodecTypes['pg/int4@1']['input'];
+			readonly enabled: CodecTypes['pg/bool@1']['input'];
+			readonly id: CodecTypes['pg/int8@1']['input'];
+			readonly kick_members: CodecTypes['pg/bool@1']['input'];
+			readonly log_channel_id: CodecTypes['pg/int8@1']['input'] | null;
 			readonly threshold: CodecTypes['pg/int4@1']['input'];
 			readonly window: CodecTypes['pg/int4@1']['input'];
 		};
@@ -2780,6 +2820,18 @@ export namespace Models {
 		guild: public_Guild;
 		readonly [RelationKeys]?: 'guild';
 	};
+	export type public_GuildAntiRaid = {
+		alertRoleId: CodecTypes['pg/int8@1']['output'] | null;
+		duration: CodecTypes['pg/int4@1']['output'];
+		enabled: CodecTypes['pg/bool@1']['output'];
+		id: CodecTypes['pg/int8@1']['output'];
+		kickMembers: CodecTypes['pg/bool@1']['output'];
+		logChannelId: CodecTypes['pg/int8@1']['output'] | null;
+		threshold: CodecTypes['pg/int4@1']['output'];
+		window: CodecTypes['pg/int4@1']['output'];
+		modules: public_Modules;
+		readonly [RelationKeys]?: 'modules';
+	};
 	export type public_GuildAppeals = {
 		anonymous: CodecTypes['pg/bool@1']['output'];
 		bans: CodecTypes['pg/bool@1']['output'];
@@ -3322,6 +3374,7 @@ export declare const models: {
 		Guild: Models.public_Guild;
 		GuildAntiNuke: Models.public_GuildAntiNuke;
 		GuildAntiNukePolicy: Models.public_GuildAntiNukePolicy;
+		GuildAntiRaid: Models.public_GuildAntiRaid;
 		GuildAppeals: Models.public_GuildAppeals;
 		GuildAutoDelete: Models.public_GuildAutoDelete;
 		GuildAutoMessage: Models.public_GuildAutoMessage;
@@ -4359,6 +4412,91 @@ type ContractBase = Omit<
 										readonly columns: readonly ['id'];
 									};
 									readonly name: 'GuildAntiNukePolicy_guild_id_fkey';
+								}
+							];
+						};
+						readonly GuildAntiRaid: {
+							columns: {
+								readonly alert_role_id: {
+									readonly nativeType: 'int8';
+									readonly codecId: 'pg/int8@1';
+									readonly nullable: true;
+								};
+								readonly duration: {
+									readonly nativeType: 'int4';
+									readonly codecId: 'pg/int4@1';
+									readonly nullable: false;
+									readonly default: {
+										readonly kind: 'literal';
+										readonly value: DefaultLiteralValue<'pg/int4@1', 900>;
+									};
+								};
+								readonly enabled: {
+									readonly nativeType: 'bool';
+									readonly codecId: 'pg/bool@1';
+									readonly nullable: false;
+									readonly default: {
+										readonly kind: 'literal';
+										readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+									};
+								};
+								readonly id: {
+									readonly nativeType: 'int8';
+									readonly codecId: 'pg/int8@1';
+									readonly nullable: false;
+								};
+								readonly kick_members: {
+									readonly nativeType: 'bool';
+									readonly codecId: 'pg/bool@1';
+									readonly nullable: false;
+									readonly default: {
+										readonly kind: 'literal';
+										readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+									};
+								};
+								readonly log_channel_id: {
+									readonly nativeType: 'int8';
+									readonly codecId: 'pg/int8@1';
+									readonly nullable: true;
+								};
+								readonly threshold: {
+									readonly nativeType: 'int4';
+									readonly codecId: 'pg/int4@1';
+									readonly nullable: false;
+									readonly default: {
+										readonly kind: 'literal';
+										readonly value: DefaultLiteralValue<'pg/int4@1', 10>;
+									};
+								};
+								readonly window: {
+									readonly nativeType: 'int4';
+									readonly codecId: 'pg/int4@1';
+									readonly nullable: false;
+									readonly default: {
+										readonly kind: 'literal';
+										readonly value: DefaultLiteralValue<'pg/int4@1', 30>;
+									};
+								};
+							};
+							primaryKey: {
+								readonly columns: readonly ['id'];
+								readonly name: 'GuildAntiRaid_pkey';
+							};
+							uniques: readonly [];
+							indexes: readonly [];
+							foreignKeys: readonly [
+								{
+									readonly source: {
+										readonly namespaceId: 'public' & NamespaceId;
+										readonly tableName: 'GuildAntiRaid';
+										readonly columns: readonly ['id'];
+									};
+									readonly target: {
+										readonly namespaceId: 'public' & NamespaceId;
+										readonly tableName: 'Modules';
+										readonly columns: readonly ['id'];
+									};
+									readonly name: 'GuildAntiRaid_id_fkey';
 								}
 							];
 						};
@@ -7000,7 +7138,7 @@ type ContractBase = Omit<
 									readonly nullable: false;
 									readonly default: {
 										readonly kind: 'function';
-										readonly expression: '(chr(97 + floor(random() * 6)::int) || substr(md5(random()::text || clock_timestamp()::text), 1, 7))';
+										readonly expression: '(chr((97 + (floor((random() * (6)::double precision)))::integer)) || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 7))';
 									};
 								};
 								readonly id: {
@@ -7967,6 +8105,10 @@ type ContractBase = Omit<
 		readonly GuildAntiNukePolicy: {
 			readonly namespace: 'public' & NamespaceId;
 			readonly model: 'GuildAntiNukePolicy';
+		};
+		readonly GuildAntiRaid: {
+			readonly namespace: 'public' & NamespaceId;
+			readonly model: 'GuildAntiRaid';
 		};
 		readonly GuildAppeals: {
 			readonly namespace: 'public' & NamespaceId;
@@ -8987,6 +9129,70 @@ type ContractBase = Omit<
 								readonly guildId: { readonly column: 'guild_id' };
 								readonly id: { readonly column: 'id' };
 								readonly punishment: { readonly column: 'punishment' };
+								readonly threshold: { readonly column: 'threshold' };
+								readonly window: { readonly column: 'window' };
+							};
+						};
+					};
+					readonly GuildAntiRaid: {
+						readonly fields: {
+							readonly alertRoleId: {
+								readonly nullable: true;
+								readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int8@1' };
+							};
+							readonly duration: {
+								readonly nullable: false;
+								readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+							};
+							readonly enabled: {
+								readonly nullable: false;
+								readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+							};
+							readonly id: {
+								readonly nullable: false;
+								readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int8@1' };
+							};
+							readonly kickMembers: {
+								readonly nullable: false;
+								readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+							};
+							readonly logChannelId: {
+								readonly nullable: true;
+								readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int8@1' };
+							};
+							readonly threshold: {
+								readonly nullable: false;
+								readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+							};
+							readonly window: {
+								readonly nullable: false;
+								readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+							};
+						};
+						readonly relations: {
+							readonly modules: {
+								readonly to: {
+									readonly namespace: 'public' & NamespaceId;
+									readonly model: 'Modules';
+								};
+								readonly cardinality: 'N:1';
+								readonly nullable: false;
+								readonly on: {
+									readonly localFields: readonly ['id'];
+									readonly targetFields: readonly ['id'];
+								};
+							};
+						};
+						readonly storage: {
+							readonly table: 'GuildAntiRaid';
+							readonly namespaceId: 'public';
+							readonly fields: {
+								readonly alertRoleId: { readonly column: 'alert_role_id' };
+								readonly duration: { readonly column: 'duration' };
+								readonly enabled: { readonly column: 'enabled' };
+								readonly id: { readonly column: 'id' };
+								readonly kickMembers: { readonly column: 'kick_members' };
+								readonly logChannelId: { readonly column: 'log_channel_id' };
 								readonly threshold: { readonly column: 'threshold' };
 								readonly window: { readonly column: 'window' };
 							};

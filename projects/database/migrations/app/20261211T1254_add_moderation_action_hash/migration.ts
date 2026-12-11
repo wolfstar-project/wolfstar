@@ -1,16 +1,17 @@
 #!/usr/bin/env -S node
 import type { Contract as Start } from '../../snapshots/285803e649ca0ec28348b264cd14f13bcb77504d9ea80217abc31ba6bb22fd5d/contract';
 import startContract from '../../snapshots/285803e649ca0ec28348b264cd14f13bcb77504d9ea80217abc31ba6bb22fd5d/contract.json' with { type: 'json' };
-import type { Contract as End } from '../../snapshots/4623698ca9afdcf39d517b4f994583eb53c23a9a6738bc054d438adb7f190960/contract';
-import endContract from '../../snapshots/4623698ca9afdcf39d517b4f994583eb53c23a9a6738bc054d438adb7f190960/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/eca0e019fc9a1f95e7e0efde32083d9c24eb427a7b84203f938e322df72834f5/contract';
+import endContract from '../../snapshots/eca0e019fc9a1f95e7e0efde32083d9c24eb427a7b84203f938e322df72834f5/contract.json' with { type: 'json' };
 import { Migration, MigrationCLI, rawSql } from '@prisma/orm-postgres/migration';
 
 const target = { id: 'postgres', details: { schema: 'public', objectType: 'table', name: 'ModerationAction' } } as const;
 
 /**
- * An ID of a case: a letter from `a` to `f`, then seven characters of hexadecimal.
+ * An ID of a case: a letter from `a` to `f`, then seven characters of hexadecimal. It is written the way Postgres prints a
+ * default back, since the check at the end of a migration compares the text of the contract with the one of the database.
  */
-const hashExpression = `(chr(97 + floor(random() * 6)::int) || substr(md5(random()::text || clock_timestamp()::text), 1, 7))`;
+const hashExpression = `(chr((97 + (floor((random() * (6)::double precision)))::integer)) || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 7))`;
 
 export default class M extends Migration<Start, End> {
 	override readonly startContractJson = startContract;
@@ -44,7 +45,7 @@ export default class M extends Migration<Start, End> {
 				]
 			}),
 			// Eight characters make 6 * 16^7 IDs, so two of the cases that are there may have got the same one. The oldest case
-			// keeps its ID and the others get another until none is left, which the unique index below needs.
+			// keeps its ID and the others get another until none is left, which the unique constraint below needs.
 			rawSql({
 				id: 'data.ModerationAction.hash-duplicates',
 				label: 'Give a new ID to a case that has the ID of another',
@@ -82,28 +83,43 @@ $$`,
 					}
 				]
 			}),
+			// The contract says `@@unique`, which the check at the end of the migration looks for as a constraint: a unique index
+			// of the same name does not satisfy it. A unique index a database already has under that name is turned into the
+			// constraint, which keeps it.
 			rawSql({
-				id: 'index.ModerationAction.ModerationAction_hash_key',
+				id: 'constraint.ModerationAction.ModerationAction_hash_key',
 				label: 'Keep the ID of a case unique',
-				summary: 'Creates unique index "ModerationAction_hash_key" on "ModerationAction" when it does not have it',
+				summary: 'Adds unique constraint "ModerationAction_hash_key" on "ModerationAction" when it does not have it',
 				operationClass: 'additive',
 				target: {
 					id: 'postgres',
-					details: { schema: 'public', objectType: 'index', name: 'ModerationAction_hash_key', table: 'ModerationAction' }
+					details: { schema: 'public', objectType: 'unique', name: 'ModerationAction_hash_key', table: 'ModerationAction' }
 				},
 				precheck: [],
 				execute: [
 					{
-						description: 'create unique index "ModerationAction_hash_key"',
-						sql: `CREATE UNIQUE INDEX IF NOT EXISTS "ModerationAction_hash_key" ON "public"."ModerationAction" ("hash")`,
+						description: 'add unique constraint "ModerationAction_hash_key"',
+						sql: `DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'ModerationAction_hash_key' AND conrelid = '"public"."ModerationAction"'::regclass
+  ) THEN
+    IF to_regclass('"public"."ModerationAction_hash_key"') IS NOT NULL THEN
+      ALTER TABLE "public"."ModerationAction" ADD CONSTRAINT "ModerationAction_hash_key" UNIQUE USING INDEX "ModerationAction_hash_key";
+    ELSE
+      ALTER TABLE "public"."ModerationAction" ADD CONSTRAINT "ModerationAction_hash_key" UNIQUE ("hash");
+    END IF;
+  END IF;
+END
+$$`,
 						params: []
 					}
 				],
 				postcheck: [
 					{
-						description: 'verify index "ModerationAction_hash_key" exists',
-						sql: 'SELECT (to_regclass($1)) IS NOT NULL AS "result"',
-						params: ['"public"."ModerationAction_hash_key"']
+						description: 'verify constraint "ModerationAction_hash_key" exists',
+						sql: `SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ModerationAction_hash_key' AND contype = 'u' AND conrelid = '"public"."ModerationAction"'::regclass) AS "result"`,
+						params: []
 					}
 				]
 			})
