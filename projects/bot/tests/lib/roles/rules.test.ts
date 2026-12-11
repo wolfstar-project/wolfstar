@@ -38,6 +38,10 @@ describe('role rules', () => {
 		test('GIVEN a member whose roles already match THEN nothing changes', () => {
 			expect(getRoleRuleChanges([rule('a', ['x'])], new Set(['x', 'a']))).toEqual({ add: [], remove: [] });
 		});
+
+		test('GIVEN an unresolved Anti-Nuke incident THEN matching rules do not restore roles', () => {
+			expect(getRoleRuleChanges([rule('moderator', ['managed'])], new Set(['managed']), false)).toEqual({ add: [], remove: [] });
+		});
 	});
 
 	describe('checkRoleRule', () => {

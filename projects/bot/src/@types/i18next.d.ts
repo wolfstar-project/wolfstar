@@ -19,7 +19,7 @@ declare module "i18next" {
         booleanFalseOptions: ["false", "f", "no", "n", "off", "disable", "disabled", "0", "-"];
         booleanTrueOptions: ["true", "t", "yes", "y", "on", "enable", "enabled", "1", "+"];
         caseNoEntries: "I could not resolve `{{parameter}}` to a case, as there are no moderation cases in this server!";
-        caseUnknownEntry: "I could not resolve `{{parameter}}` to a case, make sure you typed its number correctly!";
+        caseUnknownEntry: "I could not resolve `{{parameter}}` to a case, make sure you typed its number or its ID correctly!";
         caseNotInThisGuild: "I somehow resolved `{{parameter}}` to a case, but it is not from this server!";
         caseLatestOptions: ["last", "latest"];
         categoryChannelError: "I could not resolve `{{parameter}}` to a category channel, please make sure you typed its name or ID correctly!";
@@ -82,6 +82,67 @@ declare module "i18next" {
       };
       assertions: {
         expectedNonThreadChannel: "Expected a regular text channel, but I received the thread channel {{channel}} instead.";
+      };
+      "commands/anti-nuke": {
+        antinukeName: "antinuke";
+        antinukeDescription: "Stop who mass deletes, bans or changes the server, as the audit log tells.";
+        showName: "show";
+        showDescription: "Show how the Anti-Nuke is set up, what keeps it from acting and its latest incidents.";
+        enableName: "enable";
+        enableDescription: "Turn the Anti-Nuke on. Only the owner and the immune users can.";
+        disableName: "disable";
+        disableDescription: "Turn the Anti-Nuke off. Only the owner and the immune users can.";
+        policyName: "policy";
+        policyDescription: "Change what a category counts and what is done past its threshold.";
+        optionsCategoryName: "category";
+        optionsCategoryDescription: "The kind of actions the policy counts.";
+        optionsEnabledName: "enabled";
+        optionsEnabledDescription: "Whether the actions of this category are counted.";
+        optionsThresholdName: "threshold";
+        optionsThresholdDescription: "How many actions within the window stop who makes them.";
+        optionsWindowName: "window";
+        optionsWindowDescription: "How long the actions are counted for, in seconds.";
+        optionsPunishmentName: "punishment";
+        optionsPunishmentDescription: "What I do to who crosses the threshold.";
+        optionsDurationName: "duration";
+        optionsDurationDescription: "How long a timeout lasts, in seconds.";
+        optionsResetName: "reset";
+        optionsResetDescription: "Put the default policy of the category back.";
+        punishmentStripRoles: "Take their roles";
+        punishmentTimeout: "Timeout";
+        punishmentKick: "Kick";
+        punishmentBan: "Ban";
+        deniedNotTrusted: "Only the owner of the server and the users the Anti-Nuke is immune for can change it.";
+        deniedOwnerOnly: "Only the owner of the server can change who the Anti-Nuke is immune for.";
+        enabled: "The Anti-Nuke is on: I count what the members do to the server, and stop who goes past a threshold.";
+        disabled: "The Anti-Nuke is off. Its policies and settings are kept.";
+        alreadyEnabled: "The Anti-Nuke is already on.";
+        alreadyDisabled: "The Anti-Nuke is already off.";
+        policyUpdated: "The policy is changed: {{policy}}";
+        policyReset: "The policy is back to the default one: {{policy}}";
+        policyNothing: "Nothing to change, the policy is already: {{policy}}";
+        showTitle: "Anti-Nuke";
+        showStatus: "**Status**: {{status}}";
+        showOn: "On";
+        showOff: "Off";
+        showNone: "None";
+        showLogChannel: "**Log channel**: {{channel}}";
+        showAlertRole: "**Alert role**: {{role}}";
+        showNotifyOwner: "**Direct message to the owner**: {{status}}";
+        showWatchBots: "**Punish the apps**: {{status}}";
+        showImmune: "**Immune**: {{users}}; roles: {{roles}}";
+        showPoliciesTitle: "Policies";
+        showPolicy: "**{{category}}**: {{threshold}} actions within {{window}} → {{punishment}}";
+        showPolicyDisabled: "**{{category}}**: not counted";
+        showProblemsTitle: "What keeps me from acting";
+        showProblemAuditLog: "I cannot view the audit log, so I count nothing.";
+        showProblemPunishment: "I am missing the permission to {{punishment}}.";
+        showIncidentsTitle: "Latest incidents";
+        showIncidentsNone: "No incident yet.";
+        showIncident: "{{incident}} {{user}}, {{category}}: {{outcome}} {{time}}";
+        outcomePunished: "stopped";
+        outcomeFailed: "could not be stopped";
+        outcomeReported: "reported";
       };
       "commands/appeal": {
         name: "appeal";
@@ -472,7 +533,7 @@ declare module "i18next" {
         listName: "list";
         listDescription: "List the moderation cases.";
         optionsCaseName: "case";
-        optionsCaseDescription: "The number of the moderation case.";
+        optionsCaseDescription: "The number or the ID of the moderation case.";
         optionsReasonName: "reason";
         optionsReasonDescription: "The new reason for the moderation case.";
         optionsDurationName: "duration";
@@ -514,6 +575,7 @@ declare module "i18next" {
         statusClosed: "Closed";
         statusCompleted: "Completed";
         viewTitle: "Case {{caseId}} - {{type}}";
+        viewId: "**Case ID:** `{{hash}}`";
         viewUser: "**Target User:** {{mention}} ({{userId}})";
         viewModerator: "**Moderator:** {{mention}} ({{userId}})";
         viewStatus: "**Status:** {{status}}";
@@ -879,6 +941,18 @@ declare module "i18next" {
         transferLegacySettingFailed: "{{name}} could not be imported: {{reason}} Set **{{target}}** by hand from `/settings server`.";
       };
       "commands/help": {
+        "/antinuke": {
+          extendedHelp: "Shows and changes the Anti-Nuke, which counts what each member does to the server from the audit log: channels, roles, bans and kicks, webhooks, emojis and stickers deleted, apps added and changes of the server. Who makes more actions of a category than its threshold within its window is stopped (their roles are taken by default) and an incident is sent to `anti-nuke.log-channel`, with a button to give the roles back once you know the account is safe.\nThe administrators read it; only the owner and the users of `anti-nuke.immune-users` change it, and only the owner changes who is immune.";
+          examples: [
+            "show",
+            "enable",
+            "policy category:Channels threshold:3 window:30",
+            "policy category:Members punishment:Ban",
+            "policy category:Roles reset:true",
+            "disable",
+          ];
+          reminder: "The owner, the immune users and roles and I are never counted. Apps are only reported while `anti-nuke.watch-bots` is off.";
+        };
         "/appeal": {
           extendedHelp: "Reviews the appeals the members send from the website. `list` lists them, with a menu that shows the pending, accepted or denied ones, and `view` shows everything a member wrote in one. `approve` accepts an appeal, which undoes its case, and `deny` denies it: the member is told in a direct message, with the reason, and the message of the appeal changes as the buttons on it change it.\n`send`, in the thread of an appeal or with its `appeal` option, sends a direct message to the member, and leaves what was sent in the thread.\n`block` keeps a user from appealing here, which `unblock` undoes.";
           examples: [
@@ -2534,6 +2608,82 @@ declare module "i18next" {
         queryCausedTooLongCustomId: "Due to Discord API limitations I was unable to resolve that request. {{customMessagePart}}This issue will be fixed in the future.";
         settingsMenuCustomIdDeserializeFailed: "I am sorry, but that query failed. Please try again. If the problem persists, then please join the support server (use the /info command).";
       };
+      "events/anti-nuke": {
+        title: "Anti-Nuke: {{category}}";
+        footer: "Incident {{id}} • {{time}}";
+        footerDirectMessage: "In {{guild}} • Incident {{id}} • {{time}}";
+        categoryChannels: "Channels";
+        categoryRoles: "Roles";
+        categoryMembers: "Members";
+        categoryWebhooks: "Webhooks";
+        categoryExpressions: "Expressions";
+        categoryBots: "Apps";
+        categoryServer: "Server";
+        executor: "**Who**: {{user}} ({{id}})";
+        executorBot: "**Who**: {{user}} ({{id}}), an app";
+        actionsDone: "**What they did**, {{count}} within {{window}}:";
+        actionLine: "- {{action}}: {{target}}";
+        actionLineNoTarget: "- {{action}}";
+        actionsMore: "- …and {{count}} more";
+        actionChannelCreate: "Created a channel";
+        actionChannelUpdate: "Changed a channel";
+        actionChannelDelete: "Deleted a channel";
+        actionChannelOverwriteCreate: "Added permissions to a channel";
+        actionChannelOverwriteUpdate: "Changed the permissions of a channel";
+        actionChannelOverwriteDelete: "Removed permissions from a channel";
+        actionRoleCreate: "Created a role";
+        actionRoleUpdate: "Changed the permissions of a role";
+        actionRoleDelete: "Deleted a role";
+        actionMemberKick: "Kicked a member";
+        actionMemberPrune: "Pruned the members";
+        actionMemberBanAdd: "Banned a member";
+        actionWebhookCreate: "Created a webhook";
+        actionWebhookUpdate: "Changed a webhook";
+        actionWebhookDelete: "Deleted a webhook";
+        actionEmojiDelete: "Deleted an emoji";
+        actionStickerDelete: "Deleted a sticker";
+        actionSoundboardSoundDelete: "Deleted a sound";
+        actionBotAdd: "Added an app";
+        actionGuildUpdate: "Changed the server";
+        actionUnknown: "Did something";
+        outcomeStripRoles: "**What I did**: I took {{count}} roles from them. Once you know the account is safe, give them back with the button.";
+        outcomeStripRolesLinked: "**What I did**: I took {{count}} roles from them. Once you know the account is safe, open the incident and give them back with its button.";
+        outcomeStripRolesNoLog: "**What I did**: I took {{count}} roles from them. No log channel holds this incident, so its button is nowhere: once you know the account is safe, give the roles back by hand, and set `anti-nuke.log-channel` for the next one.";
+        outcomeStripRolesNone: "**What I did**: they had no role I can take.";
+        outcomeKick: "**What I did**: I kicked them, case {{caseId}}.";
+        outcomeBan: "**What I did**: I banned them, case {{caseId}}.";
+        outcomeTimeout: "**What I did**: I timed them out for {{duration}}, case {{caseId}}.";
+        outcomeFailed: "**What I did**: nothing, I could not {{punishment}}: {{reason}}";
+        outcomeReported: "**What I did**: nothing, {{reason}}";
+        punishmentStripRoles: "take their roles";
+        punishmentKick: "kick them";
+        punishmentBan: "ban them";
+        punishmentTimeout: "time them out";
+        problemOwner: "they are the owner of the server, whom I cannot act on.";
+        problemGone: "they already left the server.";
+        problemAbove: "their highest role is not below mine. Move my role above theirs.";
+        problemMissingPermission: "I am missing the permission for it.";
+        problemUnwatchedBot: "they are an app, and apps are only reported while `anti-nuke.watch-bots` is off.";
+        errorRefused: "Discord refused: {{error}}";
+        errorFailed: "something went wrong, which I logged.";
+        resolvedRolesReturned: "{{user}} gave the roles back {{time}}.";
+        resolvedDismissed: "{{user}} dismissed this incident {{time}}.";
+        buttonGiveRolesBack: "Give roles back";
+        buttonDismiss: "Dismiss";
+        buttonOpenIncident: "Open the incident";
+        buttonOpenServer: "Open the server";
+        caseReason: "Anti-Nuke: {{count}} actions of the {{category}} category within {{window}}";
+        rolesReason: "Anti-Nuke: incident {{id}}";
+        rolesBackReason: "Anti-Nuke: roles given back by {{user}}, incident {{id}}";
+        givenBack: "I gave {{user}} back {{count}} roles.";
+        givenBackNone: "{{user}} has every role back already, or the roles are gone.";
+        givenBackBlocked: "I gave {{user}} back {{count}} roles, but {{roles}} are not below my highest role. Move my role above them and click again: the incident stays open until then.";
+        givenBackGone: "{{user}} is no longer a member of the server.";
+        givenBackFailed: "I could not give the roles back: {{reason}}";
+        dismissed: "The incident is dismissed.";
+        alreadyResolved: "This incident was already closed.";
+        unknownIncident: "I cannot find this incident anymore: incidents are kept 90 days.";
+      };
       "events/errors": {
         string: "{{REDCROSS}} Dear {{mention}}, {{message}}";
         unexpectedError: "I found an unexpected error, please report the steps you have taken to my developers!";
@@ -3605,6 +3755,13 @@ declare module "i18next" {
         joinGuardSharedBans: "Whether an account another server banned for raiding or scamming, with the join guard or the honeypot, never passes the checkpoint.";
         joinGuardAllowedUsers: "The users the join guard never stops.";
         joinGuardAllowedRoles: "The roles whose members the join guard never stops, such as the ones a member gets back when they join again.";
+        antiNukeEnabled: "Whether the Anti-Nuke watches the server: a member or a bot that deletes, bans or changes too much in a short time is stopped, and the owner is told. Only the owner and the immune users change it.";
+        antiNukeLogChannel: "The channel I report the incidents of the Anti-Nuke to, with the buttons to give the roles back or dismiss them. Only the owner and the immune users change it.";
+        antiNukeAlertRole: "The role I mention with each incident of the Anti-Nuke. Only the owner and the immune users change it.";
+        antiNukeNotifyOwner: "Whether I also tell the owner of each incident of the Anti-Nuke in a direct message, in case the log channel was deleted. Only the owner and the immune users change it.";
+        antiNukeWatchBots: "Whether the Anti-Nuke punishes the other bots too. When it is off, a bot that crosses a threshold is only reported, since a ticket or a voice bot makes channels all day. Only the owner and the immune users change it.";
+        antiNukeImmuneUsers: "The users the Anti-Nuke never counts, who may also change its settings. Only the owner changes this list.";
+        antiNukeImmuneRoles: "The roles whose members the Anti-Nuke never counts. Only the owner changes this list.";
         onboardingEnabled: "Whether new members pass the stages of the onboarding before they are in. Set the stages up with /settings onboarding or on the dashboard.";
         language: "The language I will use for your server. It may not be available in the language you want.";
         timezone: "The time zone of your server, by its name in the IANA database, such as `Europe/Rome` or `America/New_York`. It is `UTC` until you set one.";
@@ -3724,6 +3881,13 @@ declare module "i18next" {
           joinGuardSharedBans: "Shared Ban List";
           joinGuardAllowedUsers: "Allowed Users";
           joinGuardAllowedRoles: "Allowed Roles";
+          antiNukeEnabled: "Anti-Nuke Module";
+          antiNukeLogChannel: "Anti-Nuke Logs Channel";
+          antiNukeAlertRole: "Alert Role";
+          antiNukeNotifyOwner: "Tell the Owner";
+          antiNukeWatchBots: "Watch the Bots";
+          antiNukeImmuneUsers: "Immune Users";
+          antiNukeImmuneRoles: "Immune Roles";
           onboardingEnabled: "Onboarding Module";
           logsMemberAdd: "Member Join Logs";
           logsMemberRemove: "Member Leave Logs";

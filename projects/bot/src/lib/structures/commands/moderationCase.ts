@@ -44,13 +44,18 @@ export function getDisplayT(interaction: GuildChatInputInteraction, show: boolea
 }
 
 /**
- * Resolves the moderation case of the guild with the given id.
+ * The most characters the `case` option of the commands takes, the number of a case or its ID.
+ */
+export const MaximumCaseReferenceLength = 32;
+
+/**
+ * Resolves the moderation case of the guild the user named: its number, or its ID (the hash).
  *
  * @throws The error of the resolver when the case does not exist.
  */
-export async function getCase(interaction: GuildChatInputInteraction, caseId: number): Promise<ModerationManager.Entry> {
+export async function getCase(interaction: GuildChatInputInteraction, reference: string): Promise<ModerationManager.Entry> {
 	const result = await resolveCase(
-		caseId.toString(),
+		reference.trim(),
 		getSupportedUserLanguageT(interaction) as unknown as TFunction<AnyNamespace>,
 		interaction.guildId
 	);

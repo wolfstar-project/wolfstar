@@ -27,6 +27,7 @@ const t = ((key: string) => key) as never;
 function makeEntry(overrides: { reason?: string; type?: TypeVariation; metadata?: TypeMetadata } = {}) {
 	return ModerationManagerEntry.from(guild, {
 		id: 1,
+		hash: 'a1b2c3d4',
 		createdAt: Date.now(),
 		guildId: guild.id,
 		moderatorId: '266624760782258186',

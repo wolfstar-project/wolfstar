@@ -1,7 +1,9 @@
 name: Semantic Pull Requests
 
 on:
-    pull_request_target:
+    # `pull_request_target` is blocked on public repositories by default, and this
+    # workflow runs no pull request code and needs no elevated token for same-repo PRs.
+    pull_request:
         types:
             - opened
             - edited
@@ -43,8 +45,9 @@ jobs:
 
             - uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
               # When the previous step fails, the workflow would stop. This condition
-              # keeps it going so the error message can be posted.
-              if: always() && (steps.lint_pr_title.outputs.error_message != null)
+              # keeps it going so the error message can be posted. A fork gets a read-only
+              # token on `pull_request`, so only same-repository pull requests get the comment.
+              if: always() && steps.lint_pr_title.outputs.error_message != null && github.event.pull_request.head.repo.full_name == github.repository
               with:
                   header: pr-title-lint-error
                   message: |
@@ -59,7 +62,7 @@ jobs:
                       ```
 
             # Delete the previous comment once the title has been fixed
-            - if: ${{ steps.lint_pr_title.outputs.error_message == null }}
+            - if: steps.lint_pr_title.outputs.error_message == null && github.event.pull_request.head.repo.full_name == github.repository
               uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
               with:
                   header: pr-title-lint-error

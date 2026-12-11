@@ -71,6 +71,7 @@ const ModuleEmojis: Record<string, EmojiKey> = {
 	commands: 'ModuleCommands',
 	honeypot: 'ModuleHoneypot',
 	'join-guard': 'ModuleJoinGuard',
+	'anti-nuke': 'ModuleAntiNuke',
 	logs: 'ModuleLogs',
 	moderation: 'ModuleModeration',
 	reports: 'ModuleReports',

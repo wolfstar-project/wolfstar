@@ -55,7 +55,8 @@ export function createClient() {
 		...shard?.gatewayOptions,
 		// The manager paces the identifies of every shard process:
 		gateway: shard ? { buildIdentifyThrottler: () => shard.identifyThrottler } : undefined,
-		cache: createRedisCache({ redis: container.redis, prefix: 'wolfstar:cache' }),
+		// Message edit and deletion logs can read the cached content for 48 hours after its last write.
+		cache: createRedisCache({ redis: container.redis, prefix: 'wolfstar:cache', ttl: { messages: 48 * 60 * 60 } }),
 		// Keeps the shards' sessions in Redis, so a restart resumes them instead of identifying again:
 		sessionStore: createRedisSessionStore({ redis: container.redis, prefix: 'wolfstar:sessions' }),
 		api: {
@@ -76,7 +77,12 @@ export function createClient() {
 		loadScheduledTaskErrorListeners: false,
 		tasks: {
 			queue: 'tasks',
-			bull: { connection: container.redisTasks, prefix: 'wolfstar:bull' },
+			bull: {
+				connection: container.redisTasks,
+				prefix: 'wolfstar:bull',
+				// Completed runs need a bound too. Failed and pending jobs keep their existing retention.
+				defaultJobOptions: { removeOnComplete: { age: 48 * 60 * 60, count: 1000 } }
+			},
 			// A task that sets `waitForReady` is held back until the shards are connected:
 			ready: () => container.gatewayClient.isClientReady()
 		},
@@ -107,7 +113,7 @@ export function createClient() {
 		const broker = createBroker({
 			redis: container.redis,
 			stream: envParseString('BROKER_STREAM', 'wolfstar:events'),
-			maxLength: envParseInteger('BROKER_MAX_LENGTH', 100_000)
+			maxLength: envParseInteger('BROKER_MAX_LENGTH', 10_000)
 		});
 		forwardGatewayDispatches(container.gatewayClient, broker);
 	}

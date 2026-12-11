@@ -3,6 +3,7 @@ import { fetchGuildT } from '#lib/moderation/common/util';
 import { getLogPrefix } from '#utils/functions';
 import { readSettings } from '#lib/database';
 import { toErrorCodeResult } from '#common';
+import { hasUnresolvedAntiNukeIncident } from '#lib/moderation/antinuke/incidents';
 import { EventGatewayListener, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
 import type { GuildMember } from '@wolfstar/plugin-gateway';
 import { PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
@@ -32,7 +33,9 @@ export class UserListener extends EventGatewayListener<'guildMemberUpdate'> {
 		if (rules.length === 0) return;
 
 		const roleIds = new Set(next.roleIds);
-		const { add, remove } = getRoleRuleChanges(rules, roleIds);
+		const user = next.user ?? (await next.fetchUser());
+		const allowAdds = !(await hasUnresolvedAntiNukeIncident(next.guildId, user.id));
+		const { add, remove } = getRoleRuleChanges(rules, roleIds, allowAdds);
 		this.container.logger.debug(`[RoleRules] A member of ${next.guildId}: ${add.length} roles to give and ${remove.length} to take`);
 		if (add.length === 0 && remove.length === 0) return;
 
@@ -58,7 +61,6 @@ export class UserListener extends EventGatewayListener<'guildMemberUpdate'> {
 		);
 		if (toAdd.length === 0 && toRemove.size === 0) return;
 
-		const user = next.user ?? (await next.fetchUser());
 		const t = await fetchGuildT({ id: next.guildId });
 		const result = await toErrorCodeResult(
 			gatewayClient.api.guilds.editMember(

@@ -9,6 +9,18 @@ import type { TransformedArguments } from '@wolfstar/http-framework';
 // prettier-ignore
 declare module '@wolfstar/http-framework' {
   interface CommandOptionsRegistry {
+    'antinuke disable': {};
+    'antinuke enable': {};
+    'antinuke policy': {
+      category: 'Channels' | 'Roles' | 'Members' | 'Webhooks' | 'Expressions' | 'Bots' | 'Server';
+      duration?: number;
+      enabled?: boolean;
+      punishment?: 'StripRoles' | 'Timeout' | 'Kick' | 'Ban';
+      reset?: boolean;
+      threshold?: number;
+      window?: number;
+    };
+    'antinuke show': {};
     'appeal approve': {
       appeal: string;
       reason?: string;
@@ -141,13 +153,13 @@ declare module '@wolfstar/http-framework' {
       user: TransformedArguments.User;
     };
     'case archive': {
-      case: number;
+      case: string;
     };
     'case delete': {
-      case: number;
+      case: string;
     };
     'case edit': {
-      case: number;
+      case: string;
       duration?: string;
       reason?: string;
     };
@@ -157,7 +169,7 @@ declare module '@wolfstar/http-framework' {
       user?: TransformedArguments.User;
     };
     'case view': {
-      case: number;
+      case: string;
       show?: boolean;
     };
     'commands': {};

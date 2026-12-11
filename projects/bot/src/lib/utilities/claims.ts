@@ -59,6 +59,24 @@ export async function claimOnce(key: string, duration: number): Promise<boolean>
 	return (await claim(key, duration)) !== null;
 }
 
+/** Reads existing claims without taking one, including claims from other workers when Redis is available. */
+export async function hasAnyClaim(keys: readonly string[]): Promise<boolean> {
+	if (keys.length === 0) return false;
+	const now = Date.now();
+	if (keys.some((key) => (localClaims.get(key)?.expiresAt ?? 0) > now)) return true;
+
+	const { redis } = container;
+	if (redis?.status === 'ready') {
+		try {
+			return (await redis.exists(...keys.map((key) => `wolfstar:claims:${key}`))) > 0;
+		} catch (error) {
+			container.logger.error('[Claims] Could not read existing claims in Redis:', error);
+		}
+	}
+
+	return false;
+}
+
 /**
  * Releases a claim before it ends, for when what it was for could not be done after all, so the next one gets it. Only
  * the claim of the token is released: when it ended meanwhile and was claimed again, the new claim stays.

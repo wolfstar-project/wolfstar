@@ -1,5 +1,6 @@
 import { readSettings } from '#lib/database';
 import { readRoleRules } from '#lib/roles/rules';
+import { hasUnresolvedAntiNukeIncident } from '#lib/moderation/antinuke/incidents';
 import { client, createGuildMember, createRole, guild, guildMemberData, userData } from '#mocks/MockInstances';
 import { UserListener as GuildMemberAddListener } from '#root/listeners/guilds/members/guildMemberAdd';
 import { UserListener as RoleRulesListener } from '#root/listeners/guilds/members/guildMemberUpdateRoleRules';
@@ -17,6 +18,10 @@ vi.mock('#lib/database', async (importOriginal) => ({
 vi.mock('#lib/roles/rules', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/roles/rules')>()),
 	readRoleRules: vi.fn()
+}));
+vi.mock('#lib/moderation/antinuke/incidents', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/moderation/antinuke/incidents')>()),
+	hasUnresolvedAntiNukeIncident: vi.fn(async () => false)
 }));
 // A member who joins is also given back the nickname a moderator made sticky, which these ones do not have:
 vi.mock('wolfstar-database', async (importOriginal) => ({
@@ -88,6 +93,7 @@ describe('the roles module (modules.roles) in the listeners of the members', () 
 
 		// The edit gives Discord a reason in the language of the guild:
 		beforeAll(() => container.i18n.init());
+		beforeEach(() => vi.mocked(hasUnresolvedAntiNukeIncident).mockResolvedValue(false));
 
 		async function update(modulesRoles: boolean) {
 			mockSettings({ modulesRoles });
@@ -112,6 +118,11 @@ describe('the roles module (modules.roles) in the listeners of the members', () 
 				{ roles: [requiredRole.id, ruleRole.id] },
 				expect.anything()
 			);
+		});
+
+		test('GIVEN an unresolved Anti-Nuke incident THEN matching role rules do not restore roles', async () => {
+			vi.mocked(hasUnresolvedAntiNukeIncident).mockResolvedValue(true);
+			expect(await update(true)).not.toHaveBeenCalled();
 		});
 	});
 

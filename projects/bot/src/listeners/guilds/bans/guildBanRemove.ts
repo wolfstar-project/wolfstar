@@ -30,7 +30,13 @@ export class UserListener extends EventGatewayListener<'guildBanRemove'> {
 		if (context?.userId === process.env.CLIENT_ID) return;
 
 		await moderation.insert(
-			moderation.create({ user, moderator: context?.userId, reason: context?.reason, type: TypeVariation.Ban, metadata: TypeMetadata.Undo })
+			moderation.create({
+				user,
+				moderator: context?.userId,
+				reason: context?.reason,
+				type: TypeVariation.Ban,
+				metadata: TypeMetadata.Undo | TypeMetadata.Native
+			})
 		);
 	}
 }

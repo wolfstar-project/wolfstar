@@ -22,7 +22,28 @@ env:
     HUSKY: 0
 
 jobs:
+    # A pull request is checked against the main of the time it ran, so two of them that each add a migration can merge
+    # into a fork. `latest` is what the beta deploys, so a main whose chain is broken never becomes it:
+    migrations:
+        name: 🧭 Migration chain
+        runs-on: ubuntu-26.04-arm
+        permissions:
+            contents: read
+
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: 26
+
+            - name: 🧭 Check the migration chain
+              run: node projects/database/scripts/check-migrations.ts
+
     publish:
         name: Publish WolfStar Latest image to GHCR
+        needs: migrations
         uses: wolfstar-project/.github/.github/workflows/reusable-publish-image.yml@main
         secrets: inherit
