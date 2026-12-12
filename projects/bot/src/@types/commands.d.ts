@@ -179,6 +179,7 @@ declare module '@wolfstar/http-framework' {
     };
     'commands': {};
     'dehoist': {};
+    'feedback': {};
     'honeypot disable': {};
     'honeypot edit': {
       action?: 'Kick' | 'Softban' | 'Ban';
