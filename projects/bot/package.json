@@ -59,7 +59,7 @@
 		"@wolfstar/plugin-sharder": "^0.6.1",
 		"@wolfstar/plugin-subcommands-advanced": "^3.0.4",
 		"@wolfstar/shared-http-pieces": "^3.1.2",
-		"@wolfstar/shared-influx-pieces": "^1.2.0",
+		"@wolfstar/shared-influx-pieces": "^2.0.3",
 		"@wolfstar/start-banner": "^2.1.4",
 		"colorette": "^2.0.20",
 		"confusables": "^1.1.1",

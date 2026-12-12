@@ -21,10 +21,6 @@ overrides:
     prisma-orm-extension-typed-json>@prisma/orm-family-sql: 8.0.0-rc.13
     prisma-orm-extension-typed-json>@prisma/orm-framework: 8.0.0-rc.13
     '@prisma/orm-target-postgres': 8.0.0-rc.13
-    # @wolfstar/shared-influx-pieces 2.x (the same source on http-framework 7 and pieces 5) is not on npm yet:
-    # until it is, run 1.2.0 on the same http-framework and pieces as the bot, or there are two Containers.
-    '@wolfstar/shared-influx-pieces>@wolfstar/http-framework': ^7.0.3
-    '@wolfstar/shared-influx-pieces>@sapphire/pieces': ^5.0.2
 
 dedupePeers: true
 
