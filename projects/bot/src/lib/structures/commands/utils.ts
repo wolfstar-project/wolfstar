@@ -26,7 +26,7 @@ export type TranslationKey = ParseKeys<AnyNamespace>;
  * @param key - The key to translate.
  * @param options - The interpolation options.
  */
-export function translateKey(t: TFunction, key: TranslationKey, options?: Record<string, unknown>): string {
+export function translateKey<N extends AnyNamespace | 'globals'>(t: TFunction<N>, key: TranslationKey, options?: Record<string, unknown>): string {
 	return (t as unknown as (key: string, options?: Record<string, unknown>) => string)(key, options);
 }
 
@@ -40,6 +40,6 @@ export type Translator = (key: TranslationKey, options?: Record<string, unknown>
  *
  * @param t - The function to translate with, e.g. the one `getSupportedUserLanguageT(interaction)` returns.
  */
-export function createTranslator(t: TFunction): Translator {
+export function createTranslator<N extends AnyNamespace | 'globals'>(t: TFunction<N>): Translator {
 	return (key, options) => translateKey(t, key, options);
 }
