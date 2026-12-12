@@ -1,0 +1,6 @@
+{
+	"description": "Recuperar el último mensaje eliminado recientemente de un canal",
+	"embedTitle": "Mensaje capturado",
+	"messageEmpty": "No hay mensajes capturados en este canal.",
+	"name": "agachadiza"
+}

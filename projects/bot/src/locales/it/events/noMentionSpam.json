@@ -1,0 +1,6 @@
+{
+	"alert": "Fai attenzione a fare altre menzioni, perché stai per essere bannato per aver superato la soglia di menzioni di questo server.",
+	"footer": "[NOMENTIONSPAM]",
+	"message": "Il banhammer ha colpito e ora l'utente {{userTag}} con ID {{userId}} è stato bannato per spam di menzioni.\nNon preoccuparti! Sono qui per aiutarti! 😄",
+	"modlog": "[NOMENTIONSPAM] Automatico: soglia dello spam di menzioni superata.\nSoglia: {{threshold}}."
+}
