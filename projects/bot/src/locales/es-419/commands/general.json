@@ -9,22 +9,10 @@
 	"helpDescription": "Muestra todos los comandos o la descripción de uno.",
 	"helpDm": "📥 | La lista de comandos a los que tienes acceso ha sido enviada a tus mensajes directos.",
 	"helpExtended": {
-		"examples": [
-			"--cat",
-			"--all",
-			"Moderación",
-			"12",
-			"help"
-		],
+		"examples": ["--cat", "--all", "Moderación", "12", "help"],
 		"extendedHelp": "El comando de ayuda muestra una lista paginada de todos los comandos por sus categorías, o la información extendida de un comando si se especifica.\n\nSi utiliza `--categories` o `--cat`, puede obtener la lista de todas las categorías y la cantidad de comandos en cada una de ellas.",
 		"reminder": "El comando de ayuda **sólo** muestra los comandos que puedes utilizar. Para la lista completa, por favor visita <https://wolfstar.rocks/commands>.",
-		"usages": [
-			"--cat/--categories",
-			"--all",
-			"NombreDeCategoría",
-			"Página",
-			"NombreDeComando"
-		]
+		"usages": ["--cat/--categories", "--all", "NombreDeCategoría", "Página", "NombreDeComando"]
 	},
 	"helpNodm": "{{REDCROSS}} | Tienes los mensajes directos deshabilitados, por lo que no pude enviarte la lista de comandos."
 }

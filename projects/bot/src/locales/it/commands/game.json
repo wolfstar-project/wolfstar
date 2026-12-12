@@ -1,13 +1,9 @@
 {
 	"c4Description": "Gioca a Forza 4 con qualcuno.",
 	"c4Extended": {
-		"examples": [
-			"WolfStar"
-		],
+		"examples": ["WolfStar"],
 		"extendedHelp": "Questo gioco offre un'esperienza migliore su PC.\nForza 4 è un gioco di allineamento per due giocatori, in cui i giocatori scelgono prima un colore e poi, a turno, lasciano cadere dall'alto dei dischi colorati in una griglia verticale sospesa composta da sette colonne e sei righe.",
-		"usages": [
-			"Utente"
-		]
+		"usages": ["Utente"]
 	},
 	"c4Prompt": "Caro {{challengee}}, sei stato sfidato da {{challenger}} in un match di Forza Quattro. Fai clic sulla reazione 🇾 per accettare!",
 	"gamesBot": "Mi dispiace, ma non credo che vogliano smettere di fare ciò che stanno facendo per giocare con gli umani.",
@@ -369,15 +365,10 @@
 	],
 	"hungerGamesDescription": "Gioca agli Hunger Games con i tuoi amici!",
 	"hungerGamesExtended": {
-		"examples": [
-			"WolfStar, Katniss, Peeta, Clove, Cato, Johanna, Brutus, Blight"
-		],
+		"examples": ["WolfStar, Katniss, Peeta, Clove, Cato, Johanna, Brutus, Blight"],
 		"extendedHelp": "Basta discutere, che i giochi abbiano inizio!",
 		"reminder": "Puoi specificare `--autoskip` per saltare automaticamente dopo un certo periodo di tempo.",
-		"usages": [
-			"Utente1 Utente2 Utente3...",
-			"--autofill"
-		]
+		"usages": ["Utente1 Utente2 Utente3...", "--autofill"]
 	},
 	"hungerGamesResultDeaths_one": "**Si sente {{count, number}} colpo di cannone in lontananza.**",
 	"hungerGamesResultDeaths_many": "**Si sentono {{count, number}} colpi di cannone in lontananza.**",
@@ -391,13 +382,9 @@
 	"ticTacToeDescription": "Gioca a tris con qualcuno.",
 	"ticTacToeDraw": "Questa partita si è conclusa con un **pareggio**!\n{{board}}",
 	"ticTacToeExtended": {
-		"examples": [
-			"WolfStar"
-		],
+		"examples": ["WolfStar"],
 		"extendedHelp": "Il tris (noto anche come filetto o X e O) è un gioco con carta e matita per due giocatori, X e O, che a turno segnano le caselle di una griglia 3×3.\nIl giocatore che riesce a disporre tre dei propri simboli in fila orizzontale, verticale o diagonale vince la partita.",
-		"usages": [
-			"Utente"
-		]
+		"usages": ["Utente"]
 	},
 	"ticTacToePrompt": "Caro {{challengee}}, sei stato sfidato da {{challenger}} in un match di Tris. Fai clic sulla reazione 🇾 per accettare!",
 	"ticTacToeTurn": "({{icon}}) Turno di {{player}}!\n{{board}}",
@@ -409,36 +396,15 @@
 		"trivia": "Trivia"
 	},
 	"triviaExtended": {
-		"examples": [
-			"storia",
-			"libri multipli facili",
-			"videogiochi 45s"
-		],
+		"examples": ["storia", "libri multipli facili", "videogiochi 45s"],
 		"explainedUsage": [
-			[
-				"Categoria",
-				"La categoria da cui provengono le domande."
-			],
-			[
-				"multiplo/booleano/verofalso",
-				"Se vuoi una domanda a scelta multipla oppure vero/falso."
-			],
-			[
-				"facile/medio/difficile",
-				"Il livello di difficoltà delle domande poste."
-			],
-			[
-				"Intervallo di tempo",
-				"Il tempo a disposizione per rispondere. Il minimo è 1 secondo e il massimo è 1 minuto"
-			]
+			["Categoria", "La categoria da cui provengono le domande."],
+			["multiplo/booleano/verofalso", "Se vuoi una domanda a scelta multipla oppure vero/falso."],
+			["facile/medio/difficile", "Il livello di difficoltà delle domande poste."],
+			["Intervallo di tempo", "Il tempo a disposizione per rispondere. Il minimo è 1 secondo e il massimo è 1 minuto"]
 		],
 		"extendedHelp": "Rispondi qui a domande di cultura generale, con categorie che spaziano dai libri alla mitologia! (fornito da OpenTDB)\n\n**Categorie**: {{TRIVIA_CATEGORIES}}",
-		"usages": [
-			"Categoria",
-			"Categoria multiplo/booleano/verofalso",
-			"multiplo facile/medio/difficile",
-			"difficile 2m"
-		]
+		"usages": ["Categoria", "Categoria multiplo/booleano/verofalso", "multiplo facile/medio/difficile", "difficile 2m"]
 	},
 	"triviaIncorrect": "Mi dispiace, ma **{{attempt}}** non è la risposta corretta. Andrà meglio la prossima volta!",
 	"triviaInvalidCategory": "Categoria non valida: usa `WolfStar, help trivia` per un elenco delle categorie.",

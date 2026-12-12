@@ -1,13 +1,9 @@
 {
 	"c4Description": "Spiele Connect-Four mit jemandem.",
 	"c4Extended": {
-		"examples": [
-			"WolfStar"
-		],
+		"examples": ["WolfStar"],
 		"extendedHelp": "Dieses Spiel wird am besten auf dem PC gespielt.\nConnect Four ist ein Zwei-Spieler-Verbindungsspiel, bei dem die Spieler zuerst eine Farbe auswählen und dann farbige Scheiben von oben in ein raster aus Sieben Spalten und Sechs Reihen fallen lassen.",
-		"usages": [
-			"Benutzer"
-		]
+		"usages": ["Benutzer"]
 	},
 	"c4Prompt": "Lieber {{challengee}}, du wurdest von {{challenger}} in einem Connect-Four-Spiel herausgefordert. Klicken Sie auf die Reaktion 🇾, um zu akzeptieren!",
 	"gamesBot": "Es tut mir leid, aber ich glaube nicht, dass sie aufhören wollen, das zu tun, was sie tun, um mit Menschen zu spielen.",

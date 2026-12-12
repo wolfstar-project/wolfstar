@@ -1,13 +1,9 @@
 {
 	"c4Description": "Juega a Conecta Cuatro con alguien.",
 	"c4Extended": {
-		"examples": [
-			"WolfStar"
-		],
+		"examples": ["WolfStar"],
 		"extendedHelp": "Es mejor jugar a este juego en un PC.\nConecta Cuatro es un juego de conexión para dos jugadores en el que primero eligen un color y luego se turnan para dejar caer fichas de colores desde arriba en una cuadrícula vertical suspendida de siete columnas y seis filas.",
-		"usages": [
-			"Usuario"
-		]
+		"usages": ["Usuario"]
 	},
 	"c4Prompt": "Estimado {{challengee}}. Has sido desafiado por {{challenger}} en una partida de Cuatro en Raya. ¡Haz clic en la reacción 🇾 para aceptar!",
 	"gamesBot": "Lo siento, pero no creo que quieran dejar de hacer lo que están haciendo y jugar con humanos.",
@@ -369,15 +365,10 @@
 	],
 	"hungerGamesDescription": "¡Juega a Los juegos del hambre con tus amigos!",
 	"hungerGamesExtended": {
-		"examples": [
-			"WolfStar, Katniss, Peeta, Clove, Cato, Johanna, Brutus, Blight"
-		],
+		"examples": ["WolfStar, Katniss, Peeta, Clove, Cato, Johanna, Brutus, Blight"],
 		"extendedHelp": "¡Basta de hablar, que comiencen los juegos!",
 		"reminder": "Puedes especificar `--autoskip` para omitir automáticamente tras un tiempo.",
-		"usages": [
-			"Usuario1 Usuario2 Usuario3...",
-			"--autorrellenar"
-		]
+		"usages": ["Usuario1 Usuario2 Usuario3...", "--autorrellenar"]
 	},
 	"hungerGamesResultDeaths_one": "**Se oye {{count, number}} cañonazo en la distancia.**",
 	"hungerGamesResultDeaths_many": "**Se oyen {{count, number}} cañonazos en la distancia.**",
@@ -391,13 +382,9 @@
 	"ticTacToeDescription": "Juega al tres en raya con alguien.",
 	"ticTacToeDraw": "¡Esta partida terminó en **empate**!\n{{board}}",
 	"ticTacToeExtended": {
-		"examples": [
-			"WolfStar"
-		],
+		"examples": ["WolfStar"],
 		"extendedHelp": "El tres en raya (también conocido como ceros y cruces o X y O) es un juego de lápiz y papel para dos jugadores, X y O, que se turnan para marcar las casillas de una cuadrícula de 3×3.\nEl jugador que consiga colocar tres de sus marcas en una fila horizontal, vertical o diagonal gana la partida.",
-		"usages": [
-			"Usuario"
-		]
+		"usages": ["Usuario"]
 	},
 	"ticTacToePrompt": "Estimado {{challengee}}. Has sido desafiado por {{challenger}} en una partida de Tres en Raya. ¡Haz clic en la reacción 🇾 para aceptar!",
 	"ticTacToeTurn": "({{icon}}) ¡Turno de {{player}}!\n{{board}}",
@@ -409,36 +396,15 @@
 		"trivia": "Trivia"
 	},
 	"triviaExtended": {
-		"examples": [
-			"historial",
-			"libros múltiples fácil",
-			"videojuegos 45 s"
-		],
+		"examples": ["historial", "libros múltiples fácil", "videojuegos 45 s"],
 		"explainedUsage": [
-			[
-				"Categoría",
-				"La categoría de la que proceden las preguntas."
-			],
-			[
-				"multiple/boolean/truefalse",
-				"Si quieres una pregunta de opción múltiple o de verdadero/falso."
-			],
-			[
-				"easy/medium/hard",
-				"El nivel de dificultad de las preguntas formuladas."
-			],
-			[
-				"Duración",
-				"La cantidad de tiempo que tienes para responder. El mínimo es 1 segundo y el máximo es 1 minuto"
-			]
+			["Categoría", "La categoría de la que proceden las preguntas."],
+			["multiple/boolean/truefalse", "Si quieres una pregunta de opción múltiple o de verdadero/falso."],
+			["easy/medium/hard", "El nivel de dificultad de las preguntas formuladas."],
+			["Duración", "La cantidad de tiempo que tienes para responder. El mínimo es 1 segundo y el máximo es 1 minuto"]
 		],
 		"extendedHelp": "¡Responde aquí preguntas de cultura general, con categorías que van desde libros hasta mitología! (con tecnología de OpenTDB)\n\n**Categorías**: {{TRIVIA_CATEGORIES}}",
-		"usages": [
-			"Categoría",
-			"Categoría multiple/boolean/truefalse",
-			"múltiple easy/medium/hard",
-			"difícil 2m"
-		]
+		"usages": ["Categoría", "Categoría multiple/boolean/truefalse", "múltiple easy/medium/hard", "difícil 2m"]
 	},
 	"triviaIncorrect": "Lo siento, pero **{{attempt}}** no es la respuesta correcta. ¡Más suerte la próxima vez!",
 	"triviaInvalidCategory": "Categoría no válida: Usa `WolfStar, help trivia` para ver una lista de categorías.",

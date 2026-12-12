@@ -10,22 +10,10 @@
 	"rolesetDescription": "Manage unique role sets.",
 	"rolesetExtended": {
 		"explainedUsage": [
-			[
-				"add",
-				"Create a new roleset or add a role to an existing one."
-			],
-			[
-				"remove",
-				"Remove a role from an existing roleset."
-			],
-			[
-				"reset",
-				"Removes all roles from a roleset or, if not specified, all existing rolesets."
-			],
-			[
-				"list",
-				"Lists all rolesets."
-			]
+			["add", "Create a new roleset or add a role to an existing one."],
+			["remove", "Remove a role from an existing roleset."],
+			["reset", "Removes all roles from a roleset or, if not specified, all existing rolesets."],
+			["list", "Lists all rolesets."]
 		]
 	}
 }

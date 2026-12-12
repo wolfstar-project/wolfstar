@@ -4,32 +4,9 @@
 	"booleanDisabled": "Desabilitado",
 	"booleanEnabled": "Habilitado",
 	"booleanError": "No pude resolver `{{parameter}}` a un booleano, el único posible valor es: {{possibles}}",
-	"booleanFalseOptions": [
-		"falso",
-		"f",
-		"no",
-		"n",
-		"apagado",
-		"desabilitar",
-		"desabilitado",
-		"0",
-		"-"
-	],
-	"booleanTrueOptions": [
-		"verdadero",
-		"v",
-		"si",
-		"s",
-		"encendido",
-		"habilitar",
-		"habilitado",
-		"1",
-		"+"
-	],
-	"caseLatestOptions": [
-		"ultimo",
-		"último"
-	],
+	"booleanFalseOptions": ["falso", "f", "no", "n", "apagado", "desabilitar", "desabilitado", "0", "-"],
+	"booleanTrueOptions": ["verdadero", "v", "si", "s", "encendido", "habilitar", "habilitado", "1", "+"],
+	"caseLatestOptions": ["ultimo", "último"],
 	"categoryChannelError": "No pude resolver `{{parameter}}` a un canal de categoría, ¡por favor asegúrese de que escribió su nombre o ID correctamente!",
 	"channelError": "No pude resolver `{{parameter}}` a un canal, ¡asegúrate de que escribiste su nombre o ID correctamente!",
 	"command": "¡No pude resolver `{{parameter}}` a un comando! ¡Asegúrate de que escribiste su nombre o uno de sus alias correctamente!",
@@ -68,10 +45,7 @@
 	"rangeInvalid": "`{{parameter}}` debe ser un número o un rango de números.",
 	"rangeMax_other": "`{{parameter}}` acepta un rango de máximo {{maximum}} números",
 	"rangeMax_one": "`{{parameter}} acepta un máximo de {{maximum}} número",
-	"resetPossibles": [
-		"apagado",
-		"restablecer"
-	],
+	"resetPossibles": ["apagado", "restablecer"],
 	"roleError": "No pude resolver `{{parameter}}` a un rol, ¡por favor asegúrate de escribir su nombre o ID correctamente!\n\n> **Consejo**: ¡También puedes mencionarlo!",
 	"roleMissingGuild": "No pude resolver `{{parameter}}` porque este argumento requiere ser ejecutado en un canal de un servidor.",
 	"snowflake": "¡No pude resolver `{{parameter}}` a un copo de nieve válido! Son números con 17 a 18 dígitos, por ejemplo, ¡tu mensaje tiene un Snowflake de `{{message.id}}`!",

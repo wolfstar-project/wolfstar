@@ -1,13 +1,9 @@
 {
 	"c4Description": "Juega al Conecta Cuatro con alguien.",
 	"c4Extended": {
-		"examples": [
-			"WolfStar"
-		],
+		"examples": ["WolfStar"],
 		"extendedHelp": "Este juego se juega mejor en el ordenador.\n\nEl objetivo de Conecta 4 es alinear cuatro fichas sobre un tablero formado por seis filas y siete columnas. Cada jugador dispone de 21 fichas de un color.​ Por turnos, los jugadores deben introducir una ficha en la columna que prefieran (siempre que no esté completa) y ésta caerá a la posición más baja. Gana la partida el primero que consiga alinear cuatro fichas consecutivas de un mismo color en horizontal, vertical o diagonal.​ Si todas las columnas están llenas pero nadie ha hecho una fila válida, hay empate.",
-		"usages": [
-			"Usuario"
-		]
+		"usages": ["Usuario"]
 	},
 	"c4Prompt": "Estimado {{challengee}}. Has sido desafiado por {{challenger}} en una partida de Conecta 4. ¡Haz clic en la reacción to para aceptar!",
 	"gamesBot": "Lo siento, pero no creo que les gustaría dejar de hacer lo que están haciendo y jugar con los humanos.",
@@ -369,15 +365,10 @@
 	],
 	"hungerGamesDescription": "¡Juega a los Juegos de Hambre con tus amigos!",
 	"hungerGamesExtended": {
-		"examples": [
-			"WolfStar, Katniss, Peeta, Clove, Cato, Johanna, Brutus, Blight"
-		],
+		"examples": ["WolfStar, Katniss, Peeta, Clove, Cato, Johanna, Brutus, Blight"],
 		"extendedHelp": "Basta de discusión, ¡que comiencen los juegos del hambre!",
 		"reminder": "Puede especificar `--autoskip` para omitir automáticamente después de algún tiempo.",
-		"usages": [
-			"Usuario1 Usuario2 Usuario3...",
-			"--autofill"
-		]
+		"usages": ["Usuario1 Usuario2 Usuario3...", "--autofill"]
 	},
 	"hungerGamesResultDeaths_one": "**{{count, number}} disparo de cañón se puede escuchar en la distancia.**",
 	"hungerGamesResultDeaths_other": "**{{count, number}} disparos de cañón se pueden escuchar en la distancia.**",
@@ -390,13 +381,9 @@
 	"ticTacToeDescription": "Juega al Tres en Raya con alguien.",
 	"ticTacToeDraw": "¡Esta partida concluyó en un **empate**!\n{{board}}",
 	"ticTacToeExtended": {
-		"examples": [
-			"WolfStar"
-		],
+		"examples": ["WolfStar"],
 		"extendedHelp": "Tres en Raya es un juego de papel y lápiz para dos jugadores, X y O, que toman turnos marcando los espacios en una cuadrícula de 3×3.\nEl jugador que consigue colocar tres de sus marcas en una fila horizontal, vertical, o diagonal gana el juego.",
-		"usages": [
-			"Usuario"
-		]
+		"usages": ["Usuario"]
 	},
 	"ticTacToePrompt": "Estimado {{challengee}}. Has sido desafiado por {{challenger}} en una partida de Tres en Raya. ¡Haz clic en la reacción to para aceptar!",
 	"ticTacToeTurn": "({{icon}}) ¡Turno para {{player}}!\n{{board}}",
@@ -408,36 +395,15 @@
 		"trivia": "Trivia"
 	},
 	"triviaExtended": {
-		"examples": [
-			"history",
-			"books multiple easy",
-			"videogames 45s"
-		],
+		"examples": ["history", "books multiple easy", "videogames 45s"],
 		"explainedUsage": [
-			[
-				"Categoría",
-				"Las preguntas de la categoría se harán a continuación."
-			],
-			[
-				"multiple/boolean/truefalse",
-				"Si desea una opción múltiple o una pregunta verdadera/falsa."
-			],
-			[
-				"easy/medium/hard",
-				"El nivel de dificultad de las preguntas formuladas."
-			],
-			[
-				"Duración",
-				"La cantidad de tiempo que obtienes para responder. El mínimo es de 1 segundo y el máximo es de 1 minuto"
-			]
+			["Categoría", "Las preguntas de la categoría se harán a continuación."],
+			["multiple/boolean/truefalse", "Si desea una opción múltiple o una pregunta verdadera/falsa."],
+			["easy/medium/hard", "El nivel de dificultad de las preguntas formuladas."],
+			["Duración", "La cantidad de tiempo que obtienes para responder. El mínimo es de 1 segundo y el máximo es de 1 minuto"]
 		],
 		"extendedHelp": "Responda a preguntas de trivia aquí, ¡con categorías que van desde los libros hasta la mitología! (alimentado por OpenTDB)\n\n**Categorías**: {{TRIVIA_CATEGORIES}}",
-		"usages": [
-			"Categoría",
-			"Categoría multiple/boolean/truefalse",
-			"multiple easy/medium/hard",
-			"hard 2m"
-		]
+		"usages": ["Categoría", "Categoría multiple/boolean/truefalse", "multiple easy/medium/hard", "hard 2m"]
 	},
 	"triviaIncorrect": "Lo siento, pero **{{attempt}}** no es la respuesta correcta. ¡Buena suerte la próxima vez!",
 	"triviaInvalidCategory": "Categoría no válida: Por favor usa `WolfStar, help trivia` para leer la lista de categorías.",

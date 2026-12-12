@@ -5,32 +5,9 @@
 	"booleanDisabled": "Disabilitato",
 	"booleanEnabled": "Abilitato",
 	"booleanError": "Non sono riuscito a risolvere `{{parameter}}` in un valore booleano, l'unico valore possibile è: {{possibles}}",
-	"booleanFalseOptions": [
-		"falso",
-		"f",
-		"no",
-		"n",
-		"spento",
-		"disabilitare",
-		"disabilitato",
-		"0",
-		"-"
-	],
-	"booleanTrueOptions": [
-		"vero",
-		"t",
-		"sì",
-		"s",
-		"attivo",
-		"abilitare",
-		"abilitato",
-		"1",
-		"+"
-	],
-	"caseLatestOptions": [
-		"ultimo",
-		"più recente"
-	],
+	"booleanFalseOptions": ["falso", "f", "no", "n", "spento", "disabilitare", "disabilitato", "0", "-"],
+	"booleanTrueOptions": ["vero", "t", "sì", "s", "attivo", "abilitare", "abilitato", "1", "+"],
+	"caseLatestOptions": ["ultimo", "più recente"],
 	"caseNoEntries": "Non è stato possibile associare `{{parameter}}` a un caso, poiché non ci sono casi di moderazione in questo server!",
 	"caseNotInThisGuild": "In qualche modo ho associato `{{parameter}}` a un caso, ma non appartiene a questo server!",
 	"caseUnknownEntry": "Non sono riuscito a risolvere `{{parameter}}` in un caso, assicurati di aver digitato correttamente il suo numero!",
@@ -77,10 +54,7 @@
 	"rangeMax_one": "`{{parameter}}` accetta un intervallo di massimo {{maximum}} numero",
 	"rangeMax_many": "`{{parameter}}` accetta un intervallo di massimo {{maximum}} numeri",
 	"rangeMax_other": "`{{parameter}}` accetta un intervallo di massimo {{maximum}} numeri",
-	"resetPossibles": [
-		"spento",
-		"reimposta"
-	],
+	"resetPossibles": ["spento", "reimposta"],
 	"roleError": "Non sono riuscito a risolvere `{{parameter}}` in un ruolo, assicurati di aver digitato correttamente il suo nome o ID!\n\n> **Suggerimento**: puoi anche menzionarlo!",
 	"roleMissingGuild": "Non sono stato in grado di risolvere `{{parameter}}` perché questo argomento richiede di essere eseguito in un canale del server.",
 	"snowflake": "Non è stato possibile risolvere `{{parameter}}` in uno snowflake valido! Sono numeri di 17 o 18 cifre; ad esempio, il tuo messaggio ha uno snowflake pari a `{{message.id}}`!",

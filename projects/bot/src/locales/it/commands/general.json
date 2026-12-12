@@ -10,22 +10,10 @@
 	"helpDescription": "Mostra tutti i comandi o la descrizione di uno di essi.",
 	"helpDm": "📥 | L'elenco dei comandi a cui hai accesso è stato inviato nei tuoi messaggi privati.",
 	"helpExtended": {
-		"examples": [
-			"--cat",
-			"--tutti",
-			"Moderazione",
-			"12",
-			"aiuto"
-		],
+		"examples": ["--cat", "--tutti", "Moderazione", "12", "aiuto"],
 		"extendedHelp": "Il comando help mostra un elenco impaginato di tutti i comandi suddivisi per categoria oppure, se specificato, le informazioni dettagliate di un comando.\n\nSe usi `--categories` o `--cat`, puoi ottenere l'elenco di tutte le categorie e il numero di comandi presenti in ciascuna di esse.",
 		"reminder": "Il comando help mostra **solo** i comandi che puoi usare. Per l'elenco completo, visita <https://wolfstar.rocks/commands>.",
-		"usages": [
-			"--cat/--categorie",
-			"--tutti",
-			"NomeCategoria",
-			"Pagina",
-			"NomeComando"
-		]
+		"usages": ["--cat/--categorie", "--tutti", "NomeCategoria", "Pagina", "NomeComando"]
 	},
 	"helpNodm": "{{REDCROSS}} | Hai i messaggi diretti disabilitati, quindi non ho potuto inviarti l'elenco dei comandi.",
 	"v7Description": "Ottiene le informazioni riguardanti Skyra v7",

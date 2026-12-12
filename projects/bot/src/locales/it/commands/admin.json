@@ -14,34 +14,13 @@
 			"regioni Africa America Asia Europa"
 		],
 		"explainedUsage": [
-			[
-				"aggiungi",
-				"Crea un nuovo set di ruoli o aggiungi un ruolo a uno esistente."
-			],
-			[
-				"rimuovere",
-				"Rimuovi un ruolo da un set di ruoli esistente."
-			],
-			[
-				"reimposta",
-				"Rimuove tutti i ruoli da un set di ruoli o, se non specificato, da tutti i set di ruoli esistenti."
-			],
-			[
-				"elenco",
-				"Elenca tutti i set di ruoli."
-			],
-			[
-				"automatico",
-				"Aggiunge o rimuove un set di ruoli."
-			],
-			[
-				"RuoloNome",
-				"Il nome del set di ruoli"
-			],
-			[
-				"Ruolo1 Ruolo2 Ruolo3",
-				"I ruoli da aggiungere al set di ruoli"
-			]
+			["aggiungi", "Crea un nuovo set di ruoli o aggiungi un ruolo a uno esistente."],
+			["rimuovere", "Rimuovi un ruolo da un set di ruoli esistente."],
+			["reimposta", "Rimuove tutti i ruoli da un set di ruoli o, se non specificato, da tutti i set di ruoli esistenti."],
+			["elenco", "Elenca tutti i set di ruoli."],
+			["automatico", "Aggiunge o rimuove un set di ruoli."],
+			["RuoloNome", "Il nome del set di ruoli"],
+			["Ruolo1 Ruolo2 Ruolo3", "I ruoli da aggiungere al set di ruoli"]
 		],
 		"extendedHelp": "Un set di ruoli è un gruppo di ruoli che WolfStar identifica come univoci per tutti i membri del server, ovvero un set di ruoli denominato `region` potrebbe includere i ruoli `Africa`, `America`, `Asia` ed `Europe`, e i membri potranno averne solo uno. È una sorta di \"regola\" applicata nelle tre situazioni seguenti:\n\n- Quando qualcuno ottiene un ruolo tramite il comando `roles`.\n- Quando qualcuno ottiene un ruolo tramite i ruoli a reazione.\n- Quando qualcuno riceve un ruolo manualmente o da un altro bot.",
 		"reminder": "Questo comando può aggiungere e/o rimuovere più ruoli contemporaneamente.",

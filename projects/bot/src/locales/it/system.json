@@ -34,9 +34,5 @@
 	"parseError": "{{REDCROSS}} Non sono riuscito a elaborare i dati ricevuti, scusa~!",
 	"queryFail": "Mi dispiace, ma l'applicazione non è riuscita a elaborare la richiesta. Hai scritto correttamente il nome?",
 	"reminderHeader": "⏲ Ehi! Hai chiesto di ricevere un promemoria alle {{timestamp}} su:",
-	"textPromptAbortOptions": [
-		"interrompi",
-		"annulla",
-		"interrompi"
-	]
+	"textPromptAbortOptions": ["interrompi", "annulla", "interrompi"]
 }

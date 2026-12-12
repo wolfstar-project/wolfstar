@@ -1,12 +1,8 @@
 {
 	"c4Extended": {
-		"examples": [
-			"WolfStar"
-		],
+		"examples": ["WolfStar"],
 		"extendedHelp": "В эту игру лучше всего играть на ПК.\nСоедини 4 (Четыре в ряд) - это игра на двоих, в которой игроки сначала выбирают цвет, а затем ходят по очереди, бросая фишки в ячейки вертикально расположенной решётки. Решётка состоит из семи столбцов, каждый из которых содержит шесть ячеек. Выигрывает тот, кто первым выстроит ряд из четырёх фишек своего цвета по горизонтали, по вертикали или по диагонали.",
-		"usages": [
-			"Пользователь"
-		]
+		"usages": ["Пользователь"]
 	},
 	"gamesPromptDeny": "Сожалею, но соперник отказался играть.",
 	"hgBloodbath": [
@@ -271,10 +267,7 @@
 		"{1} выслеживает и убивает {2T}."
 	],
 	"hungerGamesExtended": {
-		"usages": [
-			"Пользователь1 Пользователь2 Пользователь3...",
-			"--autofill"
-		]
+		"usages": ["Пользователь1 Пользователь2 Пользователь3...", "--autofill"]
 	},
 	"hungerGamesResultHeaderMoon": "Ночь {{game.turn}}",
 	"hungerGamesResultHeaderSun": "День {{game.turn}}",
@@ -282,12 +275,8 @@
 	"hungerGamesWinner": "И победитель... {{winner}}!",
 	"ticTacToeDraw": "Этот матч завершился **ничьей**!\n{{board}}",
 	"ticTacToeExtended": {
-		"examples": [
-			"WolfStar"
-		],
-		"usages": [
-			"Пользователь"
-		]
+		"examples": ["WolfStar"],
+		"usages": ["Пользователь"]
 	},
 	"ticTacToeWinner": "Победитель... {{winner}}!\n{{board}}",
 	"triviaEmbedTitles": {
@@ -295,21 +284,10 @@
 	},
 	"triviaExtended": {
 		"explainedUsage": [
-			[
-				"Категория",
-				"Категория, из которой задаются вопросы."
-			],
-			[
-				"multiple/boolean/truefalse"
-			],
-			[
-				"easy/medium/hard",
-				"Уровень сложности задаваемых вопросов."
-			]
+			["Категория", "Категория, из которой задаются вопросы."],
+			["multiple/boolean/truefalse"],
+			["easy/medium/hard", "Уровень сложности задаваемых вопросов."]
 		],
-		"usages": [
-			"Категория",
-			"Категория multiple/boolean/truefalse"
-		]
+		"usages": ["Категория", "Категория multiple/boolean/truefalse"]
 	}
 }

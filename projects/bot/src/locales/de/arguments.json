@@ -1,32 +1,9 @@
 {
 	"booleanDisabled": "Deaktiviert",
 	"booleanEnabled": "Aktiviert",
-	"booleanFalseOptions": [
-		"falsch",
-		"f",
-		"Nein",
-		"n",
-		"Aus",
-		"deaktivieren",
-		"deaktiviert",
-		"0",
-		"-"
-	],
-	"booleanTrueOptions": [
-		"wahr",
-		"t",
-		"Ja",
-		"j",
-		"an",
-		"aktivieren",
-		"aktiviert",
-		"1",
-		"+"
-	],
-	"caseLatestOptions": [
-		"letztes",
-		"neuestes"
-	],
+	"booleanFalseOptions": ["falsch", "f", "Nein", "n", "Aus", "deaktivieren", "deaktiviert", "0", "-"],
+	"booleanTrueOptions": ["wahr", "t", "Ja", "j", "an", "aktivieren", "aktiviert", "1", "+"],
+	"caseLatestOptions": ["letztes", "neuestes"],
 	"command": "Ich konnte `{{parameter}}` nicht in einen Command auflösen, bitte stelle sicher, dass du den Namen oder den Alias korrekt eingegeben hast!",
 	"dateFormats": "- `2016-11-24` (JJJJ-MM-TT)\n- `2016-11-24T23:56` (JJJJ-MM-DDTHH:mm)\n- `2016-11-24T23:56:12` (JJJJ-MM-DDTHH:mm:ss)\n- `2016-11-24T23:56:12.000` (JJJJ-MM-DDTHH:mm:ss.ss)\n\n> **Tipp**: Die letzten 3 Formate akzeptieren `Z` am Ende, um die Zeit als UTC zu markieren. Alternativ kannst du den Offset deiner Zeitzone eingeben, indem du `+HH:MM` hinzufügst, z.B. `+01:00`.",
 	"duration": "Ich konnte `{{parameter}}` nicht zu einer gültigen Dauer auflösen, hier sind einige der gültigen Formate:\n\n$t(arguments:durationFormats)",
@@ -38,10 +15,7 @@
 	"newsChannel": "Ich konnte `{{parameter}}` nicht zu einem Ankündigungschannel auflösen, bitte stelle sicher, dass du seinen Namen oder seine ID korrekt eingegeben hast!\n\n> **Tipp**: Du kannst ihn auch erwähnen!",
 	"numberTooSmall": "Der Parameter `{{parameter}}` ist zu niedrig! Er muss mindestens {{minimum}} sein!",
 	"piece": "Ich konnte `{{parameter}}` nicht zu einem Stück auflösen! Stelle sicher, dass du seinen Namen oder einen seiner Aliase korrekt eingegeben hast!",
-	"resetPossibles": [
-		"Aus",
-		"Zurücksetzen"
-	],
+	"resetPossibles": ["Aus", "Zurücksetzen"],
 	"roleMissingGuild": "Ich konnte `{{parameter}}` nicht auflösen, da dieses Argument in einem Server Channel ausgeführt werden muss.",
 	"snowflake": "Ich konnte `{{parameter}}` nicht zu einer gültigen snowflake auflösen! Es sind Zahlen mit 17 bis 18 Ziffern, zum Beispiel, deine Nachricht hat die snowflake `{{message.id}}`!",
 	"stringTooLong": "Der Parameter `{{parameter}}` ist zu lang! Er muss kürzer als {{maximum}} sein)!",

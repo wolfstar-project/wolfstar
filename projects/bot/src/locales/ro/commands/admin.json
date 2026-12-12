@@ -33,26 +33,11 @@
 			"regions Africa America Asia Europa"
 		],
 		"explainedUsage": [
-			[
-				"add",
-				"Creați un nou roleset sau adăugați un rol la unul existent."
-			],
-			[
-				"remove",
-				"Elimină un rol dintr-un roleset existent."
-			],
-			[
-				"reset",
-				"Elimină toate rolurile dintr-un roleset sau, dacă nu este specificat, toate roleset-urile existente."
-			],
-			[
-				"list",
-				"Listează toate seturile de role-uri."
-			],
-			[
-				"auto",
-				"Adaugă sau elimină un set de roluri."
-			]
+			["add", "Creați un nou roleset sau adăugați un rol la unul existent."],
+			["remove", "Elimină un rol dintr-un roleset existent."],
+			["reset", "Elimină toate rolurile dintr-un roleset sau, dacă nu este specificat, toate roleset-urile existente."],
+			["list", "Listează toate seturile de role-uri."],
+			["auto", "Adaugă sau elimină un set de roluri."]
 		],
 		"extendedHelp": "Un set de roluri este un grup de roluri pe care WolfStar le identifică ca fiind unice pentru toți membrii din server, ca de exemplu un roleset numit `regiune` ar putea avea rolurile `Africa`, `America`, `Asia` şi `Europa`, iar membrii vor putea avea doar unul dintre ele. Este ca un fel de \"regulă\" care se aplică în următoarele trei situaţii:\n\n- Când cineva revendică un rol prin comanda `roles`.\n- Când cineva revendică un rol prin roluri de reacție.\n- Când cineva primește un rol fie manual, fie de la un alt bot.",
 		"reminder": "Această comandă poate adăuga și/sau elimina mai multe roluri în același timp."
