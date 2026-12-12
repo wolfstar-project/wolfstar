@@ -45,7 +45,7 @@
 		"@wolfstar/decorators": "^0.1.5",
 		"@wolfstar/env-utilities": "^3.0.2",
 		"@wolfstar/experiments": "^0.1.1",
-		"@wolfstar/http-framework": "^7.0.3",
+		"@wolfstar/http-framework": "^7.0.4",
 		"@wolfstar/http-framework-utilities": "^0.1.5",
 		"@wolfstar/kit": "^0.3.1",
 		"@wolfstar/plugin-api": "^4.0.1",
