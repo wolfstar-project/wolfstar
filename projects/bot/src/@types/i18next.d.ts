@@ -982,6 +982,20 @@ declare module "i18next" {
         transferLegacyRuleFailed: "The **{{rule}}** filter could not become an auto-moderation rule: {{reason}} Create it by hand with `/automod create`, with the values the old bot had.";
         transferLegacySettingFailed: "{{name}} could not be imported: {{reason}} Set **{{target}}** by hand from `/settings server`.";
       };
+      "commands/feedback": {
+        name: "feedback";
+        description: "Tell the developers what you think of WolfStar, with images if you want.";
+        modalTitle: "Send feedback";
+        messageLabel: "Message";
+        messagePlaceholder: "What happened, or what would you like to see?";
+        imagesLabel: "Images";
+        imagesDescription: "Optional. Up to {{count}} screenshots or pictures.";
+        empty: "Write a message first, then send the form again.";
+        imagesFailed: "I could not read one of your images. Use pictures of 10 MB or less, then try again.";
+        sent: "Thanks! Your feedback reached the developers.";
+        failed: "Your feedback did not reach the developers. Try again in a few minutes.";
+        unavailable: "I cannot send feedback right now. Write to the support server instead.";
+      };
       "commands/help": {
         "/antinuke": {
           extendedHelp: "Shows and changes the Anti-Nuke, which counts what each member does to the server from the audit log: channels, roles, bans and kicks, webhooks, emojis and stickers deleted, apps added and changes of the server. Who makes more actions of a category than its threshold within its window is stopped (their roles are taken by default) and an incident is sent to `anti-nuke.log-channel`, with a button to give the roles back once you know the account is safe.\nThe administrators read it; only the owner and the users of `anti-nuke.immune-users` change it, and only the owner changes who is immune.";
@@ -1080,6 +1094,11 @@ declare module "i18next" {
         "/dehoist": {
           extendedHelp: "Cleans the names of every member who hoists themselves to the top of the member list with a character such as `!` or `.` at the start of their nickname, by replacing it. The progress is shown as it goes, only to you.";
           reminder: "This needs **{{ManageNicknames, permissions}}**, and I only rename the members whose highest role is below mine. To clean the names as the members join or rename themselves, turn `moderation.dehoist` on in `/settings server`.";
+        };
+        "/feedback": {
+          extendedHelp: "Opens a form to write to the developers of the bot: a message, and up to three images if you want. It goes straight to the developers, who read every one.";
+          examples: [""];
+          reminder: "You are told it was sent only when it reached the developers.";
         };
         "/honeypot": {
           extendedHelp: "Sets up a honeypot: a channel no member has a reason to write in, so whoever writes there is a spam bot or a hacked account. Their message is deleted and they are kicked, softbanned (the default) or banned, as a case of the moderation log, which for the last two deletes what they sent in the last hour; every catch is reported to the `logs` channel.\n`setup` creates the channel at the top of the list when you do not give one, and I can keep a warning in it, rename it every day and post in it so it does not look abandoned.";
