@@ -1,0 +1,52 @@
+name: Tolgee Source Push
+
+# `tolgee-sync.yml` only pulls translations. This workflow is the other direction: it sends the
+# English source (the repository is its source of truth) so keys added or reworded in a pull
+# request exist on Tolgee for translators. Only `en-US` is pushed, so no other language is touched.
+
+on:
+    push:
+        branches:
+            - main
+        paths:
+            - projects/bot/src/locales/en-US/**
+            - .github/workflows/tolgee-push.yml
+    workflow_dispatch:
+
+concurrency:
+    group: tolgee-push
+    cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+    PushSource:
+        name: 🌐 Push English source strings to Tolgee
+        runs-on: ubuntu-26.04-arm
+        timeout-minutes: 15
+        permissions:
+            contents: read
+
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+              name: 🟧 Install pnpm
+
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: lts/*
+
+            # The Tolgee CLI and varlock are root dependencies; the job holds a secret, so no lifecycle scripts.
+            - name: 📦 Install dependencies (root only, no scripts)
+              run: pnpm install --frozen-lockfile --filter . --ignore-scripts
+
+            # `OVERRIDE` is limited to `en-US` by `--languages`: a reworded English string replaces the one on
+            # Tolgee (its translations become outdated) and new keys are created. Keys removed from the
+            # repository are left on Tolgee on purpose, `--remove-other-keys` would delete their translations.
+            - name: 🌐 Push English source strings
+              env:
+                  TOLGEE_API_KEY: ${{ secrets.TOLGEE_API_KEY }}
+              run: pnpm tolgee:push --force-mode OVERRIDE

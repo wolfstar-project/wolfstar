@@ -153,6 +153,7 @@ Configuration is described by [Varlock](https://varlock.dev) schemas instead of 
 - **Slash command names:** keys `name` / `*Name` whose en-US value is a valid Discord command name are lowercased on pull (Tolgee holds `Avviso` where Discord needs `avviso`); a name that cannot be made valid is rejected and reported. `tests/languages/locales.test.ts` fails on any uppercase localized name
 - **Sanitizing helpers:** `scripts/lib/locale-sanitize.ts`, shared with `tests/languages/locales.test.ts` so the definition of a valid locale file lives in one place
 - **Automated sync:** `.github/workflows/tolgee-sync.yml` runs `pnpm tolgee:pull` nightly (02:00 UTC), validates the result with `pnpm vitest run tests/languages`, and opens/updates a PR from the fixed `i18n` branch — don't hand-edit non-`en-US` locale files, they get overwritten by the next sync
+- **Automated push:** the sync only pulls. `.github/workflows/tolgee-push.yml` runs `pnpm tolgee:push --force-mode OVERRIDE` on every push to `main` that touches `projects/bot/src/locales/en-US` (and on `workflow_dispatch`), so new and reworded English strings reach Tolgee without a manual push. `--languages en-US` keeps it to the source language; keys removed from the repository stay on Tolgee (no `--remove-other-keys`)
 - Requires `TOLGEE_API_KEY` in the environment for push/pull; never commit it
 
 ## Plan Directory
