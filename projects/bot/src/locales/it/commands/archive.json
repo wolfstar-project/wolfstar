@@ -1,0 +1,22 @@
+{
+	"archiveDescription": "Salva e leggi i messaggi recenti dei membri.",
+	"archiveName": "archivio",
+	"created_one": "Cronologia {{id}} di {{user}} salvata, con {{count, number}} messaggio.",
+	"created_many": "Cronologia {{id}} di {{user}} salvata, con {{count, number}} messaggi.",
+	"created_other": "Cronologia {{id}} di {{user}} salvata, con {{count, number}} messaggi.",
+	"createDescription": "Salva i messaggi inviati da un membro negli ultimi 14 giorni.",
+	"createName": "crea",
+	"listDescription": "Elenca le cronologie dei messaggi più recenti.",
+	"listEmpty": "Non ci sono cronologie dei messaggi.",
+	"listLine_one": "{{id}}: {{user}}, {{count, number}} messaggio, {{time}} di {{moderator}}",
+	"listLine_many": "{{id}}: {{user}}, {{count, number}} messaggi, {{time}} di {{moderator}}",
+	"listLine_other": "{{id}}: {{user}}, {{count, number}} messaggi, {{time}} di {{moderator}}",
+	"listName": "elenco",
+	"notFound": "Non esiste una cronologia con quell'ID oppure è scaduta.",
+	"optionsCaseDescription": "Il caso a cui si riferisce la cronologia.",
+	"optionsCaseName": "caso",
+	"optionsIdDescription": "L'ID della cronologia mostrato da /archive list.",
+	"optionsIdName": "id",
+	"showDescription": "Ottieni il file della cronologia dei messaggi.",
+	"showName": "mostra"
+}

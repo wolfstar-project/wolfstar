@@ -1,0 +1,42 @@
+{
+	"discordAbortError": "Ho riscontrato un piccolo errore di rete durante l'invio del messaggio a Discord, esegui di nuovo questo comando!",
+	"exceededLengthChooseOutput": "Scegli una delle seguenti opzioni: {{output, orList}}",
+	"exceededLengthOutput": "**Output**:{{output}}",
+	"exceededLengthOutputConsole": "Risultato inviato alla console.",
+	"exceededLengthOutputFile": "Risultato inviato come file.",
+	"exceededLengthOutputHastebin": "Risultato inviato a hastebin: {{url}}",
+	"exceededLengthOutputTime": "{{time}}",
+	"exceededLengthOutputType": "**Tipo**:{{type}}",
+	"externalServerError": "Il servizio esterno che utilizziamo non è riuscito a elaborare il nostro messaggio. Riprova più tardi.",
+	"fetchBansFail": "Impossibile recuperare i ban. Ho il permesso **{{ADMINISTRATOR, permissions}}**?",
+	"helpTitles": {
+		"aliases": "🖇️ | **Alias**",
+		"examples": "🔗 | **Esempi**",
+		"explainedUsage": "⚙ | **Utilizzo spiegato**",
+		"extendedHelp": "🔍 | **Guida estesa**",
+		"possibleFormats": "🔢 | **Formati possibili**",
+		"reminders": "⏰ | **Promemoria**",
+		"usages": "📝 | **Utilizzo del comando**"
+	},
+	"jumpTo": "Vai al messaggio ►",
+	"loading": [
+		"{{LOADING}} Osservando i criceti correre...",
+		"{{LOADING}} Ricerca di persone a nascondino...",
+		"{{LOADING}} Tentativo di interpretare questo comando...",
+		"{{LOADING}} Recupero dei dati dal cloud...",
+		"{{LOADING}} Calibrazione delle lenti...",
+		"{{LOADING}} Sto giocando a sasso, carta, forbici...",
+		"{{LOADING}} Sintonizzazione sulle frequenze giuste...",
+		"{{LOADING}} Reticolazione delle spline..."
+	],
+	"messagePromptTimeout": "Il prompt è scaduto.",
+	"noResults": "Non sono riuscito a trovare risultati per questa ricerca",
+	"parseError": "{{REDCROSS}} Non sono riuscito a elaborare i dati ricevuti, scusa~!",
+	"queryFail": "Mi dispiace, ma l'applicazione non è riuscita a elaborare la richiesta. Hai scritto correttamente il nome?",
+	"reminderHeader": "⏲ Ehi! Hai chiesto di ricevere un promemoria alle {{timestamp}} su:",
+	"textPromptAbortOptions": [
+		"interrompi",
+		"annulla",
+		"interrompi"
+	]
+}

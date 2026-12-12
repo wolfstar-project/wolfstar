@@ -1,0 +1,24 @@
+{
+	"discordAbortError": "I had a small network error when messaging Discord. Please run this command again!",
+	"fetchBansFail": "Failed to fetch bans. Do I have the **{{ADMINISTRATOR, permissions}}** permission?",
+	"helpTitles": {
+		"aliases": "🖇️ | **Aliases**",
+		"examples": "🔗 | **Examples**",
+		"explainedUsage": "⚙ | **Explained usage**",
+		"extendedHelp": "🔍 | **Extended Help**",
+		"possibleFormats": "🔢 | **Possible formats**",
+		"reminders": "⏰ | **Reminder**",
+		"usages": "📝 | **Command Usage**"
+	},
+	"jumpTo": "Jump to Message ►",
+	"loading": [
+		"{{LOADING}} Watching hamsters run...",
+		"{{LOADING}} Finding people in hide-and-seek...",
+		"{{LOADING}} Trying to figure out this command...",
+		"{{LOADING}} Fetching data from the cloud...",
+		"{{LOADING}} Calibrating lenses...",
+		"{{LOADING}} Playing rock, paper, scissors...",
+		"{{LOADING}} Tuning in to the right frequencies...",
+		"{{LOADING}} Reticulating splines..."
+	]
+}

@@ -1,0 +1,5 @@
+{
+	"embedDescription": "¡{{userName}} está en directo!",
+	"embedDescriptionWithGame": "¡{{userName}} está en directo - Transmitiendo {{gameName}}!",
+	"offlinePostfix": "Notificaciones de Twitch de Skyra"
+}

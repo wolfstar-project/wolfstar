@@ -1,0 +1,7 @@
+{
+	"aborted": "Prompt interrotto correttamente.",
+	"attemptFailed": "Input non valido. Tentativo **{{attempt}}** su **{{maxAttempts}}**\n{{list}}",
+	"multipleChoice_one": "C'è {{count, number}} risultato. Scegli un numero tra 1 e {{count, number}}, oppure scrivi **`CANCEL`** per annullare la richiesta.\n{{list}}",
+	"multipleChoice_many": "Ci sono {{count, number}} risultati. Scegli un numero tra 1 e {{count, number}}, oppure scrivi **`CANCEL`** per annullare la richiesta.\n{{list}}",
+	"multipleChoice_other": "Ci sono {{count, number}} risultati. Scegli un numero tra 1 e {{count, number}}, oppure scrivi **`CANCEL`** per annullare la richiesta.\n{{list}}"
+}

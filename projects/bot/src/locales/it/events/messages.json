@@ -1,0 +1,22 @@
+{
+	"logDetails": "Da: {{user}}   In: {{channel}}",
+	"logFooter": "Autore: {{userId}} | ID messaggio: {{messageId}}",
+	"logGetUserId": "Ottieni ID utente",
+	"logJumpToMessage": "Vai al messaggio",
+	"logTitleDelete": "Messaggio eliminato",
+	"logTitleUpdate": "Messaggio modificato",
+	"messageDeleteBulk_one": "{{count, number}} messaggio eliminato in {{channel}} da {{author}}",
+	"messageDeleteBulk_many": "{{count, number}} messaggi eliminati in {{channel}} da {{author}}",
+	"messageDeleteBulk_other": "{{count, number}} messaggi eliminati in {{channel}} da {{author}}",
+	"messageDeleteBulkFooter": "Più messaggi eliminati",
+	"messageDeleteBulkUnknown_one": "{{count, number}} messaggio eliminato in {{channel}}",
+	"messageDeleteBulkUnknown_many": "{{count, number}} messaggi eliminati in {{channel}}",
+	"messageDeleteBulkUnknown_other": "{{count, number}} messaggi eliminati in {{channel}}",
+	"messageDeleteUnknown": "Messaggio sconosciuto eliminato • {{channel}}",
+	"messageNotFound": "Messaggio sconosciuto",
+	"messageUpdateAfter": "Dopo",
+	"messageUpdateBefore": "Prima",
+	"messageUpdateEmpty": "*(nessun testo)*",
+	"messageUpdateUnknown": "Messaggio sconosciuto modificato • {{channel}}",
+	"voiceActivityFooter": "Attività vocale"
+}

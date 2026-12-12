@@ -1,0 +1,14 @@
+{
+	"contextMenuName": "Inspeccionar permisos",
+	"description": "Obtener los permisos del usuario",
+	"name": "permisos",
+	"optionsListAllDescription": "Si se muestran o no los permisos que no son de moderación (valor predeterminado: Falso)",
+	"optionsListAllName": "listar-todo",
+	"optionsListMissingDescription": "Si se muestran o no los permisos no concedidos (valor predeterminado: Falso)",
+	"optionsListMissingName": "lista-sin-nombre",
+	"optionsShowDescription": "Mostrar o no el mensaje públicamente (predeterminado: Falso)",
+	"optionsShowName": "mostrar",
+	"optionsUserDescription": "El usuario cuyos permisos se inspeccionarán",
+	"optionsUserName": "usuario",
+	"title": "Permisos para {{username}} ({{id}})"
+}

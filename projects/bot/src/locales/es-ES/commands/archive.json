@@ -1,0 +1,22 @@
+{
+	"archiveDescription": "Guarda y lee los mensajes recientes de los miembros.",
+	"archiveName": "archivo",
+	"created_one": "Historial {{id}} de {{user}} guardado, con {{count, number}} mensaje.",
+	"created_many": "Historial {{id}} de {{user}} guardado, con {{count, number}} mensajes.",
+	"created_other": "Historial {{id}} de {{user}} guardado, con {{count, number}} mensajes.",
+	"createDescription": "Guarda los mensajes que un miembro envió en los últimos 14 días.",
+	"createName": "crear",
+	"listDescription": "Enumera los historiales de mensajes más recientes.",
+	"listEmpty": "No hay historiales de mensajes.",
+	"listLine_one": "{{id}}: {{user}}, {{count, number}} mensaje, {{time}} por {{moderator}}",
+	"listLine_many": "{{id}}: {{user}}, {{count, number}} mensajes, {{time}} por {{moderator}}",
+	"listLine_other": "{{id}}: {{user}}, {{count, number}} mensajes, {{time}} por {{moderator}}",
+	"listName": "lista",
+	"notFound": "No hay ningún historial con ese ID o ha caducado.",
+	"optionsCaseDescription": "El caso al que pertenece el historial.",
+	"optionsCaseName": "caso",
+	"optionsIdDescription": "El ID del historial que muestra /archive list.",
+	"optionsIdName": "id",
+	"showDescription": "Obtén el archivo del historial de mensajes.",
+	"showName": "mostrar"
+}

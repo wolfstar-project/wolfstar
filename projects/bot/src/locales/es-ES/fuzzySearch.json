@@ -1,0 +1,6 @@
+{
+	"aborted": "Solicitud anulada correctamente.",
+	"invalidIndex": "Ese número estaba fuera del rango, cancelando la solicitud.",
+	"invalidNumber": "Esperaba que me dieras un número (de un solo dígito), pero recibí una patata.",
+	"matches": "¡He encontrado varias coincidencias! **Selecciona un número entre 0 y {{matches}}**:\n{{codeblock}}\nEscribe **ABORT** si quieres salir de la solicitud."
+}

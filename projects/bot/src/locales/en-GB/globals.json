@@ -1,0 +1,15 @@
+{
+	"dateFormat": "DD/MM/YYYY",
+	"dateFormatExplanation": "Day/Month/Year",
+	"dateTimeValue": "{{value, dateTime}}",
+	"default": "{{key}} has not been localised for en-GB yet.",
+	"defaultLanguage": "Default Language",
+	"durationValue": "{{value, duration}}",
+	"no": "No",
+	"none": "None",
+	"numberCompactValue": "{{value, numberCompact}}",
+	"numberValue": "{{value, number}}",
+	"orListValue": "{{value, orList}}",
+	"unknown": "unknown",
+	"yes": "Yes"
+}

@@ -1,0 +1,7 @@
+{
+	"roleInfoAll": "Все разрешения предоставлены.",
+	"roleInfoNoPermissions": "Разрешения не предоставлены.",
+	"roleInfoTitles": {
+		"PERMISSIONS": "Разрешения"
+	}
+}
