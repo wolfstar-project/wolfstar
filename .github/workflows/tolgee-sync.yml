@@ -15,10 +15,13 @@ permissions: {}
 jobs:
     SyncTranslations:
         name: Sync translations from Tolgee
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         permissions:
             contents: read
-        uses: wolfstar-project/.github/.github/workflows/reusable-tolgee-sync.yml@0a65e26dd292ea41e046e8d75ae681918a0ec046
+        uses: wolfstar-project/.github/.github/workflows/reusable-tolgee-sync.yml@b8b53a25425e3551c1f0678210229fc937d643e5
         with:
+            app-client-id: ${{ vars.APP_CLIENT_ID }}
+            branch: i18n-app
             # `pnpm tolgee:pull` runs the CLI (config: .tolgeerc.cjs) and then
             # scripts/tolgee-pull-remap.ts, which remaps Tolgee language tags
             # (es, pt, zh-Hans, …) onto the Discord locale directories under
@@ -38,4 +41,4 @@ jobs:
             paths: projects/bot/src/locales
         secrets:
             TOLGEE_API_KEY: ${{ secrets.TOLGEE_API_KEY }}
-            WOLFSTAR_TOKEN: ${{ secrets.WOLFSTAR_TOKEN }}
+            APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
