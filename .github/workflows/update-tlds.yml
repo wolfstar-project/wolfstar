@@ -8,17 +8,20 @@ on:
 jobs:
     UpdateTLDs:
         name: Update TLD's
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         runs-on: ubuntu-latest
+        permissions:
+            contents: read
         steps:
             - name: Checkout Project
               uses: actions/checkout@v7
               with:
-                  token: ${{ secrets.WOLFSTAR_TOKEN }}
+                  persist-credentials: false
             - uses: pnpm/action-setup@v6
               name: Install pnpm
               with:
                   run_install: false
-            - name: Use Node.js v24
+            - name: Use Node.js v26
               uses: actions/setup-node@v7
               with:
                   node-version: 26
@@ -27,22 +30,40 @@ jobs:
               run: pnpm install --frozen-lockfile
             - name: Run the TLD updater script
               run: pnpm scripts:tlds
-            - name: Commit any changes and create a pull request
-              env:
-                  GITHUB_USER: github-actions[bot]
-                  GITHUB_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            - name: Stage generated data
+              id: generated-data
               run: |
-                  git add .;
-                  if git diff-index --quiet HEAD --; then
-                    echo "No changes to commit, exiting with code 0"
-                    exit 0;
+                  git add -- projects/shared/src/links/TLDs.ts
+                  if git diff --cached --quiet; then
+                    echo "changed=false" >> "$GITHUB_OUTPUT"
+                    echo "No generated data changes"
                   else
-                    git remote set-url origin "https://${GITHUB_TOKEN}:x-oauth-basic@github.com/${GITHUB_REPOSITORY}.git";
-                    git config --local user.email "${GITHUB_EMAIL}";
-                    git config --local user.name "${GITHUB_USER}";
-                    git checkout -b update-tlds/$(date +%F-%H-%M);
-                    git commit -sam "refactor: update TLDs";
-                    git push --set-upstream origin $(git rev-parse --abbrev-ref HEAD)
-                    gh pr create -t "refactor: update TLDs" -b "*bleep bloop* I updated the TLDs file" -B main;
+                    echo "changed=true" >> "$GITHUB_OUTPUT"
                   fi
+            - name: Create restricted GitHub App token
+              if: steps.generated-data.outputs.changed == 'true'
+              id: app-token
+              uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+              with:
+                  client-id: ${{ vars.APP_CLIENT_ID }}
+                  private-key: ${{ secrets.APP_PRIVATE_KEY }}
+                  permission-contents: write
+                  permission-pull-requests: write
+            - name: Commit generated data and create a pull request
+              if: steps.generated-data.outputs.changed == 'true'
+              env:
+                  GH_TOKEN: ${{ steps.app-token.outputs.token }}
+                  APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+                  DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+              run: |
+                  set -euo pipefail
+                  bot_login="${APP_SLUG}[bot]"
+                  bot_id="$(gh api "users/$bot_login" --jq .id)"
+                  git config --local user.name "$bot_login"
+                  git config --local user.email "${bot_id}+${bot_login}@users.noreply.github.com"
+                  gh auth setup-git --hostname github.com
+                  branch="update-tlds/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+                  git switch -c "$branch"
+                  git commit -sm "refactor: update TLDs"
+                  git push --set-upstream origin "$branch"
+                  gh pr create --title "refactor: update TLDs" --body "*bleep bloop* I updated the TLDs file" --base "$DEFAULT_BRANCH" --head "$branch"
