@@ -21,7 +21,11 @@ export function isCaseHash(value: string): boolean {
 export function createCaseHash(): string {
 	const bytes = randomBytes(4);
 	// 6 letters for the first character and 7 hexadecimal for the rest, as the column's default makes them:
-	const first = String.fromCharCode(97 + (bytes[0]! % 6));
+	let firstByte = bytes[0]!;
+	while (firstByte >= 252) {
+		firstByte = randomBytes(1)[0]!;
+	}
+	const first = String.fromCharCode(97 + (firstByte % 6));
 	return `${first}${bytes.toString('hex').slice(1)}`;
 }
 
