@@ -1,0 +1,6 @@
+{
+	"banDescription": "Ударьте кого-нибудь банхаммером.",
+	"permissions": "Разрешения для {{username}} ({{id}})",
+	"permissionsAll": "Все разрешения",
+	"setNicknameDescription": "Измените никнейм пользователя."
+}

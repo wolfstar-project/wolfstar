@@ -1,0 +1,10 @@
+{
+	"string": "{{REDCROSS}} Estimado/a {{mention}}, {{message}}",
+	"unexpectedBody": "No pude completar `{{command}}`.",
+	"unexpectedDetails": "Detalles técnicos · solo propietarios del bot",
+	"unexpectedError": "Encontré un error inesperado, ¡informa a mis desarrolladores de los pasos que has seguido!",
+	"unexpectedReport": "ID del informe",
+	"unexpectedRetry": "Comprueba si el comando surtió efecto antes de volver a intentarlo. Si esto sigue ocurriendo, ponte en contacto con los desarrolladores del bot.",
+	"unexpectedRetryReadOnly": "Vuelve a intentarlo en un momento. Si esto sigue ocurriendo, ponte en contacto con los desarrolladores del bot.",
+	"unexpectedTitle": "Algo salió mal"
+}

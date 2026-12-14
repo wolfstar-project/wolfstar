@@ -1,0 +1,19 @@
+{
+	"defaultMessageNotificationsAllMessages": "Todos los Mensajes",
+	"defaultMessageNotificationsOnlyMentions": "Solo @menciones",
+	"explicitContentFilterAllMembers": "Todos los miembros",
+	"explicitContentFilterDisabled": "Deshabilitado",
+	"explicitContentFilterMembersWithoutRoles": "Miembros sin roles",
+	"messageNotificationsAll": "Todos los Mensajes",
+	"messageNotificationsMentions": "Solo @menciones",
+	"SuppressGuildReminderNotifications": "Consejos de configuración del servidor",
+	"SUPPRESS_GUILD_REMINDER_NOTIFICATIONS": "Consejos de configuración del servidor",
+	"SuppressJoinNotificationReplies": "Botones de respuesta de sticker de entrada de miembros",
+	"SUPPRESS_JOIN_NOTIFICATION_REPLIES": "Botones de respuesta de sticker de entrada de miembros",
+	"SuppressJoinNotifications": "Notificaciones de incorporación de miembros",
+	"SUPPRESS_JOIN_NOTIFICATIONS": "Notificaciones de incorporación de miembros",
+	"SuppressPremiumSubscriptions": "Notificaciones de mejora del servidor",
+	"SUPPRESS_PREMIUM_SUBSCRIPTIONS": "Notificaciones de mejora del servidor",
+	"SuppressRoleSubscriptionPurchaseNotificationReplies": "Suprimir las respuestas a las notificaciones de compra de suscripción a roles",
+	"SuppressRoleSubscriptionPurchaseNotifications": "Suprimir las notificaciones de compra de suscripción a roles"
+}

@@ -1,0 +1,19 @@
+{
+	"confDashboardOnlyKey": "`{{key}}` can only be configured through the web dashboard (<https://wolfstar.rocks>)",
+	"confGet": "The value for the key **{{key}}** is: `{{value}}`",
+	"confGetNoExt": "The key **{{key}}** does not seem to exist.",
+	"confNochange": "The value for **{{key}}** was already that value.",
+	"confReset": "The key **{{key}}** has been reset to: `{{value}}`",
+	"confServer": "**Server Setting {{key}}**\n{{list}}",
+	"confServerDescription": "Define per-server settings.",
+	"confSettingNotSet": "Not Set",
+	"rolesetDescription": "Manage unique role sets.",
+	"rolesetExtended": {
+		"explainedUsage": [
+			["add", "Create a new roleset or add a role to an existing one."],
+			["remove", "Remove a role from an existing roleset."],
+			["reset", "Removes all roles from a roleset or, if not specified, all existing rolesets."],
+			["list", "Lists all rolesets."]
+		]
+	}
+}

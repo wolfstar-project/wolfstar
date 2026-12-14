@@ -1,0 +1,244 @@
+{
+	"/antinuke": {
+		"examples": [
+			"mostrar",
+			"habilitar",
+			"categoría de política:Canales umbral:3 intervalo:30",
+			"categoría de política:Miembros castigo:Expulsión",
+			"categoría de política:Roles reset:true",
+			"deshabilitar"
+		],
+		"extendedHelp": "Muestra y cambia el Anti-Nuke, que cuenta lo que cada miembro hace en el servidor a partir del registro de auditoría: canales, roles, expulsiones y bloqueos, webhooks, emojis y stickers eliminados, aplicaciones añadidas y cambios del servidor. Quien realice más acciones de una categoría que su umbral dentro de su intervalo será detenido (sus roles se retiran de forma predeterminada) y se enviará un incidente a `anti-nuke.log-channel`, con un botón para devolverle los roles una vez que sepas que la cuenta es segura.\nLos administradores pueden consultarlo; solo el propietario y los usuarios de `anti-nuke.immune-users` pueden cambiarlo, y solo el propietario puede cambiar quién es inmune.",
+		"reminder": "El propietario, los usuarios y roles inmunes y yo nunca se contabilizan. Las aplicaciones solo se reportan mientras `anti-nuke.watch-bots` está desactivado."
+	},
+	"/antiraid": {
+		"examples": ["mostrar", "habilitar", "Inicio", "fin", "deshabilitar"],
+		"extendedHelp": "Muestra y cambia el sistema Anti-Raid, que cuenta a los miembros que se unen. Cuando más de `anti-raid.threshold` se unen en un plazo de `anti-raid.window` segundos, el servidor entra en modo raid durante `anti-raid.duration` segundos: los miembros que se unan mientras tanto quedan retenidos en el punto de control del Join Guard, o son expulsados con `anti-raid.kick-members`, y se notifica al canal de registro mencionando el rol de alerta.\n`start` y `end` inician y finalizan manualmente el modo raid. Los usuarios y roles permitidos por el Join Guard nunca quedan retenidos.",
+		"reminder": "El punto de control solo retiene a los miembros cuando la Protección de acceso lo tiene activado. Los moderadores admiten a los miembros retenidos desde el panel o con `/verify`."
+	},
+	"/appeal": {
+		"examples": [
+			"listar",
+			"ver apelación:42",
+			"aprobar apelación:42 motivo:Lo hablamos y está resuelto",
+			"denegar apelación:42",
+			"enviar mensaje:¿Puedes contarnos más sobre lo que pasó?",
+			"bloquear usuario:@Pete motivo:Spam en las apelaciones",
+			"desbloquear usuario:@Pete"
+		],
+		"extendedHelp": "Revisa las apelaciones que los miembros envían desde el sitio web. `list` las enumera, con un menú que muestra las pendientes, aceptadas o denegadas, y `view` muestra todo lo que un miembro escribió en una de ellas. `approve` acepta una apelación, lo que revierte su caso, y `deny` la deniega: se informa al miembro mediante un mensaje directo, con el motivo, y el mensaje de la apelación cambia a medida que sus botones lo modifican.\n`send`, en el hilo de una apelación o con su opción `appeal`, envía un mensaje directo al miembro y deja en el hilo lo que se envió.\n`block` impide que un usuario presente apelaciones aquí, y `unblock` revierte esta acción.",
+		"reminder": "La opción `appeal` toma el número del caso, que sugiere a medida que escribes. No puedo escribirle a un miembro que no comparte ningún servidor conmigo, como suele ocurrir con uno expulsado."
+	},
+	"/archive": {
+		"examples": ["crear usuario:@Pete", "crear usuario:@Pete caso:42", "list usuario:@Pete"],
+		"extendedHelp": "Guarda los mensajes que un miembro envió en los últimos 14 días en un historial que los moderadores pueden volver a leer más tarde, como archivo de texto. Leo los mensajes más recientes de los 50 canales con los mensajes más nuevos que puedo ver y conservo hasta 200 mensajes del miembro, con los enlaces de sus archivos adjuntos.\nSe puede guardar un historial para un caso, y `/ban add`, `/softban` y `/kick` guardan uno antes de que se eliminen los mensajes cuando su opción `archive` está activada.",
+		"reminder": "El historial se conserva durante dos años, y el servidor guarda hasta 100 registros: el más antiguo se elimina cuando se guarda otro."
+	},
+	"/autodelete": {
+		"examples": ["activar canal:#selfies imágenes:true", "activar canal:#counting retraso:10m", "desactivar canal:#selfies"],
+		"extendedHelp": "Elimina los mensajes enviados en un canal en cuanto se envían o tras un tiempo de espera, para que el canal solo conserve aquello para lo que está destinado. Las opciones permiten elegir qué se conserva: los mensajes con enlaces, invitaciones, imágenes, menciones o contenido incrustado, o los que solo contienen texto.\nLos mensajes de bots y webhooks se conservan a menos que `bots` esté activado, al igual que los mensajes que se fijen antes de que termine su tiempo de espera. Se pueden eliminar los mensajes de hasta 25 canales de un servidor.",
+		"reminder": "El retraso es de 24 horas como máximo. Volver a ejecutar `enable` en un canal reemplaza el valor establecido."
+	},
+	"/automessage": {
+		"examples": ["activar canal:#general intervalo:6h", "activar canal:#eventos intervalo:1d menciones:true", "desactivar canal:#general"],
+		"extendedHelp": "Envía un mensaje en un canal una y otra vez, en cada intervalo de entre 10 minutos y 14 días, como las reglas o un recordatorio. Después de `enable`, escribes el mensaje en un formulario que se abre con el mensaje que ya recibe el canal, por lo que volver a ejecutarlo lo edita.\nCuando el último mensaje del canal sigue siendo el que envié, lo omito, para que un canal inactivo no se llene con él. Un servidor puede tener hasta 10, uno por canal.",
+		"reminder": "Las menciones del mensaje no notifican a nadie a menos que `mentions` esté activado."
+	},
+	"/automod": {
+		"examples": [
+			"crear nombre:Sin invitaciones tipo:Invitaciones",
+			"añadir regla:Palabras malsonantes valor:ejemplo",
+			"editar regla:Sin invitaciones sanción:Silenciar duración-de-la-sanción:1h umbral:3",
+			"ignorar regla:Sin invitaciones canal:#partners"
+		],
+		"extendedHelp": "Gestiona las reglas de moderación automática del servidor: hasta 25 reglas con nombre, varias del mismo tipo si quieres, cada una con sus propias opciones, acciones, umbral y roles y canales exentos. Una regla busca algo en los mensajes (spam, menciones, invitaciones, enlaces, palabras, mayúsculas y más), y un mensaje que la infrinja puede eliminarse, notificarse en el canal y registrarse.\nUn miembro que alcanza el umbral de una regla recibe su sanción, que puede aumentar cada vez que vuelva a alcanzarlo. `list` y `show` abren un panel que permite editarlo todo mediante botones.",
+		"reminder": "Un mensaje queda retenido por la primera regla habilitada de cada tipo que infrinja, por lo que el orden de las reglas de un tipo determina la sanción. `add` y `remove` modifican la lista de una regla: sus palabras, o los enlaces y las invitaciones que permite."
+	},
+	"/autopurge": {
+		"examples": [
+			"activar canal:#memes intervalo:1d",
+			"activar canal:#bot-commands intervalo:6h filtro:Mensajes de bots",
+			"activar canal:#trades intervalo:12h filtro:Mensajes que contienen un valor de texto:WTS"
+		],
+		"extendedHelp": "Purga un canal en cada intervalo, desde 5 minutos hasta 14 días, de todos los mensajes o de aquellos que busca un filtro: los mensajes de un usuario, de bots o de humanos, aquellos con enlaces, invitaciones, imágenes, menciones o contenido insertado, aquellos que son solo texto, o aquellos que contienen, no contienen, empiezan o terminan con un texto.\nLos mensajes fijados nunca se eliminan, ni tampoco aquellos con más de 14 días de antigüedad, que Discord no elimina de forma masiva. Se pueden purgar hasta 10 canales de un servidor.",
+		"reminder": "Los filtros de usuario o de texto necesitan `value`. Volver a ejecutar `enable` en un canal reemplaza su purga, y la primera purga se realiza un intervalo después."
+	},
+	"/ban": {
+		"examples": [
+			"añadir usuario:@Pete motivo:Spam en todos los canales",
+			"añadir user:@Pete duration:7d delete-days:1",
+			"eliminar usuario:@Pete motivo:La apelación fue aceptada"
+		],
+		"extendedHelp": "Banea a un miembro o desbanea a un usuario y lo registra como un caso en el registro de moderación. Un baneo puede durar un `duration` y levantarse automáticamente cuando termine, eliminar hasta 7 días de mensajes del miembro (`delete-days`) y guardarlos primero (`archive`).\nEsto requiere **{{BanMembers, permissions}}**, y solo baneo a los miembros cuyo rol más alto está por debajo del mío, nunca al propietario del servidor.",
+		"reminder": "El `reason` puede ser el alias de un motivo predefinido de `/reasons`."
+	},
+	"/case": {
+		"examples": ["ver caso:42", "list usuario:@Pete", "editar caso:42 motivo:Spam en el canal de ayuda duración:2d"],
+		"extendedHelp": "Lee y edita los casos del registro de moderación. `list` abre un menú de los casos (de un usuario o como vista general): su menú de selección los filtra por tipo o muestra los temporales en curso, y el botón de un caso lo abre. `view` muestra un caso con los botones para editarlo, cerrarlo, mostrar su historial y eliminarlo, y `edit` cambia el motivo o la duración de un caso.\n`archive` conserva un caso pero deja de contabilizarlo como advertencia o como caso reciente, y `delete` lo elimina definitivamente, junto con el cierre que tuviera programado."
+	},
+	"/commands": {
+		"examples": ["comando:ban"],
+		"extendedHelp": "Abre el menú de comandos, que todos los miembros del canal ven pero solo tú usas: todos los comandos y subcomandos, cinco por página, con sus categorías. Su botón de búsqueda responde con lo que encuentra en un mensaje que solo tú ves. Desde allí, los administradores editan las reglas de un comando, de una categoría (y sus subcategorías) o de todos los comandos: el estado y los canales, así como los roles y usuarios permitidos o ignorados.\nLa regla propia de un miembro se aplica primero, luego la regla de su rol más alto y, entre dos reglas, prevalece el objetivo más específico (un comando sobre su categoría y esta sobre todos los comandos). Un rol o usuario permitido es una excepción que ejecuta el comando pese a un rol ignorado inferior; para limitar un comando a ciertos roles, permítelos y establece su estado en `Solo los roles y usuarios permitidos`. Los permisos de Discord y los requisitos de moderador o administrador siguen siendo aplicables: una regla nunca concede un comando. `/settings` y `/commands` no se pueden desactivar ni restringir.",
+		"reminder": "Los administradores eluden las reglas de canales, roles y usuarios. Los nodos de permisos heredados que no se hayan convertido pueden descargarse para su revisión, y solo el propietario del servidor puede eliminarlos."
+	},
+	"/dehoist": {
+		"extendedHelp": "Limpia los nombres de todos los miembros que se colocan en la parte superior de la lista de miembros con un carácter como `!` o `.` al principio de su apodo, reemplazándolo. El progreso se muestra a medida que avanza, solo para ti."
+	},
+	"/honeypot": {
+		"examples": [
+			"configuración",
+			"configurar canal:#no-publicar acción:Ban registros:#registros-mod",
+			"editar random-name:true keep-active:true"
+		],
+		"extendedHelp": "Configura un honeypot: un canal en el que ningún miembro tiene motivos para escribir, por lo que quien escriba allí es un bot de spam o una cuenta hackeada. Su mensaje se elimina y se le expulsa, se le aplica un softban (la opción predeterminada) o se le banea, como un caso del registro de moderación, que en las dos últimas opciones elimina lo que haya enviado en la última hora; cada captura se notifica en el canal `logs`.\n`setup` crea el canal al principio de la lista cuando no especificas uno, y puedo mantener una advertencia en él, cambiarle el nombre cada día y publicar en él para que no parezca abandonado.",
+		"reminder": "Nunca se incluye a los moderadores, y los mensajes que envía un bot de spam de forma consecutiva constituyen un solo caso."
+	},
+	"/info": {
+		"extendedHelp": "Muestra qué es WolfStar, cuánto tiempo llevan activos el host y el bot, y la CPU y la memoria que usa el bot, con enlaces al servidor de soporte, al repositorio y a la página de donaciones, y para invitar al bot cuando tenga un enlace de invitación. Solo tú ves la respuesta."
+	},
+	"/joinguard": {
+		"examples": ["mostrar", "habilitar", "botón posterior", "deshabilitar"],
+		"extendedHelp": "Muestra y activa o desactiva la protección de entrada, que comprueba a cada miembro que entra según las reglas del servidor: una cuenta creada hace unas horas, sin avatar, un nombre que parece generado, un texto en su nombre o una aplicación que no está verificada. Cada regla que coincida con un miembro le asigna un rol, alerta a los moderadores, envía un mensaje directo, lo envía al punto de control de wolfstar.rocks o lo expulsa o veta según corresponda, y todo se notifica en el canal `join-guard.log-channel`.\nLas reglas se editan en el panel de control. `post-button` publica el botón del punto de control en `join-guard.checkpoint-channel`, y volver a publicarlo lo edita.",
+		"reminder": "Un miembro que espera en el punto de control es expulsado cuando se agota el tiempo para verificarlo, a menos que se le permita entrar mientras tanto."
+	},
+	"/kick": {
+		"examples": ["usuario:@Pete motivo:Grosero con los demás miembros", "usuario:@Pete archivo:true"],
+		"extendedHelp": "Expulsa a un miembro del servidor y lo registra como un caso en el registro de moderación: puede volver a unirse con una invitación. Sus mensajes recientes se pueden guardar primero con `archive`.\nEsto requiere **{{KickMembers, permissions}}**, y solo expulso a los miembros cuyo rol más alto está por debajo del mío, nunca al propietario del servidor.",
+		"reminder": "El `reason` puede ser el alias de un motivo predefinido de `/reasons`."
+	},
+	"/lockdown": {
+		"examples": [
+			"acción:bloquear",
+			"acción:bloquear canal:#general duración:10m",
+			"acción:desbloquear canal:#general",
+			"acción:bloquear canales:configurados duración:10m",
+			"acción:bloquear global:verdadero"
+		],
+		"extendedHelp": "Bloquea un canal, un hilo o todo el servidor para un rol, `@everyone` si no eliges uno, para que no pueda escribir allí (ni crear hilos ni conectarse a un canal de voz), y lo desbloquea. Al desbloquearlo, el rol recupera los permisos que tenía antes en el canal.\nUn bloqueo puede durar una `duration`, desde 30 segundos hasta un mes, y levantarse automáticamente cuando termine, incluso después de que me reinicie.",
+		"reminder": "Con `global`, se retira al rol el permiso de escritura en todo el servidor, en lugar de en un canal. Con `channels:configured`, los canales de `moderation.lockdown-channels` se bloquean o desbloquean juntos."
+	},
+	"/mute": {
+		"examples": ["añadir usuario:@Pete duración:1h motivo:Spam", "remove usuario:@Pete", "crear"],
+		"extendedHelp": "Silencia a un miembro, durante una `duration` o para siempre. Un silencio que dura hasta 28 días es un tiempo de espera de Discord cuando `moderation.mute-timeout` está activado o el servidor no tiene un rol de silenciado: no puede escribir, reaccionar ni hablar hasta que termine, y el caso figura como tiempo de espera en el registro de moderación. Cualquier otro silencio le asigna el rol de silenciado, que le impide escribir en los canales y unirse a los canales de voz, le quita sus otros roles hasta que se deshaga el silencio y se le vuelve a asignar cuando sale del servidor y vuelve a entrar.\n`remove` elimina el tiempo de espera o el rol de silenciado antes de que termine. `create` prepara el sistema de silenciamiento: crea el rol de silenciado, o usa el que proporciones, y lo configura en todos los canales.",
+		"reminder": "Esto requiere **{{ManageRoles, permissions}}**, y solo suspendo temporalmente a los miembros cuyo rol más alto esté por debajo del mío. Cuando el rol de silenciado aún no está configurado y el silenciamiento no es una suspensión temporal, se pide al administrador que ejecuta el comando que elija o cree uno, y el silenciamiento se aplica una vez que esté listo. Con `moderation.track-timeouts`, las suspensiones temporales aplicadas desde Discord también se consideran casos."
+	},
+	"/note": {
+		"examples": ["usuario:@Pete motivo:Le dijeron en el chat que dejara de enviar spam"],
+		"extendedHelp": "Añade una nota a un miembro: un caso del registro de moderación que no es un castigo. Nunca se informa de ello al miembro, independientemente de la configuración de los mensajes directos, y no cuenta como advertencia.\nNo hay nada que deshacer, pero se puede editar y archivar como cualquier otro caso."
+	},
+	"/permissions": {
+		"examples": ["usuario:@Pete", "usuario:@Pete listar-todos:true listar-faltantes:true"],
+		"extendedHelp": "Enumera los permisos que tiene un miembro en el servidor, lo que indica qué otorga un conjunto de roles. Enumera los permisos de moderación y todos los demás con `list-all`, mientras que `list-missing` añade los que no tiene.\nTambién se encuentra en el menú Aplicaciones de un miembro como `Inspect Permissions`."
+	},
+	"/prune": {
+		"examples": [
+			"cualquier cantidad:50",
+			"cantidad de bots:20",
+			"cantidad de autores:100 usuario:@Pete",
+			"cualquier cantidad:200 enlaces:true invitaciones:true"
+		],
+		"extendedHelp": "Elimina los mensajes más recientes del canal, hasta `amount`: todos con `any`, o los que busca un subcomando (los de un usuario, de bots o de humanos, con archivos adjuntos, imágenes, enlaces, invitaciones, menciones o contenido incrustado, los fijados, los míos, los más recientes que un `age`, o los que incluyen un texto, comienzan o terminan con él, o coinciden con una expresión regular).\n`any` admite las opciones de todos los demás subcomandos para combinar sus filtros, y cada subcomando puede detenerse en los mensajes `before` o `after` de otro.",
+		"reminder": "Discord no permite que los bots eliminen mensajes de más de 14 días. Los mensajes fijados se conservan, pero con el subcomando `pins` o la opción `pins` de `any`, y `silent` se omite el mensaje que indica cuántos se eliminaron."
+	},
+	"/reasons": {
+		"examples": ["add alias:r1 reason:Spam o inundación de los canales", "eliminar alias:r1", "lista"],
+		"extendedHelp": "Gestiona los motivos predefinidos del servidor: hasta 25 motivos, cada uno con un alias corto. La opción `reason` de cada comando de moderación los sugiere mientras escribes y acepta un alias, en cualquier caso, en lugar del motivo que representa."
+	},
+	"/reply": {
+		"examples": ["mensaje:No sabía que eso iba contra las reglas"],
+		"extendedHelp": "Responde al personal de un servidor sobre tu apelación desde tus mensajes directos conmigo: lo que escribas se envía al hilo de la apelación. Es necesario que esté instalado en tu cuenta, tal como se solicita en la página de la apelación.",
+		"reminder": "Solo funciona mientras tu apelación espera una decisión, en un servidor que asigna un hilo a cada apelación."
+	},
+	"/report": {
+		"examples": ["usuario:@Pete motivo:Me envió enlaces fraudulentos por mensajes directos"],
+		"extendedHelp": "Denuncia a un miembro ante los moderadores del servidor, indicando lo que hizo. La denuncia se envía al canal de denuncias, donde los moderadores pueden advertir al miembro, aplicarle un aislamiento temporal, expulsarlo, silenciarlo, expulsarlo temporalmente o vetarlo, eliminar el mensaje o desestimar la denuncia.\nTambién está disponible en el menú Aplicaciones como `Denunciar mensaje` y `Denunciar usuario`, que solicitan el motivo mediante un formulario.",
+		"reminder": "Puedes enviar un reporte una vez por minuto, y un mensaje se puede reportar una vez al día. Cuando el servidor lo solicita, se te informa mediante un mensaje directo cuando se cierra tu reporte."
+	},
+	"/reports": {
+		"examples": ["historial", "history usuario:@Pete", "bloquear usuario:@Pete"],
+		"extendedHelp": "Gestiona los reportes del servidor: `history` muestra los más recientes, de todos o sobre un usuario, y `block` impide que un miembro envíe reportes, algo que `unblock` deshace."
+	},
+	"/restrict": {
+		"examples": ["archivo adjunto usuario:@Pete duración:1d motivo:Publicar imágenes no seguras", "reacción usuario:@Pete"],
+		"extendedHelp": "Restringe a un miembro el uso de una función en todos los canales: enviar archivos adjuntos, enviar contenido insertado, usar emojis externos, reaccionar o unirse a los canales de voz. Cada restricción es un rol que configuro en todos los canales y que se le vuelve a asignar cuando sale del servidor y vuelve a unirse.\nUna restricción puede durar una `duration` y levantarse automáticamente cuando termine, y `/unrestrict` la levanta antes."
+	},
+	"/role": {
+		"examples": ["add usuario:@Pete rol:@Verified", "añadir usuario:@Pete rol:@Event duración:1d", "remove usuario:@Pete rol:@Verified"],
+		"extendedHelp": "Otorga un rol a un miembro o se lo quita, como un caso del registro de moderación. Con una `duration`, el cambio se deshace automáticamente cuando esta finaliza."
+	},
+	"/role-rules": {
+		"examples": [
+			"añadir rol:@Gamer requiere:@Verified cualquiera-de:@Minecraft cualquiera-de-2:@Fortnite",
+			"añadir rol:@Newcomer sin:@Verified",
+			"eliminar rol:@Newcomer"
+		],
+		"extendedHelp": "Mantiene un rol sincronizado con los demás roles de los miembros: el rol se asigna a un miembro que tenga todos los roles de `requires`, uno de los de `any-of` cuando haya alguno y ninguno de los de `without`, y se le retira cuando deja de cumplir la regla. Un servidor puede tener hasta 10 reglas, y solo asigno y retiro los roles que puedo gestionar.",
+		"reminder": "Una regla se aplica la próxima vez que cambien los roles de un miembro: los miembros no se comprueban cuando se añade. Una regla no puede solicitar su propio rol ni el rol de otra regla."
+	},
+	"/roles": {
+		"examples": ["lista", "asignar rol:@Announcements", "desasignar rol:@Announcements"],
+		"extendedHelp": "Muestra los roles públicos del servidor, aquellos que cada miembro puede asignarse, y permite obtener o abandonar uno de ellos. `browse` abre un menú con todos los roles del servidor para ver qué es cada uno y qué puede hacer.",
+		"reminder": "Los administradores eligen los roles públicos con `roles.public` en `/settings server`."
+	},
+	"/setnickname": {
+		"examples": ["user:@Pete nickname:Pete", "user:@Pete nickname:Lee las reglas sticky:true", "usuario:@Pete"],
+		"extendedHelp": "Cambia el apodo de un miembro, o lo elimina cuando dejas `nickname` vacío, y lo registra como un caso en el registro de moderación. Un apodo puede durar una `duration` y deshacerse automáticamente cuando finalice.\nCon `sticky`, el apodo se vuelve a establecer cuando el miembro abandona el servidor y vuelve a unirse, hasta que un moderador lo cambie sin `sticky` o lo elimine.",
+		"reminder": "Esto requiere **{{ManageNicknames, permissions}}**, y solo cambio el nombre de los miembros cuyo rol más alto está por debajo del mío, nunca el del propietario del servidor."
+	},
+	"/settings": {
+		"examples": ["servidor", "usuario"],
+		"extendedHelp": "Abre un menú de ajustes. `server` es el menú de ajustes del servidor, para los administradores y una alternativa rápida al [panel de control](https://wolfstar.rocks): los registros, la moderación, los roles, la moderación automática y el resto, con una opción para exportar e importar los ajustes como archivo.\n`user` son tus propios ajustes, los mismos en todos los servidores, como si te envío mensajes directos sobre la moderación.",
+		"reminder": "Un menú se cierra 15 minutos después de usarse por última vez: ejecuta el comando de nuevo para abrirlo."
+	},
+	"/slowmode": {
+		"examples": ["duración:10s", "duración:5m", "duración:restablecer"],
+		"extendedHelp": "Establece el modo lento del canal: cuánto tiempo espera cada miembro entre dos mensajes, de 0 a 6 horas. `0` o `reset` lo desactiva.",
+		"reminder": "Esto necesita **{{ManageChannels, permissions}}**."
+	},
+	"/softban": {
+		"examples": ["user:@Pete delete-days:1 reason:Bot de spam", "usuario:@Pete archivo:true"],
+		"extendedHelp": "Banea a un miembro y lo desbanea de inmediato, lo que elimina sus mensajes de los últimos días (`delete-days`, hasta 7) en todos los canales: es una expulsión que también limpia sus mensajes. Sus mensajes se pueden guardar primero con `archive`.",
+		"reminder": "Esto requiere **{{BanMembers, permissions}}**, y solo hago softban a los miembros cuyo rol más alto está por debajo del mío, nunca al propietario del servidor."
+	},
+	"/sticky-nickname": {
+		"examples": ["usuario:@Pete"],
+		"extendedHelp": "Muestra el apodo persistente de un miembro: el apodo establecido con `/setnickname` y `sticky`, que se vuelve a establecer cuando sale del servidor y vuelve a unirse."
+	},
+	"/sticky-roles": {
+		"examples": ["add usuario:@Pete rol:@Veteran", "show usuario:@Pete", "restablecer usuario:@Pete"],
+		"extendedHelp": "Gestiona los roles persistentes de un miembro: los roles que recupera cuando abandona el servidor y vuelve a unirse. `show` los enumera, `add` y `remove` los modifican, y `reset` los elimina todos.",
+		"reminder": "El rol silenciado y los roles de una restricción se restauran automáticamente mientras la acción está en curso."
+	},
+	"/unrestrict": {
+		"examples": ["adjunto user:@Pete", "voz usuario:@Pete motivo:La restricción fue un error"],
+		"extendedHelp": "Levanta una restricción de `/restrict` de un miembro antes de que termine: los archivos adjuntos, las inserciones, los emojis externos, las reacciones o los canales de voz vuelven a estar disponibles para esa persona."
+	},
+	"/verify": {
+		"examples": ["usuario:@Pete"],
+		"extendedHelp": "Deja pasar a un miembro por el control de acceso: le quito el rol pendiente, le doy el rol de verificado y el miembro deja de esperar en el punto de control, en tu nombre. También funciona con un miembro al que el control nunca detuvo."
+	},
+	"/vmute": {
+		"examples": ["añadir usuario:@Pete duración:30m motivo:Reproducir ruidos fuertes", "remove usuario:@Pete"],
+		"extendedHelp": "Silencia el micrófono de un miembro en todos los canales de voz mediante el silenciamiento de servidor de Discord y lo registra como un caso en el registro de moderación. Un silenciamiento de voz puede durar una `duration` y levantarse automáticamente cuando finalice.\nSe vuelve a aplicar cuando el miembro abandona el servidor y vuelve a unirse, en cuanto se conecta a un canal de voz.",
+		"reminder": "Esto requiere **{{MuteMembers, permissions}}**."
+	},
+	"/voicekick": {
+		"examples": ["usuario:@Pete motivo:Reproducir música a todo volumen"],
+		"extendedHelp": "Desconecta a un miembro del canal de voz en el que se encuentra, como un caso del registro de moderación. Puede volver a conectarse inmediatamente después.",
+		"reminder": "Esto requiere **{{MoveMembers, permissions}}**."
+	},
+	"/warn": {
+		"examples": ["añadir usuario:@Pete motivo:Fuera de tema en el canal de ayuda", "eliminar usuario:@Pete motivo:Fue un error"],
+		"extendedHelp": "Registra una advertencia formal a un miembro como un caso del registro de moderación, o elimina la última que recibió. Las advertencias de un miembro son las que cuentan los umbrales de `/warn-thresholds`, por lo que una advertencia puede ir seguida de la acción de un umbral.",
+		"reminder": "Es una buena práctica avisar informalmente a un miembro antes de emitir una advertencia."
+	},
+	"/warn-thresholds": {
+		"examples": ["añadir count:3 action:Silenciar duration:1h", "añadir count:5 action:Ban period:30d", "recuento de eliminaciones:3"],
+		"extendedHelp": "Define lo que le ocurre a un miembro que alcanza un número de advertencias activas: un silenciamiento, una expulsión, un bloqueo suave, un bloqueo o una expulsión de voz, durante una `duration` o de forma permanente. Un silenciamiento es un aislamiento de Discord cuando su duración es compatible con uno y `moderation.mute-timeout` está activado. Las advertencias pueden contarse únicamente durante un `period`, como los últimos 30 días.\nUn servidor puede tener hasta 10 umbrales, y un miembro alcanza cada uno una sola vez, cuando su recuento coincide exactamente con su número.",
+		"reminder": "La acción la realizo yo, como un caso del registro de moderación, sin mensaje directo. Cuando se alcanzan varios umbrales a la vez, se aplica el que tenga el número más alto."
+	},
+	"/whois": {
+		"examples": ["usuario", "usuario usuario:@Pete", "rol role:@Moderador", "servidor"],
+		"extendedHelp": "Muestra información sobre un usuario, un rol, un canal, un emoji o el servidor, como cuándo se creó una cuenta y cuándo se unió al servidor, los roles de un miembro y sus insignias, o qué puede hacer un rol."
+	}
+}

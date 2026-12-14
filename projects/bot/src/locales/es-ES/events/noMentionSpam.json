@@ -1,0 +1,6 @@
+{
+	"alert": "Ten cuidado al hacer más menciones, ya que estás a punto de ser expulsado por superar el límite de menciones de este servidor.",
+	"footer": "[NOMENTIONSPAM]",
+	"message": "El martillo del baneo ha caído y ahora el usuario {{userTag}} con id {{userId}} está baneado por spam de menciones.\n¡No te preocupes! ¡Estoy aquí para ayudarte! 😄",
+	"modlog": "[NOMENTIONSPAM] Automático: Se superó el umbral de spam de menciones.\nUmbral: {{threshold}}."
+}
