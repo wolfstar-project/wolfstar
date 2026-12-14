@@ -15,7 +15,7 @@
 	"optionsDurationName": "durata",
 	"optionsEmojiDescription": "L'emoji da usare.",
 	"optionsEmojiName": "emoji",
-	"optionsMessageDescription": "Il messaggio a cui si riferisce il caso, sotto forma di link o ID. Viene collegato e inoltrato nel registro.",
+	"optionsMessageDescription": "Messaggio del caso, tramite link o ID. Viene collegato e inoltrato nel registro.",
 	"optionsMessageName": "messaggio",
 	"optionsReasonDescription": "Il motivo, registrato nel registro di moderazione.",
 	"optionsReasonName": "motivo",

@@ -28,7 +28,7 @@
 	"optionsCountName": "conteggio",
 	"optionsDurationDescription": "Durata dell'azione, ad esempio 1g. Lascia vuoto per renderla permanente.",
 	"optionsDurationName": "durata",
-	"optionsPeriodDescription": "Conta solo gli avvisi relativi a questo periodo, ad esempio 30g. Lascia vuoto per contare tutti quelli attivi.",
+	"optionsPeriodDescription": "Conta gli avvisi di questo periodo (es. 30 g). Vuoto per contare tutti quelli attivi.",
 	"optionsPeriodName": "periodo",
 	"removed": "L'azione di {{count}} avvisi è stata rimossa.",
 	"removeDescription": "Rimuovi l'azione di un numero di avvisi.",

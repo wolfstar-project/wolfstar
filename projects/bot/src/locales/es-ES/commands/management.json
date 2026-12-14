@@ -45,7 +45,7 @@
 	"manageReactionRolesOptionsChannelName": "canal",
 	"manageReactionRolesOptionsEmojiDescription": "El emoji que otorga el rol, para usar con el canal.",
 	"manageReactionRolesOptionsEmojiName": "emoji",
-	"manageReactionRolesOptionsMessageDescription": "El ID del mensaje al que adjuntar el rol de reacción, déjalo vacío para aplicarlo a cualquier mensaje.",
+	"manageReactionRolesOptionsMessageDescription": "ID del mensaje al que añadir el rol; déjalo vacío para aplicarlo a cualquiera.",
 	"manageReactionRolesOptionsMessageName": "mensaje",
 	"manageReactionRolesOptionsRemoveMessageDescription": "El ID del mensaje o del canal al que está vinculado el rol de reacción.",
 	"manageReactionRolesOptionsRemoveMessageName": "mensaje",

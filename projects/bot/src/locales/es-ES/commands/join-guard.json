@@ -43,7 +43,7 @@
 	"showStatus": "**Estado**: {{status}}",
 	"showTitle": "Protección de acceso",
 	"showWeek": "**Esta semana**: {{stopped}} detenidos, {{waiting}} esperando en el punto de control ahora.",
-	"verifyDescription": "Deja pasar a un miembro por el control de acceso: le quito el rol pendiente y le doy el de verificado.",
+	"verifyDescription": "Deja pasar a un miembro: quito su rol pendiente y le doy el de verificado.",
 	"verifyDone": "Se dejó entrar a {{user}}.",
 	"verifyFailed": "No pude dejar entrar a {{user}}: {{error}}",
 	"verifyName": "verificar",
