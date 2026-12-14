@@ -1,4 +1,4 @@
-import { getMissingPermissions, getPermissionNames } from '#lib/guild-errors/entries';
+import { getMissingPermissionBits, getPermissionNames } from '#lib/guild-errors/entries';
 import { recordGuildError } from '#lib/guild-errors/store';
 import { container } from '@wolfstar/http-framework';
 import { isThreadChannel } from '@wolfstar/http-framework-utilities/gateway';
@@ -21,7 +21,7 @@ export function getLogPermissions(channel: AnyChannel): bigint {
 export async function readMissingPermissionsIn(channel: AnyChannel & { guildId: string }, required: bigint): Promise<bigint> {
 	const me = await container.gatewayClient.members.fetchMe(channel.guildId);
 	const granted = await computePermissionsIn(channel, me);
-	return getMissingPermissions(granted.bitField, required);
+	return getMissingPermissionBits(granted.bitField, required);
 }
 
 /**

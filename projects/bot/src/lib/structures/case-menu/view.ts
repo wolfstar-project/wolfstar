@@ -5,7 +5,8 @@ import { canEditCaseDuration, MaximumCaseReasonLength, MaximumCaseStaffNoteLengt
 import { getTranslationKey } from '#lib/moderation/common/util';
 import { quoteLines } from '#lib/moderation/common/wording';
 import { encodeCaseMenuId, type CaseMenuVerb } from '#lib/structures/case-menu/ids';
-import { caseMenuButton, getCaseTypeEmojiKey, type CaseMenuMessage } from '#lib/structures/case-menu/list';
+import { getCaseTypeEmojiKey } from '#lib/moderation/common/wording';
+import { caseMenuButton, type CaseMenuMessage } from '#lib/structures/case-menu/list';
 import { Emojis, getEmojiComponent } from '#utils/emojis';
 import { formatGuildTimestamp } from '#utils/functions';
 import { messageLink, time, TimestampStyles, userMention } from '@discordjs/formatters';

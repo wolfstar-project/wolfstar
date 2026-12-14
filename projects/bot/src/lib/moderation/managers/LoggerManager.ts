@@ -10,7 +10,7 @@ import {
 	TimeoutLoggerTypeManager,
 	UnbanLoggerTypeManager
 } from '#lib/moderation/managers/loggers';
-import { getMissingPermissions } from '#lib/guild-errors/entries';
+import { getMissingPermissionBits } from '#lib/guild-errors/entries';
 import { recordLogFailure, recordMissingLogPermissions } from '#lib/guild-errors/permissions';
 import { toErrorCodeResult } from '#common';
 // Not the barrel: it loads `guild.ts`, which loads the managers, this file included.
@@ -106,7 +106,7 @@ export class LoggerManager {
 		if (!isNullishOrEmpty(messageOptions.files)) requiredPermissions |= PermissionFlagsBits.AttachFiles;
 
 		const me = await container.gatewayClient.members.fetchMe(this.guild.id);
-		const missing = getMissingPermissions((await computePermissionsIn(channel, me)).bitField, requiredPermissions);
+		const missing = getMissingPermissionBits((await computePermissionsIn(channel, me)).bitField, requiredPermissions);
 		if (missing !== 0n) {
 			container.logger.debug(`[Logs] ${options.key} of the guild ${this.guild.id}: not sent, the bot lacks a permission in ${channel.id}`);
 			await recordMissingLogPermissions(this.guild.id, options.key, channel.id, missing);

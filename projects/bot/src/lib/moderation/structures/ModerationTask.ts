@@ -1,7 +1,7 @@
 import { fetchUserReportEnabled, readSettings } from '#lib/database';
 import type { ModerationAction } from '#lib/moderation/actions/base/ModerationAction';
 import type { UndoTaskName } from '#lib/moderation/common';
-import { getMissingPermissions, getPermissionNames } from '#lib/guild-errors/entries';
+import { getMissingPermissionBits, getPermissionNames } from '#lib/guild-errors/entries';
 import type { GuildErrorCause } from '#lib/guild-errors/entries';
 import { recordGuildError } from '#lib/guild-errors/store';
 import { translateKey } from '#lib/structures/commands/utils';
@@ -84,7 +84,7 @@ export abstract class ModerationTask<T = unknown> extends ScheduledTask<UndoTask
 	 */
 	private async readMissingPermissions(guild: Guild, permissions: bigint) {
 		const me = await this.container.gatewayClient.members.fetchMe(guild.id);
-		return getMissingPermissions((await me.permissions).bitField, permissions);
+		return getMissingPermissionBits((await me.permissions).bitField, permissions);
 	}
 
 	/**

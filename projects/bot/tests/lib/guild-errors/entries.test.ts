@@ -1,7 +1,7 @@
 import {
 	addGuildError,
 	getGuildErrorId,
-	getMissingPermissions,
+	getMissingPermissionBits,
 	getPermissionNames,
 	GuildErrorRetention,
 	MaximumGuildErrors,
@@ -41,14 +41,14 @@ describe('getGuildErrorId', () => {
 	});
 });
 
-describe('getMissingPermissions', () => {
+describe('getMissingPermissionBits', () => {
 	test('GIVEN a bot that lacks a permission THEN only that one is missing', () => {
 		const required = PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages;
-		expect(getMissingPermissions(PermissionFlagsBits.ViewChannel, required)).toBe(PermissionFlagsBits.SendMessages);
+		expect(getMissingPermissionBits(PermissionFlagsBits.ViewChannel, required)).toBe(PermissionFlagsBits.SendMessages);
 	});
 
 	test('GIVEN an administrator THEN nothing is missing', () => {
-		expect(getMissingPermissions(PermissionFlagsBits.Administrator, PermissionFlagsBits.SendMessages)).toBe(0n);
+		expect(getMissingPermissionBits(PermissionFlagsBits.Administrator, PermissionFlagsBits.SendMessages)).toBe(0n);
 	});
 });
 

@@ -6,8 +6,8 @@ function guildPage(counts: number[], firstId = 1): RESTGetAPICurrentUserGuildsRe
 	return counts.map((count, index) => ({ id: String(firstId + index), approximate_member_count: count })) as RESTGetAPICurrentUserGuildsResult;
 }
 
-function failingReader(error: unknown): GuildPageReader {
-	return { getGuilds: () => Promise.reject(error) };
+function failingReader(reason: unknown): GuildPageReader {
+	return { getGuilds: () => Promise.reject(reason) };
 }
 
 describe('fetchApproximateUserCount', () => {
