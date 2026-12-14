@@ -1,0 +1,35 @@
+# Pulld pull request review configuration for wolfstar-project/wolfstar.
+# Pulld stays inactive until the PULLD_RELAY_URL repository or organization variable is set.
+version: 1
+preset: strict
+
+systemProfile:
+  productType: service
+  description: >-
+    WolfStar, a Discord moderation bot on the Sapphire framework (discord.js),
+    TypeScript and ESM, with PostgreSQL through Prisma. Commands run from
+    Discord interactions. Trust boundaries separate untrusted Discord input
+    (messages, usernames, command options) from bot credentials and database
+    state.
+  highCostFailureModes:
+    - A moderation action (ban, kick, timeout, role change) applied to the wrong member or without the permission check
+    - A bot token or database credential leaking into logs, embeds, or error messages
+    - A Prisma migration that loses guild settings or cannot be rolled back
+    - Unbounded loops or rate-limit storms against the Discord API
+  invariants:
+    - Every moderation command checks the caller and the bot permissions before it acts
+    - Discord user input stays delimited data and is escaped before it reaches embeds or queries
+    - Messages and components follow DESIGN.md
+
+review:
+  roles:
+    - correctness
+    - security
+  ignorePaths:
+    - '**/dist/**'
+    - '**/*.snap'
+    - pnpm-lock.yaml
+
+gate:
+  enabled: true
+  skipProseOnly: true
