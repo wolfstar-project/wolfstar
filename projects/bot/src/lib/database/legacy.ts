@@ -2,7 +2,7 @@ import { encodeModerationRecordMetadata, getModerationRecordAction } from '#lib/
 import type { TypeMetadata, TypeVariation } from '#utils/moderationConstants';
 import { isWorker } from '#utils/worker';
 import { container } from '@wolfstar/http-framework';
-import pg from 'pg';
+import { Client } from 'pg';
 import { migrateLegacyDatabase } from 'wolfstar-database';
 
 function encodeCase(type: number, metadata: number) {
@@ -21,7 +21,7 @@ export async function runLegacyMigration(): Promise<void> {
 	if (isWorker()) return;
 
 	const { logger } = container;
-	const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+	const client = new Client({ connectionString: process.env.DATABASE_URL });
 	try {
 		await client.connect();
 		await migrateLegacyDatabase({

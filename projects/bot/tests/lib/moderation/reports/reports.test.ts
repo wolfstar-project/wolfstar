@@ -272,7 +272,7 @@ describe('reports', () => {
 	describe('modals', () => {
 		test('GIVEN a report THEN its modal asks for a reason and carries what is reported', () => {
 			const modal = renderReportModal(t, messageSubject);
-			const [input] = flatten(modal.components).filter((component) => component.type === ComponentType.TextInput);
+			const input = flatten(modal.components).find((component) => component.type === ComponentType.TextInput);
 
 			expect(decodeReportId(modal.custom_id.split('.').slice(1))).toEqual({ verb: 'new', id: targetId, messageId, submit: true });
 			expect(input).toMatchObject({ custom_id: 'reason', required: true });

@@ -92,13 +92,13 @@ export class DatabaseNotificationListener {
 		this.#client = client;
 
 		let lost = false;
-		const lose = (error?: Error) => {
+		const lose = (cause?: Error) => {
 			if (lost || this.#client !== client) return;
 			lost = true;
 			this.#client = null;
 			if (this.#stopped) return;
 
-			this.#options.logger.warn(`${Header} The connection that hears the website was lost, connecting again.`, error ?? '');
+			this.#options.logger.warn(`${Header} The connection that hears the website was lost, connecting again.`, cause ?? '');
 			// The connection already failed, so what ending it throws is of no use:
 			client.end().catch(() => undefined);
 			this.#scheduleReconnect();

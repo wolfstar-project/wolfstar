@@ -261,7 +261,7 @@ describe('auto-moderation menu', () => {
 
 		test('GIVEN the custom response THEN its modal holds what the rule says, and nothing is required', () => {
 			const modal = renderAutoModerationModal(context, createRule('Links', { response: '{user}, no links.' }), action('response'))!;
-			const [input] = flatten(modal.components).filter((entry) => typeof entry.label === 'string');
+			const input = flatten(modal.components).find((entry) => typeof entry.label === 'string');
 
 			expect(input).toMatchObject({ custom_id: 'value', value: '{user}, no links.', required: false, max_length: 200 });
 		});

@@ -409,8 +409,3 @@ export async function getColor(source: { member?: GuildMember | Nullish }): Prom
 export function isUserSelf(userId: Snowflake) {
 	return userId === process.env.CLIENT_ID;
 }
-
-export interface MuteOptions {
-	reason?: string;
-	duration?: number | string | null;
-}

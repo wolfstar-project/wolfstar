@@ -89,7 +89,7 @@ function getSourceKey(source: GuildErrorSource): string {
 /**
  * The permissions of `required` that `granted` lacks. An administrator lacks none.
  */
-export function getMissingPermissions(granted: bigint, required: bigint): bigint {
+export function getMissingPermissionBits(granted: bigint, required: bigint): bigint {
 	if ((granted & PermissionFlagsBits.Administrator) !== 0n) {
 		return 0n;
 	}

@@ -30,7 +30,7 @@ vi.mock('#lib/structures/commands/permissions', async (original) => ({
 }));
 vi.mock('@wolfstar/http-framework', async (original) => ({
 	...(await original<typeof import('@wolfstar/http-framework')>()),
-	ModalSubmitInteraction: class {}
+	ModalSubmitInteraction: function ModalSubmitInteraction() {}
 }));
 vi.mock('@wolfstar/plugin-i18next', async (original) => ({
 	...(await original<typeof import('@wolfstar/plugin-i18next')>()),

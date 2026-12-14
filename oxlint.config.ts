@@ -131,6 +131,10 @@ export default defineConfig({
 			yoda: ['error', 'never'],
 			'no-await-in-loop': 'off',
 			'no-shadow': 'off',
+			// The discriminator of the tagged unions, Prisma's included:
+			'no-underscore-dangle': ['warn', { allow: ['_tag'] }],
+			// The copies of the maps are intended, mutating the source would be the bug:
+			'oxc/no-map-spread': 'off',
 			'import/no-unassigned-import': 'off',
 			'unicorn/no-nested-ternary': 'off',
 			'unicorn/consistent-empty-array-spread': 'error',

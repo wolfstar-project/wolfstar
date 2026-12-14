@@ -319,7 +319,7 @@ describe('commands menu', () => {
 
 		test('GIVEN the page modal THEN it asks for a number and keeps the list it is for', () => {
 			const modal = renderCommandsPageModal(t, ownerId, 'results/ban');
-			const [input] = flatten(modal.components).filter((component) => component.type === ComponentType.TextInput);
+			const input = flatten(modal.components).find((component) => component.type === ComponentType.TextInput);
 
 			expect(decodeCommandsMenuId(modal.custom_id.split('.').slice(1))).toEqual({ ownerId, verb: 'goto', target: 'results/ban', page: 0 });
 			expect(input).toMatchObject({ custom_id: 'page', required: true });
@@ -493,7 +493,7 @@ describe('commands menu', () => {
 
 		test('GIVEN the search THEN its modal asks for one short text', () => {
 			const modal = renderCommandsSearchModal(t, ownerId);
-			const [input] = flatten(modal.components).filter((component) => component.type === ComponentType.TextInput);
+			const input = flatten(modal.components).find((component) => component.type === ComponentType.TextInput);
 
 			expect(decodeCommandsMenuId(modal.custom_id.split('.').slice(1))).toEqual({ ownerId, verb: 'query', target: '', page: 0 });
 			expect(input).toMatchObject({ custom_id: 'query', required: true, max_length: 32 });
