@@ -1,4 +1,8 @@
 import { resolveOnErrorCodes, toErrorCodeResult } from '#common';
+import { getPermissionNames } from '#lib/guild-errors/entries';
+import type { GuildErrorCause } from '#lib/guild-errors/entries';
+import { getLogPermissions, readMissingPermissionsIn } from '#lib/guild-errors/permissions';
+import { recordGuildError } from '#lib/guild-errors/store';
 import { updateAutoModerationRule } from '#lib/moderation/automod/rules';
 import { sendLogMessage } from '#lib/moderation/logs/send';
 import { EmbedBuilder } from '@discordjs/builders';
@@ -65,10 +69,20 @@ export async function checkAutoModerationLogChannel(guildId: Snowflake, logChann
 	return null;
 }
 
+type LoggedRule = Pick<AutoModerationRule, 'id' | 'name' | 'logChannelId'>;
+
+/**
+ * Records in the error log of the guild that the log of a rule was not sent to the log channel of the rule.
+ */
+async function recordRuleLogFailure(guildId: Snowflake, rule: LoggedRule, channelId: Snowflake, cause: GuildErrorCause): Promise<void> {
+	await recordGuildError(guildId, { source: { _tag: 'AutoModerationRuleLog', ruleId: rule.id, ruleName: rule.name }, cause, channelId });
+}
+
 /**
  * Sends the log of a rule to the channel of the rule (`logChannelId`), where the `guildMessageLog` listener sends the
  * ones of the moderation channel. A channel that is gone is taken off the rule, so the log goes to the moderation
- * channel from then on; a channel the bot cannot post in is only logged.
+ * channel from then on; a channel the bot cannot post in is only logged. Each of these, and a log Discord refuses, is
+ * recorded in the error log of the guild.
  *
  * @param guild - The guild of the rule.
  * @param rule - The rule, with a `logChannelId`.
@@ -76,7 +90,7 @@ export async function checkAutoModerationLogChannel(guildId: Snowflake, logChann
  */
 export async function sendAutoModerationRuleLog(
 	guild: Guild,
-	rule: Pick<AutoModerationRule, 'id' | 'logChannelId'>,
+	rule: LoggedRule,
 	makeMessage: () => Awaitable<EmbedBuilder | EmbedBuilder[] | MessageCreateOptions>
 ): Promise<void> {
 	const { logger, gatewayClient } = container;
@@ -87,12 +101,19 @@ export async function sendAutoModerationRuleLog(
 	const channel = result.unwrapOr(null);
 	if (channel === null) {
 		logger.debug(`[AutoMod] rule ${rule.id} of ${guild.id}: log not sent, the channel ${logChannelId} could not be read`);
-		if (result.isOk() || result.unwrapErr() === RESTJSONErrorCodes.UnknownChannel) {
+		const code = result.isOk() ? RESTJSONErrorCodes.UnknownChannel : result.unwrapErr();
+		if (code === RESTJSONErrorCodes.UnknownChannel) {
 			// Only the channel that failed is taken off: an administrator may have picked another one meanwhile.
 			await updateAutoModerationRule(guild.id, rule.id, (current) =>
 				current.logChannelId === logChannelId ? { logChannelId: null } : null
 			).catch((error: unknown) => logger.error(`[AutoMod] Could not take the deleted channel ${logChannelId} off the rule ${rule.id}:`, error));
 		}
+		await recordRuleLogFailure(
+			guild.id,
+			rule,
+			logChannelId,
+			code === RESTJSONErrorCodes.UnknownChannel ? { _tag: 'ChannelDeleted' } : { _tag: 'DiscordRefused', code }
+		);
 		return;
 	}
 
@@ -103,6 +124,10 @@ export async function sendAutoModerationRuleLog(
 
 	if (!(await canSendEmbeds(channel))) {
 		logger.debug(`[AutoMod] rule ${rule.id} of ${guild.id}: log not sent, the bot cannot post embeds in ${logChannelId}`);
+		const missing = await readMissingPermissionsIn(channel, getLogPermissions(channel));
+		if (missing !== 0n) {
+			await recordRuleLogFailure(guild.id, rule, logChannelId, { _tag: 'MissingPermissions', permissions: getPermissionNames(missing) });
+		}
 		return;
 	}
 
@@ -116,5 +141,8 @@ export async function sendAutoModerationRuleLog(
 				? `[AutoMod] Could not send the log of the rule ${rule.id} to ${logChannelId}: [${error.status} - ${error.method}] ${error.message}`
 				: `[AutoMod] Could not send the log of the rule ${rule.id} to ${logChannelId}: ${(error as Error).message}`
 		);
+		if (error instanceof DiscordAPIError && typeof error.code === 'number') {
+			await recordRuleLogFailure(guild.id, rule, logChannelId, { _tag: 'DiscordRefused', code: error.code });
+		}
 	}
 }
