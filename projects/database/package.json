@@ -31,9 +31,9 @@
 		"varlock": "^1.25.0"
 	},
 	"devDependencies": {
-		"@rollup/plugin-alias": "6.0.1",
+		"@rollup/plugin-alias": "6.1.0",
 		"@types/pg": "^8.23.1",
-		"tsdown": "0.23.7",
+		"tsdown": "0.23.9",
 		"typescript": "^7.0.2"
 	}
 }
