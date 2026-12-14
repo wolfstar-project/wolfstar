@@ -17,10 +17,13 @@ export const MaximumGuildErrors = 50;
  *
  * - `Log`: sending a log to the channel of a setting (`key` is the flat key, as `logsMemberAdd`).
  * - `ModerationUndo`: undoing a temporary case when its time was up (`task` is the name of the task, as `moderationEndMute`).
+ * - `AutoModerationRuleLog`: sending the log of an auto-moderation rule to the log channel of the rule (its name is the
+ *   one it had when it failed, so the error log names it).
  */
 export type GuildErrorSource =
 	| { readonly _tag: 'Log'; readonly key: string }
-	| { readonly _tag: 'ModerationUndo'; readonly task: string; readonly caseId: number };
+	| { readonly _tag: 'ModerationUndo'; readonly task: string; readonly caseId: number }
+	| { readonly _tag: 'AutoModerationRuleLog'; readonly ruleId: string; readonly ruleName: string };
 
 /**
  * Why the bot failed, which tells an administrator how to fix it.
@@ -59,16 +62,28 @@ export interface GuildErrorEntry extends GuildErrorReport {
 
 /**
  * The ID of a failure: the same for the same source, cause and channel, so the occurrences of one failure are counted
- * together. The case of an undo and the permissions that are missing are left out: a missing permission fails every
- * case the same way, and giving one of two permissions does not make it another failure.
+ * together. The case of an undo, the name of a rule and the permissions that are missing are left out: a missing
+ * permission fails every case the same way, a rule that is renamed is the same rule, and giving one of two permissions
+ * does not make it another failure.
  */
 export function getGuildErrorId(report: GuildErrorReport): string {
-	const source = report.source._tag === 'Log' ? `log:${report.source.key}` : `undo:${report.source.task}`;
+	const source = getSourceKey(report.source);
 	const cause = report.cause._tag === 'DiscordRefused' ? `refused:${report.cause.code}` : report.cause._tag;
 	return createHash('sha256')
 		.update(`${source}|${cause}|${report.channelId ?? ''}`)
 		.digest('hex')
 		.slice(0, 16);
+}
+
+function getSourceKey(source: GuildErrorSource): string {
+	switch (source._tag) {
+		case 'Log':
+			return `log:${source.key}`;
+		case 'ModerationUndo':
+			return `undo:${source.task}`;
+		case 'AutoModerationRuleLog':
+			return `rule:${source.ruleId}`;
+	}
 }
 
 /**
@@ -145,6 +160,9 @@ function parseSource(value: unknown): GuildErrorSource | null {
 	if (value._tag === 'ModerationUndo' && typeof value.task === 'string' && typeof value.caseId === 'number') {
 		return { _tag: 'ModerationUndo', task: value.task, caseId: value.caseId };
 	}
+	if (value._tag === 'AutoModerationRuleLog' && typeof value.ruleId === 'string' && typeof value.ruleName === 'string') {
+		return { _tag: 'AutoModerationRuleLog', ruleId: value.ruleId, ruleName: value.ruleName };
+	}
 	return null;
 }
 
@@ -175,6 +193,8 @@ interface StoredFields {
 	readonly key?: unknown;
 	readonly task?: unknown;
 	readonly caseId?: unknown;
+	readonly ruleId?: unknown;
+	readonly ruleName?: unknown;
 	readonly code?: unknown;
 	readonly permissions?: unknown;
 }

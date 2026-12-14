@@ -86,9 +86,34 @@ describe('addGuildError', () => {
 	});
 });
 
+describe('getGuildErrorId of the log of a rule', () => {
+	const ruleLog = (ruleId: string, ruleName: string): GuildErrorReport => ({
+		source: { _tag: 'AutoModerationRuleLog', ruleId, ruleName },
+		cause: { _tag: 'ChannelDeleted' },
+		channelId: '254360814063058944'
+	});
+
+	test('GIVEN two rules logging to one channel THEN each has its own failure', () => {
+		expect(getGuildErrorId(ruleLog('rule-1', 'A'))).not.toBe(getGuildErrorId(ruleLog('rule-2', 'A')));
+	});
+
+	test('GIVEN a rule that was renamed THEN its failure stays the same', () => {
+		expect(getGuildErrorId(ruleLog('rule-1', 'A'))).toBe(getGuildErrorId(ruleLog('rule-1', 'B')));
+	});
+});
+
 describe('parseGuildErrorReport', () => {
 	test('GIVEN a stored report THEN it reads it back', () => {
 		expect(parseGuildErrorReport(structuredClone(missingSend))).toEqual(missingSend);
+	});
+
+	test('GIVEN the stored report of the log of a rule THEN it reads it back', () => {
+		const ruleLog: GuildErrorReport = {
+			source: { _tag: 'AutoModerationRuleLog', ruleId: 'rule-1', ruleName: 'No invites' },
+			cause: { _tag: 'MissingPermissions', permissions: ['EmbedLinks'] },
+			channelId: '254360814063058944'
+		};
+		expect(parseGuildErrorReport(structuredClone(ruleLog))).toEqual(ruleLog);
 	});
 
 	test('GIVEN a report of an unknown shape THEN it returns null', () => {
