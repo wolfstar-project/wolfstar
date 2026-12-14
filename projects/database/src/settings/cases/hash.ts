@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 
 /**
  * What an ID of a case looks like: eight characters, a letter from `a` to `f` first, so it is never taken for the number of a case,
@@ -19,14 +19,10 @@ export function isCaseHash(value: string): boolean {
  * index {@linkcode CaseHashIndex} is tried again with another one.
  */
 export function createCaseHash(): string {
-	const bytes = randomBytes(4);
-	// 6 letters for the first character and 7 hexadecimal for the rest, as the column's default makes them:
-	let firstByte = bytes[0]!;
-	while (firstByte >= 252) {
-		firstByte = randomBytes(1)[0]!;
-	}
-	const first = String.fromCharCode(97 + (firstByte % 6));
-	return `${first}${bytes.toString('hex').slice(1)}`;
+	// 6 letters for the first character and 7 hexadecimal for the rest, as the column's default makes them.
+	// The letter is drawn on its own, so it tells nothing about the characters after it.
+	const first = String.fromCharCode(97 + randomInt(6));
+	return `${first}${randomBytes(4).toString('hex').slice(1)}`;
 }
 
 /**
