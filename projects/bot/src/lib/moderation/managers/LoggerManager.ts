@@ -10,6 +10,8 @@ import {
 	TimeoutLoggerTypeManager,
 	UnbanLoggerTypeManager
 } from '#lib/moderation/managers/loggers';
+import { getMissingPermissions } from '#lib/guild-errors/entries';
+import { recordLogFailure, recordMissingLogPermissions } from '#lib/guild-errors/permissions';
 import { toErrorCodeResult } from '#common';
 // Not the barrel: it loads `guild.ts`, which loads the managers, this file included.
 import { getCodeStyle, getLogPrefix } from '#utils/functions/pieces';
@@ -104,16 +106,20 @@ export class LoggerManager {
 		if (!isNullishOrEmpty(messageOptions.files)) requiredPermissions |= PermissionFlagsBits.AttachFiles;
 
 		const me = await container.gatewayClient.members.fetchMe(this.guild.id);
-		const hasPermissions = (await computePermissionsIn(channel, me)).has(requiredPermissions);
-		if (!hasPermissions) {
+		const missing = getMissingPermissions((await computePermissionsIn(channel, me)).bitField, requiredPermissions);
+		if (missing !== 0n) {
 			container.logger.debug(`[Logs] ${options.key} of the guild ${this.guild.id}: not sent, the bot lacks a permission in ${channel.id}`);
+			await recordMissingLogPermissions(this.guild.id, options.key, channel.id, missing);
 			return false;
 		}
 
 		const result = await toErrorCodeResult(sendLogMessage(channel, options.key, messageOptions));
-		return result //
-			.inspectErr((code) => this.#logError(code, options.channelId!, 'Failed to send message in'))
-			.isOk();
+		if (result.isOk()) return true;
+
+		const code = result.unwrapErr();
+		this.#logError(code, channel.id, 'Failed to send message in');
+		await recordLogFailure(this.guild.id, options.key, channel.id, code);
+		return false;
 	}
 
 	async #sendChannelErr(options: LoggerManagerSendOptions, code: RESTJSONErrorCodes) {
@@ -126,6 +132,8 @@ export class LoggerManager {
 			this.#logError(code, options.channelId!, 'Failed to fetch channel');
 		}
 
+		// The administrators are told the log stopped, the setting cleared included:
+		await recordLogFailure(this.guild.id, options.key, options.channelId!, code);
 		return false;
 	}
 
