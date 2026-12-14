@@ -85,6 +85,11 @@
 		"extendedHelp": "Cleans the names of every member who hoists themselves to the top of the member list with a character such as `!` or `.` at the start of their nickname, by replacing it. The progress is shown as it goes, only to you.",
 		"reminder": "This needs **{{ManageNicknames, permissions}}**, and I only rename the members whose highest role is below mine. To clean the names as the members join or rename themselves, turn `moderation.dehoist` on in `/settings server`."
 	},
+	"/feedback": {
+		"extendedHelp": "Opens a form to write to the developers of the bot: a message, and up to three images if you want. It goes straight to the developers, who read every one.",
+		"examples": [""],
+		"reminder": "You are told it was sent only when it reached the developers."
+	},
 	"/honeypot": {
 		"extendedHelp": "Sets up a honeypot: a channel no member has a reason to write in, so whoever writes there is a spam bot or a hacked account. Their message is deleted and they are kicked, softbanned (the default) or banned, as a case of the moderation log, which for the last two deletes what they sent in the last hour; every catch is reported to the `logs` channel.\n`setup` creates the channel at the top of the list when you do not give one, and I can keep a warning in it, rename it every day and post in it so it does not look abandoned.",
 		"examples": ["setup", "setup channel:#do-not-post action:Ban logs:#mod-logs", "edit random-name:true keep-active:true"],
