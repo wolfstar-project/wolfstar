@@ -1,0 +1,10 @@
+{
+	"confDashboardOnlyKey": "`{{key}}` yalnızca web kontrol paneli (<https://wolfstar.rocks>) üzerinden yapılandırılabilir",
+	"confGet": "**{{key}}** anahtarının değeri: `{{value}}`",
+	"confGetNoExt": "**{{key}}** anahtarı mevcut görünmüyor.",
+	"confNochange": "**{{key}}** değeri zaten buydu.",
+	"confReset": "**{{key}}** anahtarı şuna sıfırlandı: `{{value}}`",
+	"confServer": "**Sunucu Ayarı {{key}}**\n {{list}}",
+	"confServerDescription": "Sunucuların ayarlarını düzenleyin.",
+	"confSettingNotSet": "Ayarlanmamış"
+}

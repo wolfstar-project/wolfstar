@@ -1,0 +1,38 @@
+{
+	"discordAbortError": "Tuve un pequeño error de red al enviar un mensaje a Discord, ¡vuelve a ejecutar este comando!",
+	"exceededLengthChooseOutput": "Elige una de las siguientes opciones: {{output, orList}}",
+	"exceededLengthOutput": "**Salida**:{{output}}",
+	"exceededLengthOutputConsole": "Se envió el resultado a la consola.",
+	"exceededLengthOutputFile": "Se envió el resultado como archivo.",
+	"exceededLengthOutputHastebin": "Resultado enviado a hastebin: {{url}}",
+	"exceededLengthOutputTime": "{{time}}",
+	"exceededLengthOutputType": "**Tipo**:{{type}}",
+	"externalServerError": "El servicio externo que utilizamos no pudo procesar nuestro mensaje. Inténtalo de nuevo más tarde.",
+	"fetchBansFail": "Error al obtener los bloqueos. ¿Tengo el permiso **{{ADMINISTRATOR, permissions}}**?",
+	"helpTitles": {
+		"aliases": "🖇️ | **Alias**",
+		"examples": "🔗 | **Ejemplos**",
+		"explainedUsage": "⚙ | **Uso explicado**",
+		"extendedHelp": "🔍 | **Ayuda ampliada**",
+		"possibleFormats": "🔢 | **Formatos posibles**",
+		"reminders": "⏰ | **Recordatorio**",
+		"usages": "📝 | **Uso del comando**"
+	},
+	"jumpTo": "Ir al mensaje ►",
+	"loading": [
+		"{{LOADING}} Viendo correr a los hámsteres...",
+		"{{LOADING}} Buscando personas en el escondite...",
+		"{{LOADING}} Intentando entender este comando...",
+		"{{LOADING}} Obteniendo datos de la nube...",
+		"{{LOADING}} Calibrando lentes...",
+		"{{LOADING}} Jugando a piedra, papel o tijera...",
+		"{{LOADING}} Sintonizando las frecuencias correctas...",
+		"{{LOADING}} Reticulando splines..."
+	],
+	"messagePromptTimeout": "La solicitud ha caducado.",
+	"noResults": "No pude encontrar ningún resultado para esa consulta",
+	"parseError": "{{REDCROSS}} No pude procesar los datos que recibí, ¡lo siento~!",
+	"queryFail": "Lo siento, pero la aplicación no pudo procesar tu solicitud. ¿Estás seguro de que escribiste el nombre correctamente?",
+	"reminderHeader": "⏲ ¡Hola! Pediste que te recordáramos a las {{timestamp}} lo siguiente:",
+	"textPromptAbortOptions": ["cancelar", "cancelar", "detener"]
+}

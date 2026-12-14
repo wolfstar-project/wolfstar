@@ -1,0 +1,10 @@
+{
+	"filter": "{{REDCROSS}} Oye {{user}}, ¡no añadas esa reacción!",
+	"filterFooter": "Reacción filtrada",
+	"reaction": "Reacción Añadida",
+	"reactionDescription": "Reaccionó con {{emoji}} a {{message}}",
+	"reactionFooter": "Primera Reacción Añadida",
+	"reactionRemoveDescription": "Se eliminó la reacción {{emoji}} de {{message}}",
+	"reactionRemoveFooter": "Reacción Eliminada",
+	"selfRoleHierarchy": "{{REDCROSS}} ¡Mi rol debe estar por encima de todos los roles autoasignables; de lo contrario, no puedo asignárselos a otras personas!"
+}

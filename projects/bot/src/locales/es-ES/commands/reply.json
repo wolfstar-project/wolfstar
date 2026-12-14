@@ -1,0 +1,15 @@
+{
+	"choose": "Tienes más de una apelación pendiente, elige una con la opción `appeal`.",
+	"description": "Responde al personal de un servidor sobre tu apelación.",
+	"failed": "No pude entregárselo al equipo. Es posible que el servidor me haya eliminado o que haya eliminado el hilo de tu apelación.",
+	"name": "respuesta",
+	"none": "No tienes ninguna apelación pendiente de resolución.",
+	"notFound": "Esa no es una de tus apelaciones pendientes de resolución.",
+	"noThread": "Tu apelación está a la espera de una decisión, pero este servidor no acepta respuestas. El personal te escribirá aquí.",
+	"optionsAppealDescription": "La apelación, cuando tienes más de una pendiente.",
+	"optionsAppealName": "apelación",
+	"optionsMessageDescription": "Qué decirle al personal.",
+	"optionsMessageName": "mensaje",
+	"posted": "{{user}} respondió:\n>>> {{message}}",
+	"sent": "Entregado al personal."
+}

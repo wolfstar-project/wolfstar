@@ -1,0 +1,6 @@
+{
+	"aborted": "Prompt interrotto correttamente.",
+	"invalidIndex": "Quel numero era fuori dall'intervallo, richiesta interrotta.",
+	"invalidNumber": "Mi aspettavo un numero (a una sola cifra), ma ho ricevuto una patata.",
+	"matches": "Ho trovato più corrispondenze! **Seleziona un numero compreso tra 0 e {{matches}}**:\n{{codeblock}}\nScrivi **ABORT** se vuoi uscire dal prompt."
+}

@@ -1,0 +1,21 @@
+{
+	"channelNotReadable": "Lo siento, pero necesito los permisos **{{VIEW_CHANNEL, permissions}}** y **{{READ_MESSAGE_HISTORY, permissions}}**",
+	"genericDiscordGateway": "Vaya, la red está teniendo problemas para comunicarse con Discord, inténtalo de nuevo más tarde.",
+	"genericDiscordInternalServerError": "Vaya, Discord se ha roto, inténtalo de nuevo más tarde.",
+	"genericDiscordUnavailable": "Vaya, Discord no está disponible en estos momentos, inténtalo de nuevo más tarde.",
+	"genericMissingAccess": "Lo siento, intenté realizar una acción para un recurso sin los permisos necesarios y no lo conseguí; este error se ha notificado a los desarrolladores.",
+	"genericUnknownChannel": "Lo siento, intenté realizar una acción para un canal desconocido para Discord y no lo conseguí; este error se ha notificado a los desarrolladores.",
+	"genericUnknownGuild": "Lo siento, intenté realizar una acción para un servidor desconocido para Discord y no lo conseguí; este error se ha notificado a los desarrolladores.",
+	"genericUnknownMember": "Lo siento, intenté realizar una acción para un miembro desconocido para Discord y no lo conseguí; este error se ha notificado a los desarrolladores.",
+	"genericUnknownMessage": "Lo siento, intenté realizar una acción con un mensaje desconocido para Discord y no pude; este error se ha notificado a los desarrolladores.",
+	"genericUnknownRole": "Lo siento, intenté realizar una acción para un rol desconocido para Discord y no lo conseguí; este error se ha notificado a los desarrolladores.",
+	"guildBansEmpty": "No hay baneos registrados en este servidor.",
+	"guildBansNotFound": "Intenté encontrar a este usuario en la lista de baneados, pero no lo conseguí. ¿Seguro que este usuario está baneado?",
+	"guildMemberNotVoicechannel": "No puedo ejecutar esta acción en un miembro que no está conectado a un canal de voz.",
+	"guildWarnNotFound": "No pude obtener esa advertencia. O bien no existe, no es de tipo advertencia o ha sido apelada.",
+	"modlogTimed": "Este registro de moderación ya tiene una duración definida. Caduca en {{remaining, duration}}",
+	"queryCausedTooLongCustomId": "Debido a las limitaciones de la API de Discord, no pude resolver esa solicitud. {{customMessagePart}}Este problema se solucionará en el futuro.",
+	"settingsMenuCustomIdDeserializeFailed": "Lo siento, pero esa consulta ha fallado. Inténtalo de nuevo. Si el problema persiste, únete al servidor de soporte (usa el comando /info).",
+	"unexpectedIssue": "¡Se produjo un error inesperado! Cancelando este comando de forma segura...",
+	"userNotInGuild": "Este usuario no está en este servidor."
+}

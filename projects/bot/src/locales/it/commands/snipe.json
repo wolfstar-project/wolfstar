@@ -1,0 +1,6 @@
+{
+	"description": "Recupera l'ultimo messaggio eliminato di recente da un canale",
+	"embedTitle": "Messaggio intercettato",
+	"messageEmpty": "Non ci sono messaggi snippati in questo canale.",
+	"name": "beccaccino"
+}

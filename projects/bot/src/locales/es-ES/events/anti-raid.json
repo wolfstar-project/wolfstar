@@ -1,0 +1,13 @@
+{
+	"endedExpired": "**Por qué**: se agotó su tiempo.",
+	"endedManual": "**Por qué**: {{moderator}} lo finalizó.",
+	"endedTitle": "Modo incursión finalizado",
+	"endsAt": "**Finaliza**: {{time}} (después de {{duration}}).",
+	"lasted": "**Duró**: {{duration}}.",
+	"responseCheckpoint": "**Nuevos miembros**: retenidos en el punto de control de Join Guard mientras dure.",
+	"responseCheckpointOff": "**Miembros nuevos**: no detenidos. El punto de control de Join Guard está desactivado, actívalo o activa `anti-raid.kick-members`.",
+	"responseKick": "**Nuevos miembros**: expulsados mientras dure.",
+	"startedTitle": "Modo incursión iniciado",
+	"triggerAutomatic": "**Por qué**: {{joins}} miembros se unieron dentro del intervalo.",
+	"triggerManual": "**Por qué**: {{moderator}} lo inició."
+}
