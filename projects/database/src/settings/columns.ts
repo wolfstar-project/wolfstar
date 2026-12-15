@@ -170,7 +170,11 @@ export const Columns = {
 		antiRaidThreshold: ['threshold', 'value'],
 		antiRaidWindow: ['window', 'value'],
 		antiRaidDuration: ['duration', 'value'],
-		antiRaidKickMembers: ['kickMembers', 'value']
+		antiRaidKickMembers: ['kickMembers', 'value'],
+		antiRaidNativeBlock: ['nativeBlock', 'value'],
+		antiRaidLockdown: ['lockdown', 'value'],
+		antiRaidRaiseVerification: ['raiseVerification', 'value'],
+		antiRaidSlowmode: ['slowmode', 'value']
 	}),
 	// Only the switch: the log channel, the message and the stages are written with the revision of the row, see
 	// `settings/onboarding/storage.ts`.

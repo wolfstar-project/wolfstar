@@ -1,0 +1,138 @@
+[
+	{
+		"id": "column.public.GuildAntiRaid.lockdown",
+		"label": "Add column \"lockdown\" to \"GuildAntiRaid\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "column",
+				"name": "lockdown",
+				"table": "GuildAntiRaid"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure column \"lockdown\" is missing",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "GuildAntiRaid", "lockdown"]
+			}
+		],
+		"execute": [
+			{
+				"description": "add column \"lockdown\"",
+				"sql": "ALTER TABLE \"public\".\"GuildAntiRaid\" ADD COLUMN \"lockdown\" bool DEFAULT false NOT NULL"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"lockdown\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "GuildAntiRaid", "lockdown"]
+			}
+		]
+	},
+	{
+		"id": "column.public.GuildAntiRaid.native_block",
+		"label": "Add column \"native_block\" to \"GuildAntiRaid\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "column",
+				"name": "native_block",
+				"table": "GuildAntiRaid"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure column \"native_block\" is missing",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "GuildAntiRaid", "native_block"]
+			}
+		],
+		"execute": [
+			{
+				"description": "add column \"native_block\"",
+				"sql": "ALTER TABLE \"public\".\"GuildAntiRaid\" ADD COLUMN \"native_block\" bool DEFAULT false NOT NULL"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"native_block\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "GuildAntiRaid", "native_block"]
+			}
+		]
+	},
+	{
+		"id": "column.public.GuildAntiRaid.raise_verification",
+		"label": "Add column \"raise_verification\" to \"GuildAntiRaid\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "column",
+				"name": "raise_verification",
+				"table": "GuildAntiRaid"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure column \"raise_verification\" is missing",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "GuildAntiRaid", "raise_verification"]
+			}
+		],
+		"execute": [
+			{
+				"description": "add column \"raise_verification\"",
+				"sql": "ALTER TABLE \"public\".\"GuildAntiRaid\" ADD COLUMN \"raise_verification\" bool DEFAULT false NOT NULL"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"raise_verification\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "GuildAntiRaid", "raise_verification"]
+			}
+		]
+	},
+	{
+		"id": "column.public.GuildAntiRaid.slowmode",
+		"label": "Add column \"slowmode\" to \"GuildAntiRaid\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "column",
+				"name": "slowmode",
+				"table": "GuildAntiRaid"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure column \"slowmode\" is missing",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "GuildAntiRaid", "slowmode"]
+			}
+		],
+		"execute": [
+			{
+				"description": "add column \"slowmode\"",
+				"sql": "ALTER TABLE \"public\".\"GuildAntiRaid\" ADD COLUMN \"slowmode\" int4 DEFAULT 0 NOT NULL"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"slowmode\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "GuildAntiRaid", "slowmode"]
+			}
+		]
+	}
+]

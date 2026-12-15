@@ -18,6 +18,10 @@ const baseSettings: AntiRaidSettings = {
 	antiRaidWindow: 30,
 	antiRaidDuration: 900,
 	antiRaidKickMembers: false,
+	antiRaidNativeBlock: false,
+	antiRaidLockdown: false,
+	antiRaidRaiseVerification: false,
+	antiRaidSlowmode: 0,
 	antiRaidLogChannel: null,
 	antiRaidAlertRole: null
 };
