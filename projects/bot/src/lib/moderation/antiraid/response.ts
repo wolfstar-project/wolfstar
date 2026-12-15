@@ -299,6 +299,43 @@ export interface AntiRaidResponseState {
 	readonly slowmodes: ReadonlyArray<AntiRaidChange<number> & { readonly channelId: Snowflake }>;
 }
 
+function mergeChange<T>(older: AntiRaidChange<T> | null, newer: AntiRaidChange<T> | null): AntiRaidChange<T> | null {
+	if (older === null) {
+		return newer;
+	}
+	// The newer raid mode read what the older one left, so the value to give back is the one before the older:
+	return newer === null ? older : { previous: older.previous, applied: newer.applied };
+}
+
+/**
+ * Adds to the state of a raid mode what an older one could not give back, so the end of the newer gives it back too.
+ *
+ * @remarks A newer raid mode reads the server as the older one left it: a level left raised looks like nothing to
+ * change, and a change it makes starts from what the older one applied. So each change keeps the oldest `previous`.
+ *
+ * @param older - What an older raid mode could not give back.
+ * @param newer - What the newer raid mode changes.
+ * @returns The state of the newer raid mode.
+ */
+export function mergeAntiRaidResponseStates(older: AntiRaidResponseState, newer: AntiRaidResponseState): AntiRaidResponseState {
+	const slowmodes = new Map(older.slowmodes.map((change) => [change.channelId, change]));
+	for (const change of newer.slowmodes) {
+		const earlier = slowmodes.get(change.channelId);
+		slowmodes.set(
+			change.channelId,
+			earlier === undefined ? change : { channelId: change.channelId, previous: earlier.previous, applied: change.applied }
+		);
+	}
+
+	return {
+		startedAt: newer.startedAt,
+		nativeBlock: mergeChange(older.nativeBlock, newer.nativeBlock),
+		verification: mergeChange(older.verification, newer.verification),
+		lockdownChannels: [...new Set([...older.lockdownChannels, ...newer.lockdownChannels])],
+		slowmodes: [...slowmodes.values()]
+	};
+}
+
 /**
  * Whether there is anything left to give back.
  */

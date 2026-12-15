@@ -7,6 +7,7 @@ import {
 	getBlockedAntiRaidSteps,
 	getEnabledAntiRaidSteps,
 	MaximumIncidentActionDuration,
+	mergeAntiRaidResponseStates,
 	parseAntiRaidResponseState,
 	shouldRestoreAntiRaidChange,
 	takesAntiRaidSlowmode
@@ -161,5 +162,38 @@ describe('parseAntiRaidResponseState', () => {
 		expect(parsed).toEqual({ startedAt: 5, nativeBlock: null, verification: null, lockdownChannels: ['10'], slowmodes: [] });
 		expect(parseAntiRaidResponseState({ lockdownChannels: [], slowmodes: [] })).toBeNull();
 		expect(parseAntiRaidResponseState(null)).toBeNull();
+	});
+});
+
+describe('mergeAntiRaidResponseStates', () => {
+	test('GIVEN what an older raid mode left THEN each change keeps the oldest value, and the newer mode owns the state', () => {
+		const older = {
+			startedAt: 1,
+			nativeBlock: null,
+			verification: { previous: GuildVerificationLevel.Low, applied: GuildVerificationLevel.VeryHigh },
+			lockdownChannels: ['10'],
+			slowmodes: [{ channelId: '10', previous: 0, applied: 30 }]
+		};
+		const newer = {
+			startedAt: 2,
+			nativeBlock: null,
+			verification: null,
+			lockdownChannels: ['10', '11'],
+			slowmodes: [
+				{ channelId: '10', previous: 30, applied: 60 },
+				{ channelId: '11', previous: 5, applied: 60 }
+			]
+		};
+
+		expect(mergeAntiRaidResponseStates(older, newer)).toEqual({
+			startedAt: 2,
+			nativeBlock: null,
+			verification: { previous: GuildVerificationLevel.Low, applied: GuildVerificationLevel.VeryHigh },
+			lockdownChannels: ['10', '11'],
+			slowmodes: [
+				{ channelId: '10', previous: 0, applied: 60 },
+				{ channelId: '11', previous: 5, applied: 60 }
+			]
+		});
 	});
 });
