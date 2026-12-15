@@ -118,7 +118,7 @@ One line per problem (only when there is one)
 
 - The title is `##` with the module emoji. Groups are `###` with an icon. Do not use a bold line as a group title.
 - Open with the status line: `Checked` when on, `Unchecked` when off.
-- Start every line with an icon, and write its label in bold followed by the value: `**Label**: value`.
+- Start every setting and group line with an icon, and write its label in bold followed by the value: `**Label**: value`. The lines of the current state group (an incident, the raid mode, the sentence that says there is none) have no icon.
 - Separate groups with a divider. Keep settings in the first block and do not repeat the title.
 - Show an empty value as `None`, not as a blank. Show an empty list as one sentence, such as `No incident yet.`
 - List problems as plain lines, without a dash. Show the group only when there is a problem.
