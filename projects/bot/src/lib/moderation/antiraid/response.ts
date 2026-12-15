@@ -299,19 +299,29 @@ export interface AntiRaidResponseState {
 	readonly slowmodes: ReadonlyArray<AntiRaidChange<number> & { readonly channelId: Snowflake }>;
 }
 
-function mergeChange<T>(older: AntiRaidChange<T> | null, newer: AntiRaidChange<T> | null): AntiRaidChange<T> | null {
-	if (older === null) {
-		return newer;
+function sameIncidentActions(left: AntiRaidIncidentActions, right: AntiRaidIncidentActions): boolean {
+	return parseInstant(left.invites) === parseInstant(right.invites) && parseInstant(left.dms) === parseInstant(right.dms);
+}
+
+function mergeChange<T>(
+	older: AntiRaidChange<T> | null,
+	newer: AntiRaidChange<T> | null,
+	same: (left: T, right: T) => boolean = (left, right) => left === right
+): AntiRaidChange<T> | null {
+	if (newer === null) {
+		return older;
 	}
-	// The newer raid mode read what the older one left, so the value to give back is the one before the older:
-	return newer === null ? older : { previous: older.previous, applied: newer.applied };
+	// The newer raid mode started from what the older one applied, so the value to give back is the one before the
+	// older. When it started from another value, a moderator set it in between, and that is the value to give back:
+	return older !== null && same(newer.previous, older.applied) ? { previous: older.previous, applied: newer.applied } : newer;
 }
 
 /**
  * Adds to the state of a raid mode what an older one could not give back, so the end of the newer gives it back too.
  *
  * @remarks A newer raid mode reads the server as the older one left it: a level left raised looks like nothing to
- * change, and a change it makes starts from what the older one applied. So each change keeps the oldest `previous`.
+ * change, and a change it makes starts from what the older one applied. So each change keeps the oldest `previous`,
+ * unless the newer one started from another value: a moderator set it in between, and the newer change is kept as is.
  *
  * @param older - What an older raid mode could not give back.
  * @param newer - What the newer raid mode changes.
@@ -320,16 +330,13 @@ function mergeChange<T>(older: AntiRaidChange<T> | null, newer: AntiRaidChange<T
 export function mergeAntiRaidResponseStates(older: AntiRaidResponseState, newer: AntiRaidResponseState): AntiRaidResponseState {
 	const slowmodes = new Map(older.slowmodes.map((change) => [change.channelId, change]));
 	for (const change of newer.slowmodes) {
-		const earlier = slowmodes.get(change.channelId);
-		slowmodes.set(
-			change.channelId,
-			earlier === undefined ? change : { channelId: change.channelId, previous: earlier.previous, applied: change.applied }
-		);
+		const merged = mergeChange(slowmodes.get(change.channelId) ?? null, change);
+		slowmodes.set(change.channelId, merged === null ? change : { channelId: change.channelId, ...merged });
 	}
 
 	return {
 		startedAt: newer.startedAt,
-		nativeBlock: mergeChange(older.nativeBlock, newer.nativeBlock),
+		nativeBlock: mergeChange(older.nativeBlock, newer.nativeBlock, sameIncidentActions),
 		verification: mergeChange(older.verification, newer.verification),
 		lockdownChannels: [...new Set([...older.lockdownChannels, ...newer.lockdownChannels])],
 		slowmodes: [...slowmodes.values()]

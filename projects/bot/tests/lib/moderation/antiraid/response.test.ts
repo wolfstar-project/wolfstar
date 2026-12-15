@@ -196,4 +196,43 @@ describe('mergeAntiRaidResponseStates', () => {
 			]
 		});
 	});
+
+	test('GIVEN a moderator changed a value between the two raid modes THEN the newer change keeps what the moderator set', () => {
+		const older = {
+			startedAt: 1,
+			nativeBlock: { previous: { invites: null, dms: null }, applied: { invites: iso(5000), dms: iso(5000) } },
+			verification: { previous: GuildVerificationLevel.Low, applied: GuildVerificationLevel.VeryHigh },
+			lockdownChannels: [],
+			slowmodes: [{ channelId: '10', previous: 0, applied: 30 }]
+		};
+		const newer = {
+			startedAt: 2,
+			nativeBlock: { previous: { invites: iso(6000), dms: null }, applied: { invites: iso(9000), dms: iso(9000) } },
+			verification: { previous: GuildVerificationLevel.Medium, applied: GuildVerificationLevel.VeryHigh },
+			lockdownChannels: [],
+			slowmodes: [{ channelId: '10', previous: 10, applied: 60 }]
+		};
+
+		expect(mergeAntiRaidResponseStates(older, newer)).toEqual(newer);
+	});
+
+	test('GIVEN the newer raid mode started from what the older one applied THEN the pause keeps the oldest value', () => {
+		const older = {
+			startedAt: 1,
+			nativeBlock: { previous: { invites: null, dms: null }, applied: { invites: iso(5000), dms: iso(5000) } },
+			verification: null,
+			lockdownChannels: [],
+			slowmodes: []
+		};
+		const newer = {
+			...older,
+			startedAt: 2,
+			nativeBlock: { previous: { invites: iso(5000), dms: iso(5000) }, applied: { invites: iso(9000), dms: iso(9000) } }
+		};
+
+		expect(mergeAntiRaidResponseStates(older, newer).nativeBlock).toEqual({
+			previous: { invites: null, dms: null },
+			applied: { invites: iso(9000), dms: iso(9000) }
+		});
+	});
 });
