@@ -11,14 +11,24 @@ const Keep = 7 * 86_400_000;
 
 /**
  * Removes the state, only when it is of the raid mode that started at `ARGV[1]` (any with `''`), and returns it.
+ * Returns `{0}` when there is none, `{1}` when it is of another raid mode, and `{2, state}` when it was taken.
  */
 const TakeScript = `
 local value = redis.call('GET', KEYS[1])
-if not value then return false end
-if ARGV[1] ~= '' and tostring(cjson.decode(value).startedAt) ~= ARGV[1] then return false end
+if not value then return {0} end
+if ARGV[1] ~= '' and tostring(cjson.decode(value).startedAt) ~= ARGV[1] then return {1} end
 redis.call('DEL', KEYS[1])
-return value
+return {2, value}
 `;
+
+/**
+ * What {@linkcode takeAntiRaidResponseState} found: the state, taken; the state of another raid mode, left alone; or
+ * nothing at all.
+ */
+export type AntiRaidStateTake =
+	| { readonly kind: 'Taken'; readonly state: AntiRaidResponseState }
+	| { readonly kind: 'OtherMode' }
+	| { readonly kind: 'None' };
 
 /**
  * The states of this process, for when Redis is not ready.
@@ -76,26 +86,42 @@ export async function saveAntiRaidResponseState(guildId: Snowflake, state: AntiR
  * @param guildId - The guild.
  * @param startedAt - When the raid mode that ends started: the state of a newer one is left alone. Without it, the
  * state of any raid mode is taken.
- * @returns The state, `null` when there is nothing to give back.
  */
-export async function takeAntiRaidResponseState(guildId: Snowflake, startedAt?: number): Promise<AntiRaidResponseState | null> {
-	let taken: AntiRaidResponseState | null = null;
+export async function takeAntiRaidResponseState(guildId: Snowflake, startedAt?: number): Promise<AntiRaidStateTake> {
+	let found: AntiRaidStateTake = { kind: 'None' };
 	const redis = getReadyRedis();
 	if (redis !== null) {
 		try {
-			taken = parse(await redis.eval(TakeScript, 1, getKey(guildId), startedAt ?? ''));
+			found = readTake(await redis.eval(TakeScript, 1, getKey(guildId), startedAt ?? ''));
 		} catch (error) {
 			container.logger.error(`[AntiRaid] Could not read what raid mode changed in ${guildId} in Redis:`, error);
 		}
 	}
-
-	const local = localStates.get(guildId);
-	if (local !== undefined && (startedAt === undefined || local.startedAt === startedAt)) {
-		localStates.delete(guildId);
-		taken ??= local;
+	if (found.kind !== 'None') {
+		return found;
 	}
 
-	return taken;
+	const local = localStates.get(guildId);
+	if (local === undefined) {
+		return found;
+	}
+	if (startedAt !== undefined && local.startedAt !== startedAt) {
+		return { kind: 'OtherMode' };
+	}
+	localStates.delete(guildId);
+	return { kind: 'Taken', state: local };
+}
+
+function readTake(reply: unknown): AntiRaidStateTake {
+	if (!Array.isArray(reply)) {
+		return { kind: 'None' };
+	}
+	const [status, value] = reply;
+	if (status === 1) {
+		return { kind: 'OtherMode' };
+	}
+	const state = status === 2 ? parse(value) : null;
+	return state === null ? { kind: 'None' } : { kind: 'Taken', state };
 }
 
 /**

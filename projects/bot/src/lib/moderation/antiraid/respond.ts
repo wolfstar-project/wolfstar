@@ -1,4 +1,5 @@
 import { readSettings } from '#lib/database';
+import { getAntiRaidMode } from '#lib/moderation/antiraid/mode';
 import type { AntiRaidMode } from '#lib/moderation/antiraid/mode';
 import {
 	countAntiRaidChannelOutcomes,
@@ -9,6 +10,7 @@ import {
 	getAntiRaidVerificationChange,
 	getEnabledAntiRaidSteps,
 	hasAntiRaidResponseChanges,
+	mergeAntiRaidResponseStates,
 	shouldRestoreAntiRaidChange,
 	takesAntiRaidSlowmode
 } from '#lib/moderation/antiraid/response';
@@ -179,8 +181,11 @@ export async function applyAntiRaidResponse(
 		lockdownChannels: runnable.has('Lockdown') ? channelIds : [],
 		slowmodes: context.slowmodes
 	};
-	if (hasAntiRaidResponseChanges(state)) {
-		await saveAntiRaidResponseState(guildId, state, mode.endsAt, now);
+	// What an older raid mode could not give back is kept with this one, or the write below would lose it:
+	const leftover = await takeAntiRaidResponseState(guildId);
+	const saved = leftover.kind === 'Taken' ? mergeAntiRaidResponseStates(leftover.state, state) : state;
+	if (hasAntiRaidResponseChanges(saved)) {
+		await saveAntiRaidResponseState(guildId, saved, mode.endsAt, now);
 	}
 
 	const report: Array<AntiRaidStepResult> = [];
@@ -195,7 +200,7 @@ export async function applyAntiRaidResponse(
 		report.push(await runStep(guildId, step, 'start', () => startStep(guildId, step, mode, state, context, now)));
 	}
 
-	return { report, state: hasAntiRaidResponseChanges(state) ? state : null };
+	return { report, state: hasAntiRaidResponseChanges(saved) ? saved : null };
 }
 
 async function startStep(
@@ -276,12 +281,7 @@ export async function restoreAntiRaidResponse(
 	verification: AntiRaidChange<GuildVerificationLevel> | null = null,
 	now = Date.now()
 ): Promise<AntiRaidResponseReport> {
-	const saved = await takeAntiRaidResponseState(guildId, startedAt);
-	const state: AntiRaidResponseState | null =
-		saved ??
-		(verification === null || startedAt === undefined
-			? null
-			: { startedAt, nativeBlock: null, verification, lockdownChannels: [], slowmodes: [] });
+	const state = await resolveRestoredState(guildId, startedAt, verification, now);
 	if (state === null) {
 		return [];
 	}
@@ -396,6 +396,33 @@ export async function restoreAntiRaidResponse(
 	}
 
 	return report;
+}
+
+/**
+ * What the end of a raid mode gives back: its saved state, or the change of the level its job carries when the state is
+ * lost. The level of the job is never used while the state, or the raid mode, is of a newer raid mode, which raised the
+ * level again or kept it raised: lowering it then would open the server in the middle of a raid.
+ */
+async function resolveRestoredState(
+	guildId: Snowflake,
+	startedAt: number | undefined,
+	verification: AntiRaidChange<GuildVerificationLevel> | null,
+	now: number
+): Promise<AntiRaidResponseState | null> {
+	const found = await takeAntiRaidResponseState(guildId, startedAt);
+	if (found.kind === 'Taken') {
+		return found.state;
+	}
+	if (found.kind === 'OtherMode' || verification === null || startedAt === undefined) {
+		return null;
+	}
+
+	const active = await getAntiRaidMode(guildId, now);
+	if (active !== null && active.startedAt !== startedAt) {
+		container.logger.debug(`[AntiRaid] ${guildId}: the end of ${startedAt} leaves the level to the raid mode of ${active.startedAt}`);
+		return null;
+	}
+	return { startedAt, nativeBlock: null, verification, lockdownChannels: [], slowmodes: [] };
 }
 
 /**

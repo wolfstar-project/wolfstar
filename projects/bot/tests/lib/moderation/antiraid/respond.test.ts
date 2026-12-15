@@ -1,4 +1,5 @@
 import { readSettings } from '#lib/database';
+import { clearLocalAntiRaidModes, startAntiRaidMode } from '#lib/moderation/antiraid/mode';
 import type { AntiRaidMode } from '#lib/moderation/antiraid/mode';
 import { applyAntiRaidResponse, restoreAntiRaidResponse } from '#lib/moderation/antiraid/respond';
 import { clearLocalAntiRaidResponseStates } from '#lib/moderation/antiraid/saved';
@@ -83,6 +84,7 @@ describe('the response of raid mode', () => {
 		container.redis = { status: 'end' } as never;
 		Object.assign(container, { logger: { debug: vi.fn(), info: vi.fn(), error: vi.fn() } });
 		clearLocalAntiRaidResponseStates();
+		clearLocalAntiRaidModes();
 		vi.mocked(readSettings).mockResolvedValue({ moderationLockdownChannels: ['10', '11', '12'] } as never);
 		vi.mocked(changeLockdownChannels).mockResolvedValue([]);
 	});
@@ -186,6 +188,45 @@ describe('the response of raid mode', () => {
 		expect(await restoreAntiRaidResponse(guildId, mode.startedAt, null, now)).toEqual([{ step: 'Verification', outcome: { kind: 'Failed' } }]);
 		expect(await restoreAntiRaidResponse(guildId, undefined, null, now)).toEqual([{ step: 'Verification', outcome: { kind: 'Done' } }]);
 		expect(server.verification_level).toBe(GuildVerificationLevel.Low);
+	});
+
+	test('GIVEN what an earlier raid mode could not give back THEN a newer one keeps it and gives it back at its end', async () => {
+		const { server, api } = createServer(AllPermissions);
+		await applyAntiRaidResponse(guildId, mode, settings({ antiRaidRaiseVerification: true }), now);
+		api.guilds.edit.mockRejectedValueOnce(new Error('Internal Server Error'));
+		await restoreAntiRaidResponse(guildId, mode.startedAt, null, now + 1000);
+
+		// The level is still raised, so the newer raid mode has nothing of its own to change:
+		const newer: AntiRaidMode = { ...mode, startedAt: now + 60_000, endsAt: now + 960_000 };
+		const { report } = await applyAntiRaidResponse(guildId, newer, settings({ antiRaidRaiseVerification: true }), newer.startedAt);
+		expect(report).toEqual([{ step: 'Verification', outcome: { kind: 'Already' } }]);
+
+		expect(await restoreAntiRaidResponse(guildId, newer.startedAt, null, newer.endsAt)).toEqual([
+			{ step: 'Verification', outcome: { kind: 'Done' } }
+		]);
+		expect(server.verification_level).toBe(GuildVerificationLevel.Low);
+	});
+
+	test('GIVEN the end job of an older raid mode during a newer one THEN it does not lower the level', async () => {
+		const { server } = createServer(AllPermissions);
+		const { state } = await applyAntiRaidResponse(guildId, mode, settings({ antiRaidRaiseVerification: true }), now);
+		await restoreAntiRaidResponse(guildId, undefined, null, now + 1000);
+		await applyAntiRaidResponse(guildId, { ...mode, startedAt: now + 60_000 }, settings({ antiRaidRaiseVerification: true }), now + 60_000);
+
+		// The job of the first mode survived its manual end, and carries the level it raised:
+		expect(await restoreAntiRaidResponse(guildId, mode.startedAt, state!.verification, now + 70_000)).toEqual([]);
+		expect(server.verification_level).toBe(GuildVerificationLevel.VeryHigh);
+	});
+
+	test('GIVEN the end job of an older raid mode while a newer one lasts THEN its fallback level is not used', async () => {
+		const { server } = createServer(AllPermissions);
+		const { state } = await applyAntiRaidResponse(guildId, mode, settings({ antiRaidRaiseVerification: true }), now);
+		// Redis lost the state, and a newer raid mode started meanwhile:
+		clearLocalAntiRaidResponseStates();
+		await startAntiRaidMode(guildId, { kind: 'Automatic', joins: 10 }, 900, now + 60_000);
+
+		expect(await restoreAntiRaidResponse(guildId, mode.startedAt, state!.verification, now + 70_000)).toEqual([]);
+		expect(server.verification_level).toBe(GuildVerificationLevel.VeryHigh);
 	});
 
 	test('GIVEN a slowmode THEN only the faster channels that take one change, and get their own back', async () => {
