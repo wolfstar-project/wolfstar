@@ -2,6 +2,7 @@ import { countAntiRaidJoin } from '#lib/moderation/antiraid/counter';
 import { getAntiRaidMode, startAntiRaidMode } from '#lib/moderation/antiraid/mode';
 import type { AntiRaidMode, AntiRaidTrigger } from '#lib/moderation/antiraid/mode';
 import { announceAntiRaidStart, scheduleAntiRaidEnd } from '#lib/moderation/antiraid/announce';
+import { applyAntiRaidResponse } from '#lib/moderation/antiraid/respond';
 import { readAntiRaidSettings } from '#lib/moderation/antiraid/store';
 import type { GuildMember } from '@wolfstar/plugin-gateway';
 import { container } from '@wolfstar/http-framework';
@@ -52,12 +53,14 @@ export async function trackAntiRaidJoin(member: GuildMember, now = Date.now()): 
 }
 
 /**
- * Does what starting a raid mode takes besides remembering it: schedules its end and tells the moderators.
+ * Does what starting a raid mode takes besides remembering it: changes the server as the settings ask, schedules its
+ * end, which gives back what was changed, and tells the moderators what came of it.
  */
 export async function beginAntiRaid(guildId: Snowflake, mode: AntiRaidMode, settings: AntiRaidSettings) {
 	container.logger.info(`[AntiRaid] ${guildId} is in raid mode until ${new Date(mode.endsAt).toISOString()}`);
-	await scheduleAntiRaidEnd(guildId, mode).catch((error: unknown) =>
+	const { report, state } = await applyAntiRaidResponse(guildId, mode, settings);
+	await scheduleAntiRaidEnd(guildId, mode, state?.verification ?? null).catch((error: unknown) =>
 		container.logger.error(`[AntiRaid] Could not schedule the end of the raid mode of ${guildId}:`, error)
 	);
-	await announceAntiRaidStart(guildId, mode, settings);
+	await announceAntiRaidStart(guildId, mode, settings, report);
 }

@@ -185,6 +185,13 @@ declare module "i18next" {
         showProblemCheckpoint: "The checkpoint of the Join Guard is off, so the members who join in raid mode are not stopped. Turn it on, or turn on `anti-raid.kick-members`.";
         showProblemKick: "I lack the Kick Members permission, so I cannot kick the members who join in raid mode.";
         showProblemLogChannel: "No log channel is set, so nobody is told when raid mode starts.";
+        showServerTitle: "What raid mode changes on the server";
+        showNativeBlock: "**Pause invites and direct messages**: {{status}}";
+        showVerification: "**Raise the verification level**: {{status}}";
+        showLockdown: "**Lock down the channels**: {{status}}";
+        showSlowmode: "**Slowmode**: {{slowmode}}";
+        showProblemPermission: "**{{step}}** cannot change: I lack the {{permission}} permission.";
+        showProblemNoChannels: "**{{step}}** cannot change: `moderation.lockdown-channels` lists no channel.";
       };
       "commands/appeal": {
         name: "appeal";
@@ -1010,7 +1017,7 @@ declare module "i18next" {
           reminder: "The owner, the immune users and roles and I are never counted. Apps are only reported while `anti-nuke.watch-bots` is off.";
         };
         "/antiraid": {
-          extendedHelp: "Shows and changes the Anti-Raid, which counts the members who join. When more than `anti-raid.threshold` join within `anti-raid.window` seconds, the server goes into raid mode for `anti-raid.duration` seconds: the members who join meanwhile are held at the checkpoint of the Join Guard, or kicked with `anti-raid.kick-members`, and the log channel is told, mentioning the alert role.\n`start` and `end` start and end raid mode by hand. The allowed users and roles of the Join Guard are never held.";
+          extendedHelp: "Shows and changes the Anti-Raid, which counts the members who join. When more than `anti-raid.threshold` join within `anti-raid.window` seconds, the server goes into raid mode for `anti-raid.duration` seconds: the members who join meanwhile are held at the checkpoint of the Join Guard, or kicked with `anti-raid.kick-members`, and the log channel is told, mentioning the alert role.\n`start` and `end` start and end raid mode by hand. The allowed users and roles of the Join Guard are never held.\nRaid mode can also change the server while it lasts, each with its own setting: pause the invites and the direct messages (`anti-raid.native-block`), raise the verification level (`anti-raid.raise-verification`), lock down the channels of `moderation.lockdown-channels` (`anti-raid.lockdown`) and set a slowmode in them (`anti-raid.slowmode`). When it ends, I give back what is still as raid mode set it.";
           examples: ["show", "enable", "start", "end", "disable"];
           reminder: "The checkpoint only holds the members when the Join Guard has it on. The moderators let the held members in from the dashboard or with `/verify`.";
         };
@@ -2762,6 +2769,25 @@ declare module "i18next" {
         endedExpired: "**Why**: its time ran out.";
         endedManual: "**Why**: {{moderator}} ended it.";
         lasted: "**Lasted**: {{duration}}.";
+        responseStartTitle: "Changes to the server";
+        responseEndTitle: "Changes given back";
+        stepNativeBlock: "Invites and direct messages";
+        stepVerification: "Verification level";
+        stepLockdown: "Lockdown";
+        stepSlowmode: "Slowmode";
+        startNativeBlockDone: "paused by Discord until raid mode ends.";
+        startVerificationDone: "raised to the highest level.";
+        startLockdownDone: "the channels are locked down.";
+        startSlowmodeDone: "set in the channels.";
+        startAlready: "no change, the server already had it.";
+        startFailed: "not done, Discord refused or did not answer.";
+        startChannels: "{{done}} channels changed, {{already}} already were, {{failed}} could not be changed.";
+        missingPermission: "not done, I lack the {{permission}} permission.";
+        noChannels: "not done, `moderation.lockdown-channels` lists no channel.";
+        endDone: "given back.";
+        endAlready: "left as it is, it changed since raid mode started.";
+        endFailed: "not given back, Discord refused or did not answer. Run `/antiraid end` to try again.";
+        endChannels: "{{done}} channels given back, {{already}} changed since, {{failed}} could not be given back.";
       };
       "events/errors": {
         string: "{{REDCROSS}} Dear {{mention}}, {{message}}";
