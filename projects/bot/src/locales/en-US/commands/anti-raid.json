@@ -33,6 +33,7 @@
 	"showResponseCheckpointOff": "Not stopped, the checkpoint is off",
 	"showLogChannel": "**Log channel**: {{channel}}",
 	"showAlertRole": "**Alert role**: {{role}}",
+	"showRaidModeTitle": "Raid mode",
 	"showNoRaidMode": "The server is not in raid mode.",
 	"showRaidMode": "**The server is in raid mode**, until {{time}}.",
 	"showProblemsTitle": "What keeps it from acting",

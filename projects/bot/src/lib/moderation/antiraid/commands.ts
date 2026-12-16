@@ -99,26 +99,29 @@ export function renderAntiRaidSummary(t: Translator, summary: AntiRaidSummary) {
 		);
 	}
 
+	const status = [
+		`## ${Emojis.ModuleAntiRaid} ${t(`${Root}:showTitle`)}`,
+		`${settings.antiRaidEnabled ? Emojis.Checked : Emojis.Unchecked} ${t(`${Root}:showStatus`, { status: getOnOff(t, settings.antiRaidEnabled) })}`,
+		`${Emojis.Chart} ${t(`${Root}:showThreshold`, { threshold: settings.antiRaidThreshold, window: formatAntiNukeSeconds(settings.antiRaidWindow) })}`,
+		`${Emojis.Hourglass} ${t(`${Root}:showDuration`, { duration: formatAntiNukeSeconds(settings.antiRaidDuration) })}`,
+		`${Emojis.Member} ${t(`${Root}:showResponse`, { response: t(`${Root}:showResponse${response}`) })}`,
+		`${Emojis.LogChannel} ${t(`${Root}:showLogChannel`, { channel: settings.antiRaidLogChannel === null ? none : channelMention(settings.antiRaidLogChannel) })}`,
+		`${Emojis.AlertRole} ${t(`${Root}:showAlertRole`, { role: settings.antiRaidAlertRole === null ? none : roleMention(settings.antiRaidAlertRole) })}`
+	];
+
 	const components: Array<APIComponentInContainer> = [
-		{ type: ComponentType.TextDisplay, content: `## ${Emojis.ModuleAntiRaid} ${t(`${Root}:showTitle`)}` },
+		{ type: ComponentType.TextDisplay, content: status.join('\n') },
 		...block(
-			t(`${Root}:showStatus`, { status: getOnOff(t, settings.antiRaidEnabled) }),
-			t(`${Root}:showThreshold`, { threshold: settings.antiRaidThreshold, window: formatAntiNukeSeconds(settings.antiRaidWindow) }),
-			t(`${Root}:showDuration`, { duration: formatAntiNukeSeconds(settings.antiRaidDuration) }),
-			t(`${Root}:showResponse`, { response: t(`${Root}:showResponse${response}`) }),
-			t(`${Root}:showLogChannel`, { channel: settings.antiRaidLogChannel === null ? none : channelMention(settings.antiRaidLogChannel) }),
-			t(`${Root}:showAlertRole`, { role: settings.antiRaidAlertRole === null ? none : roleMention(settings.antiRaidAlertRole) })
-		),
-		...block(
-			`**${t(`${Root}:showServerTitle`)}**`,
-			t(`${Root}:showNativeBlock`, { status: getOnOff(t, settings.antiRaidNativeBlock) }),
-			t(`${Root}:showVerification`, { status: getOnOff(t, settings.antiRaidRaiseVerification) }),
-			t(`${Root}:showLockdown`, { status: getOnOff(t, settings.antiRaidLockdown) }),
-			t(`${Root}:showSlowmode`, {
+			`### ${Emojis.Lock} ${t(`${Root}:showServerTitle`)}`,
+			`${Emojis.Chat} ${t(`${Root}:showNativeBlock`, { status: getOnOff(t, settings.antiRaidNativeBlock) })}`,
+			`${Emojis.ShieldMember} ${t(`${Root}:showVerification`, { status: getOnOff(t, settings.antiRaidRaiseVerification) })}`,
+			`${Emojis.Lock} ${t(`${Root}:showLockdown`, { status: getOnOff(t, settings.antiRaidLockdown) })}`,
+			`${Emojis.Timer} ${t(`${Root}:showSlowmode`, {
 				slowmode: settings.antiRaidSlowmode === 0 ? getOnOff(t, false) : formatAntiNukeSeconds(settings.antiRaidSlowmode)
-			})
+			})}`
 		),
 		...block(
+			`### ${Emojis.Flag} ${t(`${Root}:showRaidModeTitle`)}`,
 			...(mode === null
 				? [t(`${Root}:showNoRaidMode`)]
 				: [
@@ -128,7 +131,7 @@ export function renderAntiRaidSummary(t: Translator, summary: AntiRaidSummary) {
 		)
 	];
 	if (problems.length > 0) {
-		components.push(...block(`**${t(`${Root}:showProblemsTitle`)}**`, ...problems.map((problem) => `- ${problem}`)));
+		components.push(...block(`### ${Emojis.Warning} ${t(`${Root}:showProblemsTitle`)}`, ...problems));
 	}
 
 	return {
