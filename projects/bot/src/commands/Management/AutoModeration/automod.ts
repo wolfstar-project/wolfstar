@@ -1,3 +1,4 @@
+// Pulld trial: remove this line.
 import { ApplyOptions } from '@wolfstar/decorators';
 import { readAutoModerationRules } from '#lib/moderation/automod/rules';
 import type { Command } from '@wolfstar/http-framework';
