@@ -1,0 +1,96 @@
+import { statusContaining } from '../mocks/status';
+import { encodeAutomodReviewId } from '#lib/moderation/automod/review';
+import { deleteMarkedMessage } from '#lib/moderation/logs/ownDeletes';
+import { hasCommandPermissionLevel } from '#lib/structures/commands/permissions';
+import { UserInteractionHandler } from '#root/interaction-handlers/automodReview';
+import { container } from '@wolfstar/http-framework';
+import { getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
+import { MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
+
+vi.mock('#lib/moderation/logs/ownDeletes', () => ({ deleteMarkedMessage: vi.fn() }));
+vi.mock('#lib/structures/commands/permissions');
+vi.mock('@wolfstar/plugin-i18next');
+
+const guildId = '254360814063058944';
+const target = { channelId: '22222222222222222', messageId: '33333333333333333', userId: '266624760782258186' };
+const content = (verb: Parameters<typeof encodeAutomodReviewId>[1]) => encodeAutomodReviewId(target, verb).split('.').slice(1);
+
+describe('the review menu under the log of a rule', () => {
+	// The handler is run on a copy of its prototype, which is all the piece the checks and the deletion read:
+	const handler = Object.create(UserInteractionHandler.prototype) as UserInteractionHandler;
+	Object.defineProperties(handler, { name: { value: 'automodReview' }, container: { value: container } });
+
+	const reply = vi.fn(async () => undefined);
+	const update = vi.fn(async () => undefined);
+	const defer = vi.fn(async () => ({ update }));
+	const interaction = {
+		guildId,
+		isMenuActionItem: () => true,
+		user: { id: '1' },
+		member: { user: { id: '1' }, roles: [], permissions: '0' },
+		reply,
+		defer
+	};
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		vi.mocked(getSupportedUserLanguageT).mockReturnValue(((key: string) => key) as never);
+		vi.mocked(hasCommandPermissionLevel).mockResolvedValue(true);
+		vi.mocked(deleteMarkedMessage).mockResolvedValue(undefined as never);
+	});
+
+	test('GIVEN a custom ID that is not an item of the menu THEN it says it expired', async () => {
+		await handler.run(interaction as never, ['not-an-id', 'ban']);
+
+		expect(reply).toHaveBeenCalledWith(statusContaining('expired'));
+		expect(defer).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN an item clicked outside a guild THEN it says it expired', async () => {
+		await handler.run({ ...interaction, guildId: undefined } as never, content('delete'));
+
+		expect(reply).toHaveBeenCalledWith(statusContaining('expired'));
+		expect(defer).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN a member who is no moderator THEN nothing is done and they are told so', async () => {
+		vi.mocked(hasCommandPermissionLevel).mockResolvedValue(false);
+
+		await handler.run(interaction as never, content('ban'));
+
+		expect(reply).toHaveBeenCalledWith(statusContaining('preconditions:moderator'));
+		expect(defer).not.toHaveBeenCalled();
+		expect(deleteMarkedMessage).not.toHaveBeenCalled();
+	});
+
+	test.each([
+		['delete', PermissionFlagsBits.ManageMessages],
+		['timeout', PermissionFlagsBits.ModerateMembers],
+		['kick', PermissionFlagsBits.KickMembers],
+		['ban', PermissionFlagsBits.BanMembers]
+	] as const)('GIVEN the %s item THEN a server without moderator roles asks for its permission', async (verb, permission) => {
+		vi.mocked(hasCommandPermissionLevel).mockResolvedValue(false);
+
+		await handler.run(interaction as never, content(verb));
+
+		expect(hasCommandPermissionLevel).toHaveBeenCalledWith({ guildId, member: interaction.member }, expect.anything(), permission);
+	});
+
+	test('GIVEN the delete item THEN the message goes, marked as deleted by the moderator, and only they are told', async () => {
+		await handler.run(interaction as never, content('delete'));
+
+		expect(deleteMarkedMessage).toHaveBeenCalledWith(target.channelId, target.messageId, { kind: 'automodReview', moderatorId: '1' });
+		expect(defer).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
+		expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewDeleteDone'));
+	});
+
+	test('GIVEN a message that cannot be deleted THEN the moderator is told it failed', async () => {
+		vi.mocked(deleteMarkedMessage).mockRejectedValue(new Error('Missing Permissions'));
+		const error = vi.spyOn(container.logger, 'error').mockImplementation(() => undefined);
+
+		await handler.run(interaction as never, content('delete'));
+
+		expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewDeleteFailed'));
+		error.mockRestore();
+	});
+});

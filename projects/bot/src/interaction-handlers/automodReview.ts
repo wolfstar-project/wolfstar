@@ -1,0 +1,169 @@
+import { fetchUserReportEnabled, readSettings } from '#lib/database';
+import { getAction } from '#lib/moderation/actions';
+import type { ModerationAction } from '#lib/moderation/actions/base/ModerationAction';
+import { AutomodReviewTimeoutDuration, decodeAutomodReviewId } from '#lib/moderation/automod/review';
+import type { AutomodReviewVerb } from '#lib/moderation/automod/review';
+import { checkTargetCanBeModerated } from '#lib/moderation/common/checks';
+import { describeDirectMessageFailure, quoteLines } from '#lib/moderation/common/wording';
+import { deleteMarkedMessage } from '#lib/moderation/logs/ownDeletes';
+import { fetchGuildTranslator } from '#lib/moderation/reports/submit';
+import { CommandPermissionLevel, hasCommandPermissionLevel } from '#lib/structures/commands/permissions';
+import { createTranslator } from '#lib/structures/commands/utils';
+import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
+import { resolveOnErrorCodes } from '#common';
+import { TypeVariation } from '#utils/moderationConstants';
+import { renderStatus } from '#utils/status';
+import type { StatusKind } from '#utils/status';
+import { InteractionHandler, container, isUserError } from '@wolfstar/http-framework';
+import type { MessageComponentMenuActionItemInteraction } from '@wolfstar/http-framework';
+import { getDefaultExpiredReply } from '@wolfstar/http-framework-utilities';
+import { getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
+import { MessageFlags, PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
+import type { Snowflake } from 'discord-api-types/v10';
+
+type ComponentInteraction = MessageComponentMenuActionItemInteraction;
+type ModerationVerb = Exclude<AutomodReviewVerb, 'delete'>;
+
+/**
+ * The permission a moderator needs for each item when the server has no moderator roles: Discord does not gate the items
+ * of a menu, so without roles the member needs what the matching command is registered with.
+ */
+const VerbPermissions = {
+	delete: PermissionFlagsBits.ManageMessages,
+	timeout: PermissionFlagsBits.ModerateMembers,
+	kick: PermissionFlagsBits.KickMembers,
+	ban: PermissionFlagsBits.BanMembers
+} as const satisfies Record<AutomodReviewVerb, bigint>;
+
+const ModerationTypes = {
+	timeout: TypeVariation.Timeout,
+	kick: TypeVariation.Kick,
+	ban: TypeVariation.Ban
+} as const satisfies Record<ModerationVerb, TypeVariation>;
+
+/**
+ * Handles the items of the overflow menu under the log of an auto-moderation rule, see `lib/moderation/automod/review.ts`:
+ * deleting the message the log is about, and timing out, kicking or banning who sent it.
+ *
+ * @remarks The member needs the moderator level every time, and the actions go through the same checks and the same
+ * `ModerationAction` as the moderation commands, so they are logged as cases. The answer is only seen by who clicked.
+ */
+export class UserInteractionHandler extends InteractionHandler {
+	public override async run(interaction: InteractionHandler.Interaction, content: unknown) {
+		const { guildId } = interaction;
+		const action = decodeAutomodReviewId(content);
+		if (action === null || guildId === undefined || !interaction.isMenuActionItem()) {
+			return interaction.reply(renderStatus('error', getDefaultExpiredReply()));
+		}
+
+		const t = createTranslator(getSupportedUserLanguageT(interaction));
+		const permitted =
+			interaction.member !== undefined &&
+			(await hasCommandPermissionLevel(
+				{ guildId, member: interaction.member },
+				CommandPermissionLevel.Moderator,
+				VerbPermissions[action.verb]
+			));
+		if (!permitted) {
+			return interaction.reply(renderStatus('error', t('preconditions:moderator', { command: { name: this.name } })));
+		}
+
+		const component: ComponentInteraction = interaction;
+		// Both may take longer than Discord waits for an answer:
+		const deferred = await component.defer({ flags: MessageFlags.Ephemeral });
+		const [kind, text] =
+			action.verb === 'delete'
+				? await this.deleteMessage(component, action.channelId, action.messageId, t)
+				: await this.moderate(component, guildId, action.verb, action.userId, t);
+		return deferred.update(renderStatus(kind, text));
+	}
+
+	/**
+	 * Deletes the message the log is about.
+	 */
+	private async deleteMessage(
+		interaction: ComponentInteraction,
+		channelId: Snowflake,
+		messageId: Snowflake,
+		t: Translator
+	): Promise<[StatusKind, string]> {
+		try {
+			// A message that is already gone is what the moderator wanted:
+			await resolveOnErrorCodes(
+				deleteMarkedMessage(channelId, messageId, { kind: 'automodReview', moderatorId: interaction.user.id }),
+				RESTJSONErrorCodes.UnknownMessage,
+				RESTJSONErrorCodes.UnknownChannel
+			);
+		} catch (error) {
+			this.container.logger.error('[AutoMod] Could not delete a message from the review menu of a log:', error);
+			return ['error', t('events/moderation:reviewDeleteFailed')];
+		}
+
+		return ['success', t('events/moderation:reviewDeleteDone')];
+	}
+
+	/**
+	 * Times out, kicks or bans who sent the message, running the checks of the moderation commands first.
+	 */
+	private async moderate(
+		interaction: ComponentInteraction,
+		guildId: Snowflake,
+		verb: ModerationVerb,
+		targetId: Snowflake,
+		t: Translator
+	): Promise<[StatusKind, string]> {
+		try {
+			const { entry, directMessageFailure } = await this.applyAction(interaction, guildId, verb, targetId, t);
+			const done = t('events/moderation:reviewActionDone', { case: entry.id });
+			// The case is made whether or not the member could be told, which the moderator who clicked is told:
+			if (directMessageFailure === null) {
+				return ['success', done];
+			}
+			return ['warning', `${done}\n${quoteLines(describeDirectMessageFailure(t, directMessageFailure))}`];
+		} catch (error) {
+			// The checks and the actions throw the translated reason, or an error that holds its key:
+			if (typeof error === 'string') {
+				return ['error', error];
+			}
+			if (isUserError(error)) {
+				return [
+					'error',
+					t(
+						error.identifier as TranslationKey,
+						typeof error.context === 'object' && error.context !== null ? { ...error.context } : undefined
+					)
+				];
+			}
+
+			this.container.logger.error('[AutoMod] Could not take a moderation action from the review menu of a log:', error);
+			return ['error', t('events/moderation:reviewActionFailed')];
+		}
+	}
+
+	/**
+	 * Runs the checks of the moderation commands and applies the action.
+	 *
+	 * @throws The translated reason the action cannot be taken.
+	 */
+	private async applyAction(interaction: ComponentInteraction, guildId: Snowflake, verb: ModerationVerb, targetId: Snowflake, t: Translator) {
+		const { gatewayClient } = container;
+		const moderationAction = getAction(ModerationTypes[verb]);
+
+		const guild = await gatewayClient.guilds.fetch(guildId);
+		await checkTargetCanBeModerated({ t, guild, targetId, moderatorId: interaction.user.id, requiredMember: verb !== 'ban' });
+		if (await moderationAction.isActive(guild, targetId, undefined as never)) {
+			throw t('moderation:actionIsActive');
+		}
+
+		const [target, moderator] = await Promise.all([gatewayClient.users.fetch(targetId), gatewayClient.users.fetch(interaction.user.id)]);
+		const settings = await readSettings(guildId);
+		const data: ModerationAction.Data = {
+			moderator: settings.messagesModeratorNameDisplay ? moderator : null,
+			sendDirectMessage: settings.messagesModerationDm && (await fetchUserReportEnabled(target.id))
+		};
+		const reason = (await fetchGuildTranslator(guildId))('events/moderation:reviewReason');
+		const duration = verb === 'timeout' ? AutomodReviewTimeoutDuration : null;
+		const entry = await moderationAction.apply(guild, { user: target, moderator, reason, duration }, data);
+		return { entry, directMessageFailure: data.directMessageFailure ?? null };
+	}
+}

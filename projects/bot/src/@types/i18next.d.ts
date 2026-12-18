@@ -3106,6 +3106,7 @@ declare module "i18next" {
         deleteSourceAutoDelete: "automatic deletion";
         deleteSourceAutoPurge: "automatic purge";
         deleteSourceReport: "report";
+        deleteSourceAutomodReview: "auto-moderation review";
         deleteSourcePrune: "prune";
         voiceActivityFooter: "Voice Activity";
       };
@@ -3222,6 +3223,23 @@ declare module "i18next" {
         nativeAutoModTimeout: "Member timed out";
         nativeAutoModOther: "Action {{type}}";
         nativeAutoModContent: "Content";
+        reviewGroupMessage: "Message";
+        reviewGroupMember: "Member";
+        reviewGroupContext: "Context";
+        reviewDeleteLabel: "Delete Message";
+        reviewDeleteDescription: "Remove it from the channel";
+        reviewTimeoutLabel: "Timeout 10 Minutes";
+        reviewTimeoutDescription: "Prevent them from posting";
+        reviewKickLabel: "Kick Member";
+        reviewKickDescription: "Remove from the server";
+        reviewBanLabel: "Ban Member";
+        reviewBanDescription: "Remove and block them";
+        reviewJumpLabel: "Jump to Message";
+        reviewReason: "Action taken from an auto-moderation log.";
+        reviewDeleteDone: "The message was deleted.";
+        reviewDeleteFailed: "I could not delete the message.";
+        reviewActionDone: "Done, case #{{case}}.";
+        reviewActionFailed: "I could not take the action.";
       };
       "events/onboarding": {
         messageTitle: "Verification";
