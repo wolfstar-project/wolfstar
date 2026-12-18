@@ -179,12 +179,20 @@ declare module "i18next" {
         showResponseCheckpointOff: "Not stopped, the checkpoint is off";
         showLogChannel: "**Log channel**: {{channel}}";
         showAlertRole: "**Alert role**: {{role}}";
+        showRaidModeTitle: "Raid mode";
         showNoRaidMode: "The server is not in raid mode.";
         showRaidMode: "**The server is in raid mode**, until {{time}}.";
         showProblemsTitle: "What keeps it from acting";
         showProblemCheckpoint: "The checkpoint of the Join Guard is off, so the members who join in raid mode are not stopped. Turn it on, or turn on `anti-raid.kick-members`.";
         showProblemKick: "I lack the Kick Members permission, so I cannot kick the members who join in raid mode.";
         showProblemLogChannel: "No log channel is set, so nobody is told when raid mode starts.";
+        showServerTitle: "What raid mode changes on the server";
+        showNativeBlock: "**Pause invites and direct messages**: {{status}}";
+        showVerification: "**Raise the verification level**: {{status}}";
+        showLockdown: "**Lock down the channels**: {{status}}";
+        showSlowmode: "**Slowmode**: {{slowmode}}";
+        showProblemPermission: "**{{step}}** cannot change: I lack the {{permission}} permission.";
+        showProblemNoChannels: "**{{step}}** cannot change: `moderation.lockdown-channels` lists no channel.";
       };
       "commands/appeal": {
         name: "appeal";
@@ -1010,7 +1018,7 @@ declare module "i18next" {
           reminder: "The owner, the immune users and roles and I are never counted. Apps are only reported while `anti-nuke.watch-bots` is off.";
         };
         "/antiraid": {
-          extendedHelp: "Shows and changes the Anti-Raid, which counts the members who join. When more than `anti-raid.threshold` join within `anti-raid.window` seconds, the server goes into raid mode for `anti-raid.duration` seconds: the members who join meanwhile are held at the checkpoint of the Join Guard, or kicked with `anti-raid.kick-members`, and the log channel is told, mentioning the alert role.\n`start` and `end` start and end raid mode by hand. The allowed users and roles of the Join Guard are never held.";
+          extendedHelp: "Shows and changes the Anti-Raid, which counts the members who join. When more than `anti-raid.threshold` join within `anti-raid.window` seconds, the server goes into raid mode for `anti-raid.duration` seconds: the members who join meanwhile are held at the checkpoint of the Join Guard, or kicked with `anti-raid.kick-members`, and the log channel is told, mentioning the alert role.\n`start` and `end` start and end raid mode by hand. The allowed users and roles of the Join Guard are never held.\nRaid mode can also change the server while it lasts, each with its own setting: pause the invites and the direct messages (`anti-raid.native-block`), raise the verification level (`anti-raid.raise-verification`), lock down the channels of `moderation.lockdown-channels` (`anti-raid.lockdown`) and set a slowmode in them (`anti-raid.slowmode`). When it ends, I give back what is still as raid mode set it.";
           examples: ["show", "enable", "start", "end", "disable"];
           reminder: "The checkpoint only holds the members when the Join Guard has it on. The moderators let the held members in from the dashboard or with `/verify`.";
         };
@@ -2762,6 +2770,25 @@ declare module "i18next" {
         endedExpired: "**Why**: its time ran out.";
         endedManual: "**Why**: {{moderator}} ended it.";
         lasted: "**Lasted**: {{duration}}.";
+        responseStartTitle: "Changes to the server";
+        responseEndTitle: "Changes given back";
+        stepNativeBlock: "Invites and direct messages";
+        stepVerification: "Verification level";
+        stepLockdown: "Lockdown";
+        stepSlowmode: "Slowmode";
+        startNativeBlockDone: "paused by Discord until raid mode ends.";
+        startVerificationDone: "raised to the highest level.";
+        startLockdownDone: "the channels are locked down.";
+        startSlowmodeDone: "set in the channels.";
+        startAlready: "no change, the server already had it.";
+        startFailed: "not done, Discord refused or did not answer.";
+        startChannels: "{{done}} channels changed, {{already}} already were, {{failed}} could not be changed.";
+        missingPermission: "not done, I lack the {{permission}} permission.";
+        noChannels: "not done, `moderation.lockdown-channels` lists no channel.";
+        endDone: "given back.";
+        endAlready: "left as it is, it changed since raid mode started.";
+        endFailed: "not given back, Discord refused or did not answer. Run `/antiraid end` to try again.";
+        endChannels: "{{done}} channels given back, {{already}} changed since, {{failed}} could not be given back.";
       };
       "events/errors": {
         string: "{{REDCROSS}} Dear {{mention}}, {{message}}";
@@ -3847,6 +3874,10 @@ declare module "i18next" {
         antiRaidWindow: "The window the joins are counted in, in seconds.";
         antiRaidDuration: "How long raid mode lasts once it started, in seconds. Another join over the threshold does not extend it.";
         antiRaidKickMembers: "Whether the members who join in raid mode are kicked. When it is off they are held at the checkpoint, which needs the Join Guard checkpoint to be set up.";
+        antiRaidNativeBlock: "Whether raid mode asks Discord to pause invites and direct messages of the server for as long as it lasts. It needs Manage Server.";
+        antiRaidLockdown: "Whether raid mode locks down the channels of `moderation.lockdown-channels` and unlocks them when it ends.";
+        antiRaidRaiseVerification: "Whether raid mode raises the verification level of the server to the highest one and puts it back when it ends. It needs Manage Server.";
+        antiRaidSlowmode: "The slowmode raid mode sets, in seconds, on the channels of `moderation.lockdown-channels`. 0 sets none. The channels get their own slowmode back when it ends.";
         antiNukeImmuneRoles: "The roles whose members the Anti-Nuke never counts. Only the owner changes this list.";
         onboardingEnabled: "Whether new members pass the stages of the onboarding before they are in. Set the stages up with /settings onboarding or on the dashboard.";
         language: "The language I will use for your server. It may not be available in the language you want.";
@@ -3980,6 +4011,10 @@ declare module "i18next" {
           antiRaidWindow: "Window (seconds)";
           antiRaidDuration: "Duration (seconds)";
           antiRaidKickMembers: "Kick the New Members";
+          antiRaidNativeBlock: "Pause Invites and DMs";
+          antiRaidLockdown: "Lock Down the Channels";
+          antiRaidRaiseVerification: "Raise the Verification Level";
+          antiRaidSlowmode: "Slowmode (seconds)";
           antiNukeImmuneRoles: "Immune Roles";
           onboardingEnabled: "Onboarding Module";
           logsMemberAdd: "Member Join Logs";

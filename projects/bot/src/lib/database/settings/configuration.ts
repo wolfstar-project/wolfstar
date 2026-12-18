@@ -3,6 +3,7 @@ import { SchemaKey, type ConfigurableKeyValueOptions } from '#lib/database/setti
 import {
 	JoinGuardMinimumTrustLimits,
 	AntiRaidDurationLimits,
+	AntiRaidSlowmodeLimits,
 	AntiRaidThresholdLimits,
 	AntiRaidWindowLimits,
 	MaximumAntiNukeImmuneEntries,
@@ -223,6 +224,17 @@ export function getConfiguration() {
 			default: 900
 		},
 		antiRaidKickMembers: { type: 'boolean', name: 'anti-raid.kick-members', description: 'settings:antiRaidKickMembers' },
+		antiRaidNativeBlock: { type: 'boolean', name: 'anti-raid.native-block', description: 'settings:antiRaidNativeBlock' },
+		antiRaidLockdown: { type: 'boolean', name: 'anti-raid.lockdown', description: 'settings:antiRaidLockdown' },
+		antiRaidRaiseVerification: { type: 'boolean', name: 'anti-raid.raise-verification', description: 'settings:antiRaidRaiseVerification' },
+		antiRaidSlowmode: {
+			type: 'integer',
+			name: 'anti-raid.slowmode',
+			description: 'settings:antiRaidSlowmode',
+			minimum: AntiRaidSlowmodeLimits.minimum,
+			maximum: AntiRaidSlowmodeLimits.maximum,
+			default: 0
+		},
 
 		// Onboarding. The stages, the log channel and the verification message are rows of their own, which `/settings onboarding` and the dashboard edit:
 		onboardingEnabled: { type: 'boolean', name: 'onboarding.enabled', description: 'settings:onboardingEnabled' },

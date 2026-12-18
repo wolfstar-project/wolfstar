@@ -1,12 +1,14 @@
 import { readSettings } from '#lib/database';
 import { endAntiRaidMode } from '#lib/moderation/antiraid/mode';
 import type { AntiRaidMode } from '#lib/moderation/antiraid/mode';
+import { restoreAntiRaidResponse } from '#lib/moderation/antiraid/respond';
+import type { AntiRaidChange, AntiRaidResponseReport } from '#lib/moderation/antiraid/response';
 import { getAntiRaidResponse, renderAntiRaidEnded, renderAntiRaidStarted } from '#lib/moderation/antiraid/render';
 import { readJoinGuardConfig } from '#lib/moderation/joinguard/store';
 import { createTranslator } from '#lib/structures/commands/utils';
 import { container } from '@wolfstar/http-framework';
 import { fetchT } from '@wolfstar/plugin-i18next';
-import type { Snowflake } from 'discord-api-types/v10';
+import type { GuildVerificationLevel, Snowflake } from 'discord-api-types/v10';
 import type { AntiRaidSettings } from 'wolfstar-database';
 
 /**
@@ -18,12 +20,22 @@ function getAntiRaidEndTaskId(guildId: Snowflake, startedAt: number) {
 }
 
 /**
- * Schedules the end of a raid mode, which says so in the log channel. The mode ends by itself when its time runs out
- * whether the job runs or not: the job only tells it.
+ * Schedules the end of a raid mode, which gives back what it changed on the server and says so in the log channel. The
+ * mode ends by itself when its time runs out whether the job runs or not.
+ *
+ * @param guildId - The guild.
+ * @param mode - The raid mode.
+ * @param verification - The change of the verification level, which the job carries too: a level left raised is the
+ * one change of raid mode nothing else gives back (the lockdowns have their own job, the pause of Discord ends by
+ * itself).
  */
-export async function scheduleAntiRaidEnd(guildId: Snowflake, mode: AntiRaidMode) {
+export async function scheduleAntiRaidEnd(
+	guildId: Snowflake,
+	mode: AntiRaidMode,
+	verification: AntiRaidChange<GuildVerificationLevel> | null = null
+) {
 	await container.tasks.create(
-		{ name: 'antiRaidEnd', payload: { guildId, startedAt: mode.startedAt } },
+		{ name: 'antiRaidEnd', payload: { guildId, startedAt: mode.startedAt, verification } },
 		{
 			repeated: false,
 			delay: Math.max(0, mode.endsAt - Date.now()),
@@ -61,9 +73,10 @@ async function sendToLogChannel(guildId: Snowflake, channelId: Snowflake | null,
 }
 
 /**
- * Tells the log channel that a raid mode started, mentioning the alert role.
+ * Tells the log channel that a raid mode started, mentioning the alert role, with what came of each step it ran on the
+ * server.
  */
-export async function announceAntiRaidStart(guildId: Snowflake, mode: AntiRaidMode, settings: AntiRaidSettings) {
+export async function announceAntiRaidStart(guildId: Snowflake, mode: AntiRaidMode, settings: AntiRaidSettings, report: AntiRaidResponseReport = []) {
 	if (settings.antiRaidLogChannel === null) {
 		return;
 	}
@@ -74,21 +87,34 @@ export async function announceAntiRaidStart(guildId: Snowflake, mode: AntiRaidMo
 	await sendToLogChannel(
 		guildId,
 		settings.antiRaidLogChannel,
-		renderAntiRaidStarted(createTranslator(t), mode, response, settings.antiRaidAlertRole)
+		renderAntiRaidStarted(createTranslator(t), mode, response, settings.antiRaidAlertRole, report)
 	);
 }
 
 /**
- * Ends the raid mode of a guild and tells the log channel.
+ * Ends the raid mode of a guild, gives back what it changed on the server and tells the log channel.
+ *
+ * @remarks What raid mode changed is given back even when the mode is already gone (the job ran late, or a moderator
+ * ends one whose end could not give everything back), since nothing else would.
  *
  * @param guildId - The guild.
  * @param startedAt - When the mode to end started, for the job of a raid mode that may already be over.
  * @param by - The moderator who ended it, `null` when its time ran out.
+ * @param verification - The change of the verification level the job carries, for when Redis lost it.
  * @returns Whether there was a raid mode to end.
  */
-export async function finishAntiRaid(guildId: Snowflake, startedAt?: number, by: Snowflake | null = null): Promise<boolean> {
+export async function finishAntiRaid(
+	guildId: Snowflake,
+	startedAt?: number,
+	by: Snowflake | null = null,
+	verification: AntiRaidChange<GuildVerificationLevel> | null = null
+): Promise<boolean> {
 	const mode = await endAntiRaidMode(guildId, startedAt);
+	const restored = await restoreAntiRaidResponse(guildId, startedAt ?? mode?.startedAt, verification);
 	if (mode === null) {
+		if (restored.length > 0) {
+			container.logger.info(`[AntiRaid] Gave back what an earlier raid mode changed in ${guildId}`);
+		}
 		return false;
 	}
 
@@ -100,6 +126,6 @@ export async function finishAntiRaid(guildId: Snowflake, startedAt?: number, by:
 	const guild = await container.gatewayClient.guilds.fetch(guildId);
 	const { antiRaidLogChannel } = await readSettings(guild);
 	const t = createTranslator(await fetchT(guild));
-	await sendToLogChannel(guildId, antiRaidLogChannel, renderAntiRaidEnded(t, mode, by));
+	await sendToLogChannel(guildId, antiRaidLogChannel, renderAntiRaidEnded(t, mode, by, restored));
 	return true;
 }

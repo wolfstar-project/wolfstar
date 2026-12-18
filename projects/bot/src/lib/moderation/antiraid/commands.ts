@@ -1,4 +1,7 @@
+import { readSettings } from '#lib/database';
 import { getAntiRaidMode } from '#lib/moderation/antiraid/mode';
+import { getBlockedAntiRaidSteps } from '#lib/moderation/antiraid/response';
+import type { AntiRaidBotPermissions } from '#lib/moderation/antiraid/response';
 import type { AntiRaidMode } from '#lib/moderation/antiraid/mode';
 import { getAntiRaidResponse, getAntiRaidTriggerLine } from '#lib/moderation/antiraid/render';
 import { formatAntiNukeSeconds } from '#lib/moderation/antinuke/render';
@@ -27,6 +30,10 @@ export interface AntiRaidSummary {
 	readonly checkpoint: boolean;
 	/** The permissions the bot lacks for what raid mode does to the members, without which it cannot act. */
 	readonly missingKick: boolean;
+	/** The permissions of the server the steps of raid mode need, as the bot has them. */
+	readonly permissions: AntiRaidBotPermissions;
+	/** How many channels `moderation.lockdown-channels` lists, which the lockdown and the slowmode change. */
+	readonly lockdownChannels: number;
 }
 
 /**
@@ -35,18 +42,25 @@ export interface AntiRaidSummary {
  * @param guildId - The guild.
  */
 export async function readAntiRaidSummary(guildId: Snowflake): Promise<AntiRaidSummary> {
-	const [settings, mode, { settings: joinGuard }, me] = await Promise.all([
+	const [settings, mode, { settings: joinGuard }, me, guildSettings] = await Promise.all([
 		readAntiRaidSettings(guildId),
 		getAntiRaidMode(guildId),
 		readJoinGuardConfig(guildId),
-		container.gatewayClient.members.fetchMe(guildId)
+		container.gatewayClient.members.fetchMe(guildId),
+		readSettings(guildId)
 	]);
 	const permissions = await me.fetchPermissions();
 	return {
 		settings,
 		mode,
 		checkpoint: joinGuard.joinGuardCheckpoint,
-		missingKick: settings.antiRaidKickMembers && !permissions.has(PermissionFlagsBits.KickMembers)
+		missingKick: settings.antiRaidKickMembers && !permissions.has(PermissionFlagsBits.KickMembers),
+		permissions: {
+			manageGuild: permissions.has(PermissionFlagsBits.ManageGuild),
+			manageChannels: permissions.has(PermissionFlagsBits.ManageChannels),
+			manageRoles: permissions.has(PermissionFlagsBits.ManageRoles)
+		},
+		lockdownChannels: guildSettings.moderationLockdownChannels.length
 	};
 }
 
@@ -76,18 +90,38 @@ export function renderAntiRaidSummary(t: Translator, summary: AntiRaidSummary) {
 	if (settings.antiRaidEnabled && settings.antiRaidLogChannel === null) {
 		problems.push(t(`${Root}:showProblemLogChannel`));
 	}
+	for (const { step, block } of getBlockedAntiRaidSteps(settings, summary.permissions, summary.lockdownChannels)) {
+		const name = t(`events/anti-raid:step${step}`);
+		problems.push(
+			block.kind === 'NoChannels'
+				? t(`${Root}:showProblemNoChannels`, { step: name })
+				: t(`${Root}:showProblemPermission`, { step: name, permission: t(`permissions:${block.permission}`) })
+		);
+	}
+
+	const status = [
+		`## ${Emojis.ModuleAntiRaid} ${t(`${Root}:showTitle`)}`,
+		`${settings.antiRaidEnabled ? Emojis.Checked : Emojis.Unchecked} ${t(`${Root}:showStatus`, { status: getOnOff(t, settings.antiRaidEnabled) })}`,
+		`${Emojis.Chart} ${t(`${Root}:showThreshold`, { threshold: settings.antiRaidThreshold, window: formatAntiNukeSeconds(settings.antiRaidWindow) })}`,
+		`${Emojis.Hourglass} ${t(`${Root}:showDuration`, { duration: formatAntiNukeSeconds(settings.antiRaidDuration) })}`,
+		`${Emojis.Member} ${t(`${Root}:showResponse`, { response: t(`${Root}:showResponse${response}`) })}`,
+		`${Emojis.LogChannel} ${t(`${Root}:showLogChannel`, { channel: settings.antiRaidLogChannel === null ? none : channelMention(settings.antiRaidLogChannel) })}`,
+		`${Emojis.AlertRole} ${t(`${Root}:showAlertRole`, { role: settings.antiRaidAlertRole === null ? none : roleMention(settings.antiRaidAlertRole) })}`
+	];
 
 	const components: Array<APIComponentInContainer> = [
-		{ type: ComponentType.TextDisplay, content: `## ${Emojis.ModuleAntiRaid} ${t(`${Root}:showTitle`)}` },
+		{ type: ComponentType.TextDisplay, content: status.join('\n') },
 		...block(
-			t(`${Root}:showStatus`, { status: getOnOff(t, settings.antiRaidEnabled) }),
-			t(`${Root}:showThreshold`, { threshold: settings.antiRaidThreshold, window: formatAntiNukeSeconds(settings.antiRaidWindow) }),
-			t(`${Root}:showDuration`, { duration: formatAntiNukeSeconds(settings.antiRaidDuration) }),
-			t(`${Root}:showResponse`, { response: t(`${Root}:showResponse${response}`) }),
-			t(`${Root}:showLogChannel`, { channel: settings.antiRaidLogChannel === null ? none : channelMention(settings.antiRaidLogChannel) }),
-			t(`${Root}:showAlertRole`, { role: settings.antiRaidAlertRole === null ? none : roleMention(settings.antiRaidAlertRole) })
+			`### ${Emojis.Lock} ${t(`${Root}:showServerTitle`)}`,
+			`${Emojis.Chat} ${t(`${Root}:showNativeBlock`, { status: getOnOff(t, settings.antiRaidNativeBlock) })}`,
+			`${Emojis.ShieldMember} ${t(`${Root}:showVerification`, { status: getOnOff(t, settings.antiRaidRaiseVerification) })}`,
+			`${Emojis.Lock} ${t(`${Root}:showLockdown`, { status: getOnOff(t, settings.antiRaidLockdown) })}`,
+			`${Emojis.Timer} ${t(`${Root}:showSlowmode`, {
+				slowmode: settings.antiRaidSlowmode === 0 ? getOnOff(t, false) : formatAntiNukeSeconds(settings.antiRaidSlowmode)
+			})}`
 		),
 		...block(
+			`### ${Emojis.Flag} ${t(`${Root}:showRaidModeTitle`)}`,
 			...(mode === null
 				? [t(`${Root}:showNoRaidMode`)]
 				: [
@@ -97,7 +131,7 @@ export function renderAntiRaidSummary(t: Translator, summary: AntiRaidSummary) {
 		)
 	];
 	if (problems.length > 0) {
-		components.push(...block(`**${t(`${Root}:showProblemsTitle`)}**`, ...problems.map((problem) => `- ${problem}`)));
+		components.push(...block(`### ${Emojis.Warning} ${t(`${Root}:showProblemsTitle`)}`, ...problems));
 	}
 
 	return {
