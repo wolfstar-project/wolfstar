@@ -44,6 +44,40 @@ const ModerationTypes = {
 } as const satisfies Record<ModerationVerb, TypeVariation>;
 
 /**
+ * Whether who clicked may delete messages in the channel the log is about.
+ *
+ * @remarks The permission the handler checked is the one of the channel of the log. With moderator roles configured the
+ * roles are the rule, as for `/prune`. Without them the member needs `Manage Messages` where the message is, overwrites
+ * included, unless they own the server or manage it.
+ */
+async function canDeleteIn(interaction: ComponentInteraction, guildId: Snowflake, channelId: Snowflake): Promise<boolean> {
+	const { gatewayClient } = container;
+	const guild = await gatewayClient.guilds.fetch(guildId);
+	if (interaction.user.id === guild.ownerId) {
+		return true;
+	}
+
+	const settings = await readSettings(guildId);
+	const manageGuild = (BigInt(interaction.member?.permissions ?? 0) & PermissionFlagsBits.ManageGuild) === PermissionFlagsBits.ManageGuild;
+	if (settings.rolesModerator.length > 0 || manageGuild) {
+		return true;
+	}
+
+	// A channel that is gone is for Discord to answer:
+	const channel = await gatewayClient.channels.fetch(channelId).catch(() => null);
+	if (channel === null || !('permissionsFor' in channel)) {
+		return true;
+	}
+	if (channel.guildId !== guildId) {
+		return false;
+	}
+
+	const member = await gatewayClient.members.fetch(guildId, interaction.user.id);
+	const effective = await channel.permissionsFor(member);
+	return (effective.bitField & PermissionFlagsBits.ManageMessages) === PermissionFlagsBits.ManageMessages;
+}
+
+/**
  * Handles the items of the overflow menu under the log of an auto-moderation rule, see `lib/moderation/automod/review.ts`:
  * deleting the message the log is about, and timing out, kicking or banning who sent it.
  *
@@ -76,7 +110,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		const deferred = await component.defer({ flags: MessageFlags.Ephemeral });
 		const [kind, text] =
 			action.verb === 'delete'
-				? await this.deleteMessage(component, action.channelId, action.messageId, t)
+				? await this.deleteMessage(component, guildId, action.channelId, action.messageId, t)
 				: await this.moderate(component, guildId, action.verb, action.userId, t);
 		return deferred.update(renderStatus(kind, text));
 	}
@@ -86,11 +120,16 @@ export class UserInteractionHandler extends InteractionHandler {
 	 */
 	private async deleteMessage(
 		interaction: ComponentInteraction,
+		guildId: Snowflake,
 		channelId: Snowflake,
 		messageId: Snowflake,
 		t: Translator
 	): Promise<[StatusKind, string]> {
 		try {
+			if (!(await canDeleteIn(interaction, guildId, channelId))) {
+				return ['error', t('events/moderation:reviewDeleteNotAllowed')];
+			}
+
 			// A message that is already gone is what the moderator wanted:
 			await resolveOnErrorCodes(
 				deleteMarkedMessage(channelId, messageId, { kind: 'automodReview', moderatorId: interaction.user.id }),

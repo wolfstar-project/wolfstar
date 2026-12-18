@@ -89,22 +89,85 @@ describe('the review menu under the log of a rule', () => {
 		expect(hasCommandPermissionLevel).toHaveBeenCalledWith({ guildId, member: interaction.member }, expect.anything(), permission);
 	});
 
-	test('GIVEN the delete item THEN the message goes, marked as deleted by the moderator, and only they are told', async () => {
-		await handler.run(interaction as never, content('delete'));
+	describe('the delete item', () => {
+		const permissionsFor = vi.fn();
+		const channel = { guildId, permissionsFor };
+		const gateway = (overrides: { ownerId?: string; channel?: unknown } = {}) =>
+			Object.assign(container, {
+				gatewayClient: {
+					guilds: { fetch: async () => ({ id: guildId, ownerId: overrides.ownerId ?? '999' }) },
+					channels: { fetch: async () => ('channel' in overrides ? overrides.channel : channel) },
+					members: { fetch: async (_guild: string, id: string) => ({ id }) }
+				}
+			});
 
-		expect(deleteMarkedMessage).toHaveBeenCalledWith(target.channelId, target.messageId, { kind: 'automodReview', moderatorId: '1' });
-		expect(defer).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
-		expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewDeleteDone'));
-	});
+		beforeEach(() => {
+			gateway();
+			vi.mocked(readSettings).mockResolvedValue({ rolesModerator: [] } as never);
+			permissionsFor.mockResolvedValue({ bitField: PermissionFlagsBits.ManageMessages });
+		});
 
-	test('GIVEN a message that cannot be deleted THEN the moderator is told it failed', async () => {
-		vi.mocked(deleteMarkedMessage).mockRejectedValue(new Error('Missing Permissions'));
-		const error = vi.spyOn(container.logger, 'error').mockImplementation(() => undefined);
+		test('GIVEN the delete item THEN the message goes, marked as deleted by the moderator, and only they are told', async () => {
+			await handler.run(interaction as never, content('delete'));
 
-		await handler.run(interaction as never, content('delete'));
+			expect(deleteMarkedMessage).toHaveBeenCalledWith(target.channelId, target.messageId, { kind: 'automodReview', moderatorId: '1' });
+			expect(defer).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
+			expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewDeleteDone'));
+		});
 
-		expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewDeleteFailed'));
-		error.mockRestore();
+		test('GIVEN a message that cannot be deleted THEN the moderator is told it failed', async () => {
+			vi.mocked(deleteMarkedMessage).mockRejectedValue(new Error('Missing Permissions'));
+			const error = vi.spyOn(container.logger, 'error').mockImplementation(() => undefined);
+
+			await handler.run(interaction as never, content('delete'));
+
+			expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewDeleteFailed'));
+			error.mockRestore();
+		});
+
+		test('GIVEN no moderator roles and no Manage Messages in the channel of the message THEN nothing is deleted', async () => {
+			permissionsFor.mockResolvedValue({ bitField: 0n });
+
+			await handler.run(interaction as never, content('delete'));
+
+			expect(deleteMarkedMessage).not.toHaveBeenCalled();
+			expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewDeleteNotAllowed'));
+		});
+
+		test('GIVEN a channel of another server THEN nothing is deleted', async () => {
+			gateway({ channel: { guildId: '1', permissionsFor } });
+
+			await handler.run(interaction as never, content('delete'));
+
+			expect(deleteMarkedMessage).not.toHaveBeenCalled();
+			expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewDeleteNotAllowed'));
+		});
+
+		test('GIVEN moderator roles THEN the roles are the rule and the channel is not asked', async () => {
+			vi.mocked(readSettings).mockResolvedValue({ rolesModerator: ['5'] } as never);
+			permissionsFor.mockResolvedValue({ bitField: 0n });
+
+			await handler.run(interaction as never, content('delete'));
+
+			expect(deleteMarkedMessage).toHaveBeenCalled();
+		});
+
+		test('GIVEN the owner of the server THEN the message is deleted whatever the overwrites say', async () => {
+			gateway({ ownerId: '1' });
+			permissionsFor.mockResolvedValue({ bitField: 0n });
+
+			await handler.run(interaction as never, content('delete'));
+
+			expect(deleteMarkedMessage).toHaveBeenCalled();
+		});
+
+		test('GIVEN a channel that is gone THEN Discord has the answer', async () => {
+			gateway({ channel: null });
+
+			await handler.run(interaction as never, content('delete'));
+
+			expect(deleteMarkedMessage).toHaveBeenCalled();
+		});
 	});
 
 	describe('a kick or a ban', () => {

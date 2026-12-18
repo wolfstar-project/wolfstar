@@ -3238,6 +3238,7 @@ declare module "i18next" {
         reviewReason: "Action taken from an auto-moderation log.";
         reviewDeleteDone: "The message was deleted.";
         reviewDeleteFailed: "I could not delete the message.";
+        reviewDeleteNotAllowed: "You need Manage Messages in that channel to delete the message.";
         reviewActionDone: "Done, case #{{case}}.";
         reviewActionFailed: "I could not take the action.";
       };
