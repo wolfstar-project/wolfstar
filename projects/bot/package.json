@@ -67,7 +67,7 @@
 		"discord-api-types": "^0.38.56",
 		"evlog": "^2.39.0",
 		"gradient-string": "^3.0.0",
-		"i18next": "^26.7.2",
+		"i18next": "^27.2.13",
 		"ioredis": "^6.1.1",
 		"pg": "^8.23.1",
 		"varlock": "^1.25.0",
