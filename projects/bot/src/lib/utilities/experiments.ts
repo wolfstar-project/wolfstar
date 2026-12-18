@@ -6,7 +6,7 @@ import { container } from '@wolfstar/http-framework';
  */
 export const ExperimentKeys = {
 	/** The components layout of the logs of the events, behind the `logs.components-layout` setting. */
-	LogsComponentsLayout: '20261203-wolfstar-logs-components-layout',
+	LogsComponentsLayout: '20261218-wolfstar-logs-components-layout',
 	/** The overflow menu under the logs of the auto-moderation rules, see `lib/moderation/automod/review.ts`. */
 	AutomodReviewMenu: '20261218-wolfstar-automod-review-menu'
 } as const;
