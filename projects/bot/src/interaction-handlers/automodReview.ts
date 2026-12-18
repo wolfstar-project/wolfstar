@@ -18,6 +18,7 @@ import type { StatusKind } from '#utils/status';
 import { ApplyOptions } from '@wolfstar/decorators';
 import { InteractionHandler, container, isUserError } from '@wolfstar/http-framework';
 import type { MessageComponentMenuActionItemInteraction } from '@wolfstar/http-framework';
+import type { GuildMember } from '@wolfstar/plugin-gateway';
 import { getDefaultExpiredReply } from '@wolfstar/http-framework-utilities';
 import { getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
 import { MessageFlags, PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
@@ -28,7 +29,8 @@ type ModerationVerb = Exclude<AutomodReviewVerb, 'delete'>;
 
 /**
  * The permission a moderator needs for each item when the server has no moderator roles: Discord does not gate the items
- * of a menu, so without roles the member needs what the matching command is registered with.
+ * of a menu, so without roles the member needs the permission Discord asks for that action: the one of the matching command,
+ * except for the timeout, which is `Moderate Members` and not the `Manage Roles` of `/mute`, since that command also mutes with a role.
  */
 const VerbPermissions = {
 	delete: PermissionFlagsBits.ManageMessages,
@@ -42,6 +44,18 @@ const ModerationTypes = {
 	kick: TypeVariation.Kick,
 	ban: TypeVariation.Ban
 } as const satisfies Record<ModerationVerb, TypeVariation>;
+
+async function assertCanBeActedOn(t: Translator, member: GuildMember, verb: ModerationVerb): Promise<void> {
+	if (verb === 'timeout' && !(await member.moderatable)) {
+		throw t('commands/moderation:timeoutNotModeratable');
+	}
+	if (verb === 'kick' && !(await member.kickable)) {
+		throw t('commands/moderation:kickNotKickable');
+	}
+	if (verb === 'ban' && !(await member.bannable)) {
+		throw t('commands/moderation:banNotBannable');
+	}
+}
 
 /**
  * Whether who clicked may delete messages in the channel the log is about.
@@ -94,6 +108,9 @@ export class UserInteractionHandler extends InteractionHandler {
 		}
 
 		const t = createTranslator(getSupportedUserLanguageT(interaction));
+		const component: ComponentInteraction = interaction;
+		// The checks and the actions may take longer than Discord waits for an answer, so only who clicked is answered, later:
+		const deferred = await component.defer({ flags: MessageFlags.Ephemeral });
 		const permitted =
 			interaction.member !== undefined &&
 			(await hasCommandPermissionLevel(
@@ -102,12 +119,9 @@ export class UserInteractionHandler extends InteractionHandler {
 				VerbPermissions[action.verb]
 			));
 		if (!permitted) {
-			return interaction.reply(renderStatus('error', t('preconditions:moderator', { command: { name: this.name } })));
+			return deferred.update(renderStatus('error', t('preconditions:moderator', { command: { name: this.name } })));
 		}
 
-		const component: ComponentInteraction = interaction;
-		// Both may take longer than Discord waits for an answer:
-		const deferred = await component.defer({ flags: MessageFlags.Ephemeral });
 		const [kind, text] =
 			action.verb === 'delete'
 				? await this.deleteMessage(component, guildId, action.channelId, action.messageId, t)
@@ -192,7 +206,11 @@ export class UserInteractionHandler extends InteractionHandler {
 		const moderationAction = getAction(ModerationTypes[verb]);
 
 		const guild = await gatewayClient.guilds.fetch(guildId);
-		await checkTargetCanBeModerated({ t, guild, targetId, moderatorId: interaction.user.id, requiredMember: verb !== 'ban' });
+		const member = await checkTargetCanBeModerated({ t, guild, targetId, moderatorId: interaction.user.id, requiredMember: verb !== 'ban' });
+		// The commands refuse here too, and the member is told about the action before it is taken, so it must be possible:
+		if (member) {
+			await assertCanBeActedOn(t, member, verb);
+		}
 		if (await moderationAction.isActive(guild, targetId, undefined as never)) {
 			throw t('moderation:actionIsActive');
 		}

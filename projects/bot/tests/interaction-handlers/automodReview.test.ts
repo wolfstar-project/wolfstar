@@ -71,8 +71,7 @@ describe('the review menu under the log of a rule', () => {
 
 		await handler.run(interaction as never, content('ban'));
 
-		expect(reply).toHaveBeenCalledWith(statusContaining('preconditions:moderator'));
-		expect(defer).not.toHaveBeenCalled();
+		expect(update).toHaveBeenCalledWith(statusContaining('preconditions:moderator'));
 		expect(deleteMarkedMessage).not.toHaveBeenCalled();
 	});
 
@@ -173,11 +172,12 @@ describe('the review menu under the log of a rule', () => {
 	describe('a kick or a ban', () => {
 		const unlock = vi.fn();
 		const apply = vi.fn();
+		const possible = { moderatable: true, kickable: true, bannable: true };
 
 		beforeEach(() => {
 			apply.mockResolvedValue({ id: 7 });
 			vi.mocked(getAction).mockReturnValue({ isActive: async () => false, apply } as never);
-			vi.mocked(checkTargetCanBeModerated).mockResolvedValue(undefined as never);
+			vi.mocked(checkTargetCanBeModerated).mockResolvedValue(possible as never);
 			vi.mocked(fetchUserReportEnabled).mockResolvedValue(false);
 			vi.mocked(fetchGuildTranslator).mockResolvedValue(((key: string) => key) as never);
 			vi.mocked(getModeration).mockResolvedValue({ createLock: () => unlock } as never);
@@ -222,6 +222,20 @@ describe('the review menu under the log of a rule', () => {
 
 			expect(getModeration).not.toHaveBeenCalled();
 			expect(apply).toHaveBeenCalledTimes(1);
+		});
+
+		test.each([
+			['timeout', 'moderatable', 'commands/moderation:timeoutNotModeratable'],
+			['kick', 'kickable', 'commands/moderation:kickNotKickable'],
+			['ban', 'bannable', 'commands/moderation:banNotBannable']
+		] as const)('GIVEN a member the bot cannot %s THEN it is told before the action is taken', async (verb, flag, key) => {
+			settings({});
+			vi.mocked(checkTargetCanBeModerated).mockResolvedValue({ ...possible, [flag]: false } as never);
+
+			await handler.run(interaction as never, content(verb));
+
+			expect(apply).not.toHaveBeenCalled();
+			expect(update).toHaveBeenCalledWith(statusContaining(key));
 		});
 	});
 });
