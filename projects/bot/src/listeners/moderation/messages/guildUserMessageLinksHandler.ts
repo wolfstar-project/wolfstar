@@ -5,6 +5,7 @@ import { Colors } from '#utils/constants';
 import { deleteMessage } from '#utils/functions';
 import { getFullEmbedAuthor } from '#utils/util';
 import { EmbedBuilder } from '@discordjs/builders';
+import { cutText } from '@sapphire/utilities';
 import { ApplyOptions } from '@wolfstar/decorators';
 import type { AnyNamespace, TFunction } from '@wolfstar/plugin-i18next';
 import type { AutoModerationRule } from 'wolfstar-database';
@@ -46,7 +47,9 @@ export class UserModerationMessageListener extends ModerationMessageListener<1, 
 	}
 
 	protected async onLogMessage(message: GuildMessage, t: TFunction<AnyNamespace>) {
+		// The log says what was sent, so the moderators see the link without going to the channel, where it may be gone:
 		return new EmbedBuilder()
+			.setDescription(cutText(message.content, 4000))
 			.setColor(Colors.Red)
 			.setAuthor(getFullEmbedAuthor(message.author, message.url))
 			.setFooter({ text: `#${await this.fetchChannelName(message)} | ${t('events/moderation:link')}` })

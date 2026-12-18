@@ -128,5 +128,17 @@
 	"reviewDeleteFailed": "I could not delete the message.",
 	"reviewDeleteNotAllowed": "You need Manage Messages in that channel to delete the message.",
 	"reviewActionDone": "Done, case #{{case}}.",
-	"reviewActionFailed": "I could not take the action."
+	"reviewActionFailed": "I could not take the action.",
+	"reviewSpamLabel": "Mark as Spam",
+	"reviewSpamDescription": "Delete their last hour and time them out",
+	"reviewSpamReason": "Spam, marked from an auto-moderation log.",
+	"reviewSpamDone_one": "Deleted {{count}} message from the last hour and timed them out, case #{{case}}.",
+	"reviewSpamDone_other": "Deleted {{count}} messages from the last hour and timed them out, case #{{case}}.",
+	"reviewSpamNoTimeout_one": "Deleted {{count}} message from the last hour. I could not time them out: {{reason}}",
+	"reviewSpamNoTimeout_other": "Deleted {{count}} messages from the last hour. I could not time them out: {{reason}}",
+	"reviewSpamDeleteFailed": "I could not delete their messages.",
+	"reviewDismissLabel": "Ignore",
+	"reviewDismissDescription": "Keep the message and close this log",
+	"reviewDismissed": "Ignored by {{moderator}}.",
+	"reviewAlreadyDismissed": "Another moderator already closed this log."
 }

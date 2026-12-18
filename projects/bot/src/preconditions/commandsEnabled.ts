@@ -1,5 +1,5 @@
 import { readSettings } from '#lib/database';
-import { AutomodReviewHandlerName, getAutomodReviewCommand } from '#lib/moderation/automod/review';
+import { AutomodReviewHandlerName, getAutomodReviewCommands } from '#lib/moderation/automod/review';
 import { findDisabledBy, ProtectedCommands } from '#lib/structures/commands-menu/disabled';
 import { getDisabledModuleDenial } from '#lib/structures/commands/modules';
 import {
@@ -46,18 +46,20 @@ export class UserPrecondition extends AllFlowsPrecondition {
 	}
 
 	public override async interactionHandlerRun(interaction: Precondition.InteractionHandlerInteraction, handler: InteractionHandler) {
-		// The items of the menus stand for a command each, which the server may have disabled or restricted:
-		const name = this.getCommandNameOf(interaction, handler);
-		if (name === null) return this.ok();
-		const command = container.stores.get('commands').get(name);
-		if (!command) return this.error({ identifier: 'preconditions:disabledGuild' });
-		return this.check(interaction, command);
+		// The items of the menus stand for commands, which the server may have disabled or restricted, and each must be allowed:
+		for (const name of this.getCommandNamesOf(interaction, handler)) {
+			const command = container.stores.get('commands').get(name);
+			if (!command) return this.error({ identifier: 'preconditions:disabledGuild' });
+			const result = await this.check(interaction, command);
+			if (result.isErr()) return result;
+		}
+		return this.ok();
 	}
 
-	private getCommandNameOf(interaction: Precondition.InteractionHandlerInteraction, handler: InteractionHandler): string | null {
-		if (handler.name === 'caseMenu') return 'case';
-		if (handler.name === AutomodReviewHandlerName && 'customId' in interaction) return getAutomodReviewCommand(interaction.customId);
-		return null;
+	private getCommandNamesOf(interaction: Precondition.InteractionHandlerInteraction, handler: InteractionHandler): readonly string[] {
+		if (handler.name === 'caseMenu') return ['case'];
+		if (handler.name === AutomodReviewHandlerName && 'customId' in interaction) return getAutomodReviewCommands(interaction.customId);
+		return [];
 	}
 
 	private async check(interaction: CommandUse, command: Command) {

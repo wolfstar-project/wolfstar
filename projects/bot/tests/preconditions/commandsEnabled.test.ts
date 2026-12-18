@@ -192,10 +192,12 @@ describe('commandsEnabled precondition', () => {
 	describe('the review menu of the auto-moderation logs', () => {
 		const target = { channelId: '22222222222222222', messageId: '33333333333333333', userId: '266624760782258186' };
 		const base = { guildId: guild.id, member: { user: { id: '266624760782258186' }, roles: [], permissions: '0' }, channel: { id: '2' } };
-		const click = (verb: 'delete' | 'timeout' | 'kick' | 'ban') => ({ ...base, customId: encodeAutomodReviewId(target, verb) }) as never;
+		const click = (verb: 'delete' | 'spam' | 'timeout' | 'kick' | 'ban') => ({ ...base, customId: encodeAutomodReviewId(target, verb) }) as never;
 
 		test.each([
 			['delete', 'prune'],
+			['spam', 'prune'],
+			['spam', 'mute'],
 			['timeout', 'mute'],
 			['kick', 'kick'],
 			['ban', 'ban']
