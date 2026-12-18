@@ -23,6 +23,7 @@
 	"deleteSourceAutoDelete": "automatic deletion",
 	"deleteSourceAutoPurge": "automatic purge",
 	"deleteSourceReport": "report",
+	"deleteSourceAutomodReview": "auto-moderation review",
 	"deleteSourcePrune": "prune",
 	"voiceActivityFooter": "Voice Activity"
 }

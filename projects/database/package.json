@@ -24,7 +24,7 @@
 	"dependencies": {
 		"@prisma/orm-postgres": "8.0.0-rc.13",
 		"@sapphire/utilities": "^4.0.0",
-		"discord-api-types": "^0.38.56",
+		"discord-api-types": "^0.38.64",
 		"pg": "^8.23.1",
 		"prisma": "8.0.0-rc.19",
 		"prisma-orm-extension-typed-json": "8.0.0-rc.5",

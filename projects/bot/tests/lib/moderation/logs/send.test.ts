@@ -3,7 +3,8 @@ import { readSettings } from '#lib/database/settings/functions';
 import { sendThroughLogWebhook } from '#lib/moderation/logs/webhooks';
 import { ExperimentKeys } from '#utils/experiments';
 import { container } from '@wolfstar/http-framework';
-import { ChannelType, MessageFlags } from 'discord-api-types/v10';
+import { DiscordAPIError } from '@discordjs/rest';
+import { ChannelType, ComponentType, MessageFlags } from 'discord-api-types/v10';
 
 vi.mock('#lib/database/settings/functions', () => ({ readSettings: vi.fn() }));
 vi.mock('#lib/moderation/logs/webhooks', async (importOriginal) => ({
@@ -209,6 +210,42 @@ describe('sendLogMessage', () => {
 			await sendLogMessage(channel as never, key, embedLog);
 
 			expect(channel.send).toHaveBeenCalledWith(embedLog);
+		});
+	});
+
+	describe('review menu', () => {
+		const container17 = { type: ComponentType.Container, components: [] };
+		const menuRow = { type: ComponentType.ActionRow, components: [{ type: ComponentType.OverflowMenu, groups: [] }] };
+		const withMenu = { flags: MessageFlags.IsComponentsV2, components: [container17, menuRow] };
+		const refused = () =>
+			new DiscordAPIError({ code: 50_035, message: 'Invalid Form Body' }, 50_035, 400, 'POST', 'https://discord.com', {} as never);
+
+		beforeEach(() => mockSettings(false));
+
+		test('GIVEN Discord refuses the menu THEN the log is sent again without it', async () => {
+			const channel = createChannel();
+			channel.send.mockRejectedValueOnce(refused());
+
+			await sendLogMessage(channel as never, 'moderationChannel', withMenu as never);
+
+			expect(channel.send).toHaveBeenCalledTimes(2);
+			expect(channel.send).toHaveBeenLastCalledWith({ flags: MessageFlags.IsComponentsV2, components: [container17] });
+		});
+
+		test('GIVEN Discord refuses a log that has no menu THEN the error is thrown', async () => {
+			const channel = createChannel();
+			channel.send.mockRejectedValue(refused());
+
+			await expect(sendLogMessage(channel as never, 'moderationChannel', message)).rejects.toThrow('Invalid Form Body');
+			expect(channel.send).toHaveBeenCalledTimes(1);
+		});
+
+		test('GIVEN an error that is not Discord refusing the message THEN it is thrown and the log is not sent again', async () => {
+			const channel = createChannel();
+			channel.send.mockRejectedValue(new Error('network'));
+
+			await expect(sendLogMessage(channel as never, 'moderationChannel', withMenu as never)).rejects.toThrow('network');
+			expect(channel.send).toHaveBeenCalledTimes(1);
 		});
 	});
 });

@@ -11,7 +11,7 @@ import { seconds } from 'wolfstar-shared';
 const OwnDeleteSeconds = 30;
 
 /**
- * Why the bot deleted a message of a member: the feature that did, and for a report or `/prune` the moderator who asked.
+ * Why the bot deleted a message of a member: the feature that did, and for a report, `/prune` or a review of an automod log the moderator who asked.
  */
 export type OwnDeleteSource =
 	| { kind: 'automod'; ruleId: string }
@@ -19,6 +19,7 @@ export type OwnDeleteSource =
 	| { kind: 'autodelete' }
 	| { kind: 'autopurge' }
 	| { kind: 'report'; moderatorId: Snowflake }
+	| { kind: 'automodReview'; moderatorId: Snowflake }
 	| { kind: 'prune'; moderatorId: Snowflake };
 
 const DeleteSourceKeys = {
@@ -27,6 +28,7 @@ const DeleteSourceKeys = {
 	autodelete: 'events/messages:deleteSourceAutoDelete',
 	autopurge: 'events/messages:deleteSourceAutoPurge',
 	report: 'events/messages:deleteSourceReport',
+	automodReview: 'events/messages:deleteSourceAutomodReview',
 	prune: 'events/messages:deleteSourcePrune'
 } as const satisfies Record<OwnDeleteSource['kind'], string>;
 
@@ -51,13 +53,14 @@ function getKey(channelId: Snowflake, messageId: Snowflake) {
 }
 
 /**
- * Writes a source as it is kept in Redis: `automod:<ruleId>`, `report:<moderatorId>`, or the kind alone.
+ * Writes a source as it is kept in Redis: `automod:<ruleId>`, `report:<moderatorId>`, `automodReview:<moderatorId>`, or the kind alone.
  */
 export function encodeOwnDeleteSource(source: OwnDeleteSource): string {
 	switch (source.kind) {
 		case 'automod':
 			return `automod:${source.ruleId}`;
 		case 'report':
+		case 'automodReview':
 		case 'prune':
 			return `${source.kind}:${source.moderatorId}`;
 		default:
@@ -76,6 +79,7 @@ export function decodeOwnDeleteSource(value: string): OwnDeleteSource | null {
 		case 'automod':
 			return argument ? { kind, ruleId: argument } : null;
 		case 'report':
+		case 'automodReview':
 		case 'prune':
 			return argument ? { kind, moderatorId: argument } : null;
 		case 'honeypot':
@@ -377,7 +381,8 @@ export async function forgetOwnBulkDelete(channelId: Snowflake, messageIds: read
  * the feature that deleted it.
  */
 export function getOwnDeleteLine(t: Translator, source: OwnDeleteSource): string {
-	const userId = source.kind === 'report' || source.kind === 'prune' ? source.moderatorId : process.env.CLIENT_ID;
+	const userId =
+		source.kind === 'report' || source.kind === 'automodReview' || source.kind === 'prune' ? source.moderatorId : process.env.CLIENT_ID;
 	return t('events/messages:logDeletedBy', { user: userMention(userId), source: t(DeleteSourceKeys[source.kind]) });
 }
 
