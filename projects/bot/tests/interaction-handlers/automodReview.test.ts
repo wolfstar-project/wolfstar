@@ -180,6 +180,26 @@ describe('the review menu under the log of a rule', () => {
 			expect(deleteMarkedMessage).not.toHaveBeenCalled();
 		});
 
+		test('GIVEN a channel that cannot be read THEN nothing is deleted', async () => {
+			Object.assign(container, {
+				gatewayClient: {
+					guilds: { fetch: async () => ({ id: guildId, ownerId: '999' }) },
+					channels: {
+						fetch: async () => {
+							throw new Error('Discord is down');
+						}
+					}
+				}
+			});
+			const error = vi.spyOn(container.logger, 'error').mockImplementation(() => undefined);
+
+			await handler.run(interaction as never, content('delete'));
+
+			expect(deleteMarkedMessage).not.toHaveBeenCalled();
+			expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewDeleteFailed'));
+			error.mockRestore();
+		});
+
 		test('GIVEN a channel that is gone THEN Discord has the answer', async () => {
 			gateway({ channel: null });
 

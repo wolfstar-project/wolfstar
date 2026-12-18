@@ -79,8 +79,8 @@ async function canDeleteIn(interaction: ComponentInteraction, guildId: Snowflake
 	}
 
 	// A channel that is gone is for Discord to answer:
-	const fetched = await gatewayClient.channels.fetch(channelId).catch(() => null);
-	if (fetched === null) {
+	const fetched = await resolveOnErrorCodes(gatewayClient.channels.fetch(channelId), RESTJSONErrorCodes.UnknownChannel);
+	if (fetched === null || fetched === undefined) {
 		return true;
 	}
 
