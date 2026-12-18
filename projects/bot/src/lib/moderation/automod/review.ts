@@ -27,6 +27,28 @@ export const AutomodReviewVerbs = ['delete', 'timeout', 'kick', 'ban'] as const;
 export type AutomodReviewVerb = (typeof AutomodReviewVerbs)[number];
 
 /**
+ * The command each item stands for, which a server may have disabled, restricted or turned the module of off: the
+ * `commandsEnabled` precondition asks about it before the item is handled.
+ */
+export const AutomodReviewCommands = {
+	delete: 'prune',
+	timeout: 'mute',
+	kick: 'kick',
+	ban: 'ban'
+} as const satisfies Record<AutomodReviewVerb, string>;
+
+/**
+ * The command the item with a custom ID stands for.
+ *
+ * @param customId - The whole custom ID of the item.
+ * @returns The name of the command, `null` when it is not the custom ID of an item of the menu.
+ */
+export function getAutomodReviewCommand(customId: string): (typeof AutomodReviewCommands)[AutomodReviewVerb] | null {
+	const decoded = decodeAutomodReviewId(customId.split('.').slice(1));
+	return decoded === null ? null : AutomodReviewCommands[decoded.verb];
+}
+
+/**
  * How long the member is timed out for by the `timeout` item, in milliseconds.
  */
 const TimeoutMinutes = 10;

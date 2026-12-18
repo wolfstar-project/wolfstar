@@ -15,6 +15,7 @@ import { getModeration } from '#utils/functions';
 import { TypeVariation } from '#utils/moderationConstants';
 import { renderStatus } from '#utils/status';
 import type { StatusKind } from '#utils/status';
+import { ApplyOptions } from '@wolfstar/decorators';
 import { InteractionHandler, container, isUserError } from '@wolfstar/http-framework';
 import type { MessageComponentMenuActionItemInteraction } from '@wolfstar/http-framework';
 import { getDefaultExpiredReply } from '@wolfstar/http-framework-utilities';
@@ -49,6 +50,7 @@ const ModerationTypes = {
  * @remarks The member needs the moderator level every time, and the actions go through the same checks and the same
  * `ModerationAction` as the moderation commands, so they are logged as cases. The answer is only seen by who clicked.
  */
+@ApplyOptions<InteractionHandler.Options>({ preconditions: ['commandsEnabled'] })
 export class UserInteractionHandler extends InteractionHandler {
 	public override async run(interaction: InteractionHandler.Interaction, content: unknown) {
 		const { guildId } = interaction;

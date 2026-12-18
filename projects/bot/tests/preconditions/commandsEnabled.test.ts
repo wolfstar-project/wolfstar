@@ -1,4 +1,5 @@
 import { readSettings } from '#lib/database';
+import { encodeAutomodReviewId } from '#lib/moderation/automod/review';
 import { createCommand, guild } from '#mocks/MockInstances';
 import { UserPrecondition as CommandsEnabled } from '#root/preconditions/commandsEnabled';
 import { container, type Command } from '@wolfstar/http-framework';
@@ -185,6 +186,40 @@ describe('commandsEnabled precondition', () => {
 				const member = { guildId: guild.id, member: { user: { id: userId }, roles, permissions: '0' }, channel: { id: '2' } } as never;
 				expect((await precondition.chatInputRun(member, moderationCommands.at(-1)!)).isErr()).toBe(true);
 			}
+		});
+	});
+
+	describe('the review menu of the auto-moderation logs', () => {
+		const target = { channelId: '22222222222222222', messageId: '33333333333333333', userId: '266624760782258186' };
+		const base = { guildId: guild.id, member: { user: { id: '266624760782258186' }, roles: [], permissions: '0' }, channel: { id: '2' } };
+		const click = (verb: 'delete' | 'timeout' | 'kick' | 'ban') => ({ ...base, customId: encodeAutomodReviewId(target, verb) }) as never;
+
+		test.each([
+			['delete', 'prune'],
+			['timeout', 'mute'],
+			['kick', 'kick'],
+			['ban', 'ban']
+		] as const)('GIVEN the %s item and the %s command disabled THEN it is denied', async (verb, name) => {
+			const commands = container.stores.get('commands');
+			const previous = commands.get(name);
+			commands.set(name, createCommand(name, 'Moderation'));
+			vi.mocked(readSettings).mockResolvedValue({ ...getDefaultGuildSettings()!, id: guild.id, commandsDisabled: [name] } as never);
+			try {
+				const result = await precondition.interactionHandlerRun(click(verb), { name: 'automodReview' } as never);
+				expect(result.unwrapErr()).toMatchObject({ identifier: 'preconditions:disabledGuild' });
+			} finally {
+				if (previous) commands.set(name, previous);
+				else commands.delete(name);
+			}
+		});
+
+		test('GIVEN a custom ID that is not an item of the menu THEN nothing is asked about', async () => {
+			const result = await precondition.interactionHandlerRun(
+				{ ...base, customId: 'automodReview.x.nope' } as never,
+				{ name: 'automodReview' } as never
+			);
+
+			expect(result.isOk()).toBe(true);
 		});
 	});
 });
