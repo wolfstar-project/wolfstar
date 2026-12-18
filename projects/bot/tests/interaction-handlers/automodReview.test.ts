@@ -1,6 +1,11 @@
 import { statusContaining } from '../mocks/status';
 import { encodeAutomodReviewId } from '#lib/moderation/automod/review';
 import { deleteMarkedMessage } from '#lib/moderation/logs/ownDeletes';
+import { fetchUserReportEnabled, readSettings } from '#lib/database';
+import { getAction } from '#lib/moderation/actions';
+import { checkTargetCanBeModerated } from '#lib/moderation/common/checks';
+import { fetchGuildTranslator } from '#lib/moderation/reports/submit';
+import { getModeration } from '#utils/functions';
 import { hasCommandPermissionLevel } from '#lib/structures/commands/permissions';
 import { UserInteractionHandler } from '#root/interaction-handlers/automodReview';
 import { container } from '@wolfstar/http-framework';
@@ -8,6 +13,14 @@ import { getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
 import { MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
 
 vi.mock('#lib/moderation/logs/ownDeletes', () => ({ deleteMarkedMessage: vi.fn() }));
+vi.mock('#lib/database', () => ({ fetchUserReportEnabled: vi.fn(), readSettings: vi.fn() }));
+vi.mock('#lib/moderation/actions', () => ({ getAction: vi.fn() }));
+vi.mock('#lib/moderation/common/checks', () => ({ checkTargetCanBeModerated: vi.fn() }));
+vi.mock('#lib/moderation/reports/submit', () => ({ fetchGuildTranslator: vi.fn() }));
+vi.mock('#utils/functions', async (importOriginal) => ({
+	...(await importOriginal<{ getModeration: typeof getModeration }>()),
+	getModeration: vi.fn()
+}));
 vi.mock('#lib/structures/commands/permissions');
 vi.mock('@wolfstar/plugin-i18next');
 
@@ -92,5 +105,60 @@ describe('the review menu under the log of a rule', () => {
 
 		expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewDeleteFailed'));
 		error.mockRestore();
+	});
+
+	describe('a kick or a ban', () => {
+		const unlock = vi.fn();
+		const apply = vi.fn();
+
+		beforeEach(() => {
+			apply.mockResolvedValue({ id: 7 });
+			vi.mocked(getAction).mockReturnValue({ isActive: async () => false, apply } as never);
+			vi.mocked(checkTargetCanBeModerated).mockResolvedValue(undefined as never);
+			vi.mocked(fetchUserReportEnabled).mockResolvedValue(false);
+			vi.mocked(fetchGuildTranslator).mockResolvedValue(((key: string) => key) as never);
+			vi.mocked(getModeration).mockResolvedValue({ createLock: () => unlock } as never);
+			Object.assign(container, {
+				gatewayClient: { guilds: { fetch: async () => ({ id: guildId }) }, users: { fetch: async (id: string) => ({ id }) } }
+			});
+		});
+
+		const settings = (overrides: Record<string, boolean>) =>
+			vi.mocked(readSettings).mockResolvedValue({
+				messagesModeratorNameDisplay: true,
+				messagesModerationDm: false,
+				logsMemberRemove: false,
+				moderationTrackBans: false,
+				...overrides
+			} as never);
+
+		test('GIVEN the log of removed members turned on THEN the kick holds the moderation lock, and lets it go', async () => {
+			settings({ logsMemberRemove: true });
+
+			await handler.run(interaction as never, content('kick'));
+
+			expect(apply).toHaveBeenCalledTimes(1);
+			expect(unlock).toHaveBeenCalledTimes(1);
+			expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewActionDone'));
+		});
+
+		test('GIVEN a ban that fails THEN the moderation lock is let go all the same', async () => {
+			settings({ moderationTrackBans: true });
+			apply.mockRejectedValue('moderation:actionFailed');
+
+			await handler.run(interaction as never, content('ban'));
+
+			expect(unlock).toHaveBeenCalledTimes(1);
+			expect(update).toHaveBeenCalledWith(statusContaining('moderation:actionFailed'));
+		});
+
+		test('GIVEN no log of removed members THEN a kick takes no lock', async () => {
+			settings({});
+
+			await handler.run(interaction as never, content('kick'));
+
+			expect(getModeration).not.toHaveBeenCalled();
+			expect(apply).toHaveBeenCalledTimes(1);
+		});
 	});
 });

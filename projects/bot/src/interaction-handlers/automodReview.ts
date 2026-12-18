@@ -11,6 +11,7 @@ import { CommandPermissionLevel, hasCommandPermissionLevel } from '#lib/structur
 import { createTranslator } from '#lib/structures/commands/utils';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
+import { getModeration } from '#utils/functions';
 import { TypeVariation } from '#utils/moderationConstants';
 import { renderStatus } from '#utils/status';
 import type { StatusKind } from '#utils/status';
@@ -163,7 +164,17 @@ export class UserInteractionHandler extends InteractionHandler {
 		};
 		const reason = (await fetchGuildTranslator(guildId))('events/moderation:reviewReason');
 		const duration = verb === 'timeout' ? AutomodReviewTimeoutDuration : null;
-		const entry = await moderationAction.apply(guild, { user: target, moderator, reason, duration }, data);
+		// The commands hold the moderation lock while a kick or a ban removes the member, so the log of the removal is not
+		// sent as well as the case:
+		const needsLock =
+			(verb === 'kick' && settings.logsMemberRemove) || (verb === 'ban' && (settings.moderationTrackBans || settings.logsMemberRemove));
+		const unlock = needsLock ? (await getModeration(guild)).createLock() : null;
+		let entry;
+		try {
+			entry = await moderationAction.apply(guild, { user: target, moderator, reason, duration }, data);
+		} finally {
+			unlock?.();
+		}
 		return { entry, directMessageFailure: data.directMessageFailure ?? null };
 	}
 }
