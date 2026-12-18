@@ -337,13 +337,32 @@ describe('the review menu under the log of a rule', () => {
 		});
 
 		test('GIVEN a member who cannot be timed out THEN their messages still go and the moderator is warned why', async () => {
-			vi.mocked(checkTargetCanBeModerated).mockRejectedValue('commands/moderation:timeoutNotModeratable');
+			vi.mocked(checkTargetCanBeModerated).mockResolvedValue({ moderatable: false } as never);
 
 			await handler.run(interaction as never, content('spam'));
 
 			expect(apply).not.toHaveBeenCalled();
 			expect(deleteMemberMessagesSince).toHaveBeenCalled();
 			expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewSpamNoTimeout'));
+		});
+
+		test('GIVEN a member the moderation commands refuse to act on THEN their messages stay', async () => {
+			vi.mocked(checkTargetCanBeModerated).mockRejectedValue('moderation:actionTargetHigherHierarchyAuthor');
+
+			await handler.run(interaction as never, content('spam'));
+
+			expect(apply).not.toHaveBeenCalled();
+			expect(deleteMemberMessagesSince).not.toHaveBeenCalled();
+			expect(update).toHaveBeenCalledWith(statusContaining('moderation:actionTargetHigherHierarchyAuthor'));
+		});
+
+		test('GIVEN no moderator roles THEN only the channels where who clicked has Manage Messages are cleaned', async () => {
+			await handler.run(interaction as never, content('spam'));
+			const canDeleteIn = vi.mocked(deleteMemberMessagesSince).mock.calls[0][5]!;
+
+			expect(await canDeleteIn('4')).toBe(true);
+			permissionsFor.mockResolvedValue({ bitField: 0n });
+			expect(await canDeleteIn('4')).toBe(false);
 		});
 
 		test('GIVEN no moderator roles and no Manage Messages in the channel of the message THEN nothing is done', async () => {
@@ -378,6 +397,7 @@ describe('the review menu under the log of a rule', () => {
 			expect(defer).not.toHaveBeenCalled();
 			expect(update).toHaveBeenCalledWith({
 				components: [logContainer, { type: ComponentType.TextDisplay, content: '-# events/moderation:reviewDismissed' }],
+				flags: MessageFlags.IsComponentsV2,
 				allowed_mentions: { parse: [] }
 			});
 		});

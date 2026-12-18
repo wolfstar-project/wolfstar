@@ -33,9 +33,18 @@ function groupMessagesByChannel<Message extends { channelId: Snowflake }>(messag
  * @param since - The time, in milliseconds, from which their messages go.
  * @param deleter - Who asked, which the log of each deletion says.
  * @param tag - The tag of the lines of the log, such as `[Honeypot]`.
+ * @param canDeleteIn - Whether the messages of a channel may go, when who asked is limited to some channels; every
+ * channel by default. A channel it refuses is left as it is.
  * @returns How many messages were deleted.
  */
-export async function deleteMemberMessagesSince(guild: Guild, userId: Snowflake, since: number, deleter: BulkDeleter, tag: string): Promise<number> {
+export async function deleteMemberMessagesSince(
+	guild: Guild,
+	userId: Snowflake,
+	since: number,
+	deleter: BulkDeleter,
+	tag: string,
+	canDeleteIn: (channelId: Snowflake) => Promise<boolean> = async () => true
+): Promise<number> {
 	const messages = (await collectMemberMessages(guild, userId)).filter((message) => message.createdAt >= since);
 	if (messages.length === 0) {
 		return 0;
@@ -44,6 +53,10 @@ export async function deleteMemberMessagesSince(guild: Guild, userId: Snowflake,
 	let deleted = 0;
 	for (const [channelId, list] of groupMessagesByChannel(messages)) {
 		try {
+			if (!(await canDeleteIn(channelId))) {
+				container.logger.debug(`${tag} Left what ${userId} sent in ${channelId} of the guild ${guild.id}: who asked cannot delete there`);
+				continue;
+			}
 			deleted += await bulkDeleteChannelMessages(guild.id, channelId, list, deleter);
 		} catch (error) {
 			container.logger.error(`${tag} Could not delete what ${userId} sent in ${channelId} of the guild ${guild.id}:`, error);

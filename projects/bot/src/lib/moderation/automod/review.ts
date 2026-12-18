@@ -32,28 +32,28 @@ export const AutomodReviewVerbs = ['delete', 'spam', 'dismiss', 'timeout', 'kick
 export type AutomodReviewVerb = (typeof AutomodReviewVerbs)[number];
 
 /**
- * The command each item stands for, which a server may have disabled, restricted or turned the module of off: the
- * `commandsEnabled` precondition asks about it before the item is handled. Closing a log acts on nobody, so it stands
- * for no command.
+ * The commands each item stands for, which a server may have disabled, restricted or turned the module of off: the
+ * `commandsEnabled` precondition asks about each before the item is handled. Marking as spam deletes and times out,
+ * so it stands for both commands. Closing a log acts on nobody, so it stands for none.
  */
 export const AutomodReviewCommands = {
-	delete: 'prune',
-	spam: 'prune',
-	dismiss: null,
-	timeout: 'mute',
-	kick: 'kick',
-	ban: 'ban'
-} as const satisfies Record<AutomodReviewVerb, string | null>;
+	delete: ['prune'],
+	spam: ['prune', 'mute'],
+	dismiss: [],
+	timeout: ['mute'],
+	kick: ['kick'],
+	ban: ['ban']
+} as const satisfies Record<AutomodReviewVerb, ReadonlyArray<string>>;
 
 /**
- * The command the item with a custom ID stands for.
+ * The commands the item with a custom ID stands for.
  *
  * @param customId - The whole custom ID of the item.
- * @returns The name of the command, `null` when the item stands for none or it is not the custom ID of an item of the menu.
+ * @returns The names of the commands, empty when the item stands for none or it is not the custom ID of an item of the menu.
  */
-export function getAutomodReviewCommand(customId: string): (typeof AutomodReviewCommands)[AutomodReviewVerb] {
+export function getAutomodReviewCommands(customId: string): ReadonlyArray<string> {
 	const decoded = decodeAutomodReviewId(customId.split('.').slice(1));
-	return decoded === null ? null : AutomodReviewCommands[decoded.verb];
+	return decoded === null ? [] : AutomodReviewCommands[decoded.verb];
 }
 
 /**

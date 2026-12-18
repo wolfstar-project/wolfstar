@@ -75,40 +75,42 @@ async function assertCanBeActedOn(t: Translator, member: GuildMember, verb: Mode
 }
 
 /**
- * Whether who clicked may delete messages in the channel the log is about.
+ * Where who clicked may delete messages.
  *
- * @remarks The permission the handler checked is the one of the channel of the log. With moderator roles configured the
- * roles are the rule, as for `/prune`. Without them the member needs `Manage Messages` where the message is, overwrites
- * included, unless they own the server or manage it.
+ * @remarks With moderator roles configured the roles are the rule, as for `/prune`, and so is owning or managing the
+ * server. Without them the member needs `Manage Messages` in the channel, overwrites included.
+ * @returns Whether they may delete in a channel.
  */
-async function canDeleteIn(interaction: ComponentInteraction, guildId: Snowflake, channelId: Snowflake): Promise<boolean> {
+async function resolveDeleteAccess(interaction: ComponentInteraction, guildId: Snowflake): Promise<(channelId: Snowflake) => Promise<boolean>> {
 	const { gatewayClient } = container;
 	const guild = await gatewayClient.guilds.fetch(guildId);
 	if (interaction.user.id === guild.ownerId) {
-		return true;
+		return async () => true;
 	}
 
 	const settings = await readSettings(guildId);
 	const manageGuild = (BigInt(interaction.member?.permissions ?? 0) & PermissionFlagsBits.ManageGuild) === PermissionFlagsBits.ManageGuild;
 	if (settings.rolesModerator.length > 0 || manageGuild) {
-		return true;
-	}
-
-	// A channel that is gone is for Discord to answer:
-	const fetched = await resolveOnErrorCodes(gatewayClient.channels.fetch(channelId), RESTJSONErrorCodes.UnknownChannel);
-	if (fetched === null || fetched === undefined) {
-		return true;
-	}
-
-	// The permissions of a thread are the ones of the channel it is in, and a channel that cannot be read is not allowed:
-	const channel = isThreadChannel(fetched) ? await gatewayClient.channels.fetch(fetched.parentId ?? '').catch(() => null) : fetched;
-	if (channel === null || !('permissionsFor' in channel) || channel.guildId !== guildId) {
-		return false;
+		return async () => true;
 	}
 
 	const member = await gatewayClient.members.fetch(guildId, interaction.user.id);
-	const effective = await channel.permissionsFor(member);
-	return (effective.bitField & PermissionFlagsBits.ManageMessages) === PermissionFlagsBits.ManageMessages;
+	return async (channelId) => {
+		// A channel that is gone is for Discord to answer:
+		const fetched = await resolveOnErrorCodes(gatewayClient.channels.fetch(channelId), RESTJSONErrorCodes.UnknownChannel);
+		if (fetched === null || fetched === undefined) {
+			return true;
+		}
+
+		// The permissions of a thread are the ones of the channel it is in, and a channel that cannot be read is not allowed:
+		const channel = isThreadChannel(fetched) ? await gatewayClient.channels.fetch(fetched.parentId ?? '').catch(() => null) : fetched;
+		if (channel === null || !('permissionsFor' in channel) || channel.guildId !== guildId) {
+			return false;
+		}
+
+		const effective = await channel.permissionsFor(member);
+		return (effective.bitField & PermissionFlagsBits.ManageMessages) === PermissionFlagsBits.ManageMessages;
+	};
 }
 
 /**
@@ -176,7 +178,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		if (components === null) {
 			return interaction.followup(renderStatus('info', t('events/moderation:reviewAlreadyDismissed')));
 		}
-		return deferred.update({ components, allowed_mentions: { parse: [] } });
+		return deferred.update({ components, flags: MessageFlags.IsComponentsV2, allowed_mentions: { parse: [] } });
 	}
 
 	/**
@@ -190,7 +192,8 @@ export class UserInteractionHandler extends InteractionHandler {
 		t: Translator
 	): Promise<[StatusKind, string]> {
 		try {
-			if (!(await canDeleteIn(interaction, guildId, channelId))) {
+			const canDeleteIn = await resolveDeleteAccess(interaction, guildId);
+			if (!(await canDeleteIn(channelId))) {
 				return ['error', t('events/moderation:reviewDeleteNotAllowed')];
 			}
 
@@ -209,8 +212,10 @@ export class UserInteractionHandler extends InteractionHandler {
 	}
 
 	/**
-	 * Deletes what who sent the message wrote in the last hour, in every channel the bot reads, and times them out. The
-	 * timeout comes first, so they stop writing while their messages go; the messages go even when it cannot be taken.
+	 * Deletes what who sent the message wrote in the last hour, in every channel the bot reads and who clicked may delete
+	 * in, and times them out. The timeout comes first, so they stop writing while their messages go; the messages go even
+	 * when it cannot be taken (the member is already timed out, or cannot be), but never for a member the moderation
+	 * commands refuse to act on.
 	 */
 	private async markAsSpam(
 		interaction: ComponentInteraction,
@@ -219,13 +224,23 @@ export class UserInteractionHandler extends InteractionHandler {
 		targetId: Snowflake,
 		t: Translator
 	): Promise<[StatusKind, string]> {
+		let canDeleteIn: (channelId: Snowflake) => Promise<boolean>;
 		try {
-			if (!(await canDeleteIn(interaction, guildId, channelId))) {
+			canDeleteIn = await resolveDeleteAccess(interaction, guildId);
+			if (!(await canDeleteIn(channelId))) {
 				return ['error', t('events/moderation:reviewDeleteNotAllowed')];
 			}
 		} catch (error) {
 			this.container.logger.error('[AutoMod] Could not read the channel of a log marked as spam:', error);
 			return ['error', t('events/moderation:reviewDeleteFailed')];
+		}
+
+		// The owner, the bot, who clicked and a member ranked at or above either keep their messages, as the commands refuse them:
+		try {
+			const guild = await this.container.gatewayClient.guilds.fetch(guildId);
+			await checkTargetCanBeModerated({ t, guild, targetId, moderatorId: interaction.user.id, requiredMember: false });
+		} catch (error) {
+			return ['error', this.describeActionError(error, t)];
 		}
 
 		const timeout = await this.applyAction(interaction, guildId, 'timeout', targetId, t, 'events/moderation:reviewSpamReason').then(
@@ -237,7 +252,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		try {
 			const guild = await this.container.gatewayClient.guilds.fetch(guildId);
 			const deleter = { userId: interaction.user.id, source: { kind: 'automodReview', moderatorId: interaction.user.id } } as const;
-			count = await deleteMemberMessagesSince(guild, targetId, Date.now() - AutomodReviewSpamWindow, deleter, '[AutoMod]');
+			count = await deleteMemberMessagesSince(guild, targetId, Date.now() - AutomodReviewSpamWindow, deleter, '[AutoMod]', canDeleteIn);
 		} catch (error) {
 			this.container.logger.error('[AutoMod] Could not delete the messages of a member marked as spam:', error);
 			return ['error', t('events/moderation:reviewSpamDeleteFailed')];

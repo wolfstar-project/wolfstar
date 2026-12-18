@@ -3,7 +3,7 @@ import {
 	dismissAutomodReviewLog,
 	embedToLogOptions,
 	encodeAutomodReviewId,
-	getAutomodReviewCommand,
+	getAutomodReviewCommands,
 	getAutomodReviewMenu,
 	withAutomodReviewMenu,
 	withoutAutomodReviewMenu
@@ -119,12 +119,12 @@ describe('the review menu under the log of a rule', () => {
 	});
 
 	test.each([
-		['delete', 'prune'],
-		['spam', 'prune'],
-		['dismiss', null],
-		['timeout', 'mute']
-	] as const)('GIVEN the %s item THEN the precondition asks about %s', (verb, command) => {
-		expect(getAutomodReviewCommand(encodeAutomodReviewId(target, verb))).toBe(command);
+		['delete', ['prune']],
+		['spam', ['prune', 'mute']],
+		['dismiss', []],
+		['timeout', ['mute']]
+	] as const)('GIVEN the %s item THEN the precondition asks about %j', (verb, commands) => {
+		expect(getAutomodReviewCommands(encodeAutomodReviewId(target, verb))).toEqual(commands);
 	});
 
 	test('GIVEN a log that is closed THEN the menu goes and the line that says who closed it is under it', () => {
