@@ -11,6 +11,7 @@ import type {
 	APIMenuActionItemComponent,
 	APIMessageTopLevelComponent,
 	APIOverflowMenuComponent,
+	APITextDisplayComponent,
 	Snowflake
 } from 'discord-api-types/v10';
 
@@ -22,28 +23,35 @@ export const AutomodReviewHandlerName = 'automodReview';
 
 /**
  * What a moderator can do from the log of a rule: the item that jumps to the message has no verb, it is a link.
+ *
+ * - `spam` deletes what the member sent in the last hour and times them out. Discord gives bots no way to report a
+ *   message to its Trust & Safety, so it acts in the server only.
+ * - `dismiss` closes the log: the message stays, the menu goes and the log says who closed it.
  */
-export const AutomodReviewVerbs = ['delete', 'timeout', 'kick', 'ban'] as const;
+export const AutomodReviewVerbs = ['delete', 'spam', 'dismiss', 'timeout', 'kick', 'ban'] as const;
 export type AutomodReviewVerb = (typeof AutomodReviewVerbs)[number];
 
 /**
  * The command each item stands for, which a server may have disabled, restricted or turned the module of off: the
- * `commandsEnabled` precondition asks about it before the item is handled.
+ * `commandsEnabled` precondition asks about it before the item is handled. Closing a log acts on nobody, so it stands
+ * for no command.
  */
 export const AutomodReviewCommands = {
 	delete: 'prune',
+	spam: 'prune',
+	dismiss: null,
 	timeout: 'mute',
 	kick: 'kick',
 	ban: 'ban'
-} as const satisfies Record<AutomodReviewVerb, string>;
+} as const satisfies Record<AutomodReviewVerb, string | null>;
 
 /**
  * The command the item with a custom ID stands for.
  *
  * @param customId - The whole custom ID of the item.
- * @returns The name of the command, `null` when it is not the custom ID of an item of the menu.
+ * @returns The name of the command, `null` when the item stands for none or it is not the custom ID of an item of the menu.
  */
-export function getAutomodReviewCommand(customId: string): (typeof AutomodReviewCommands)[AutomodReviewVerb] | null {
+export function getAutomodReviewCommand(customId: string): (typeof AutomodReviewCommands)[AutomodReviewVerb] {
 	const decoded = decodeAutomodReviewId(customId.split('.').slice(1));
 	return decoded === null ? null : AutomodReviewCommands[decoded.verb];
 }
@@ -53,6 +61,11 @@ export function getAutomodReviewCommand(customId: string): (typeof AutomodReview
  */
 const TimeoutMinutes = 10;
 export const AutomodReviewTimeoutDuration = minutes(TimeoutMinutes);
+
+/**
+ * How far back the `spam` item deletes what the member sent, in milliseconds.
+ */
+export const AutomodReviewSpamWindow = minutes(60);
 
 /**
  * What a log of a rule points to: the member who sent the message, and the message.
@@ -141,6 +154,20 @@ export function getAutomodReviewMenu(t: Translator, target: AutomodReviewTarget)
 						t('events/moderation:reviewDeleteLabel'),
 						t('events/moderation:reviewDeleteDescription'),
 						'Remove'
+					),
+					item(
+						'spam',
+						MenuActionItemStyle.Danger,
+						t('events/moderation:reviewSpamLabel'),
+						t('events/moderation:reviewSpamDescription'),
+						'SpammerIcon'
+					),
+					item(
+						'dismiss',
+						MenuActionItemStyle.Default,
+						t('events/moderation:reviewDismissLabel'),
+						t('events/moderation:reviewDismissDescription'),
+						'Checked'
 					)
 				]
 			},
@@ -247,4 +274,22 @@ function isReviewMenuRow(component: unknown): boolean {
 	}
 	const { components } = component as { components?: Array<{ type?: unknown }> };
 	return components?.some((inner) => inner.type === ComponentType.OverflowMenu) ?? false;
+}
+
+/**
+ * Closes the log of a rule: the menu goes, so nobody acts on it any more, and a line under it says who closed it.
+ *
+ * @param components - The components of the log as Discord sent them.
+ * @param note - The line that says who closed it, which pings nobody: the log is edited with no allowed mentions.
+ * @returns The components of the log, `null` when it has no menu, which is a log that is already closed.
+ */
+export function dismissAutomodReviewLog<Component extends { type: ComponentType }>(
+	components: ReadonlyArray<Component>,
+	note: string
+): Array<Component | APITextDisplayComponent> | null {
+	const rest = withoutAutomodReviewMenu({ components });
+	if (rest === null) {
+		return null;
+	}
+	return [...rest.components, { type: ComponentType.TextDisplay, content: `-# ${note}` }];
 }

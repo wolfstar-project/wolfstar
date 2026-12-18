@@ -1,5 +1,6 @@
 import { statusContaining } from '../mocks/status';
-import { encodeAutomodReviewId } from '#lib/moderation/automod/review';
+import { AutomodReviewSpamWindow, encodeAutomodReviewId, getAutomodReviewMenu, withAutomodReviewMenu } from '#lib/moderation/automod/review';
+import { deleteMemberMessagesSince } from '#lib/moderation/cleanup/members';
 import { deleteMarkedMessage } from '#lib/moderation/logs/ownDeletes';
 import { fetchUserReportEnabled, readSettings } from '#lib/database';
 import { getAction } from '#lib/moderation/actions';
@@ -10,9 +11,10 @@ import { hasCommandPermissionLevel } from '#lib/structures/commands/permissions'
 import { UserInteractionHandler } from '#root/interaction-handlers/automodReview';
 import { container } from '@wolfstar/http-framework';
 import { getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
-import { MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
+import { ComponentType, MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
 
 vi.mock('#lib/moderation/logs/ownDeletes', () => ({ deleteMarkedMessage: vi.fn() }));
+vi.mock('#lib/moderation/cleanup/members', () => ({ deleteMemberMessagesSince: vi.fn() }));
 vi.mock('#lib/database', () => ({ fetchUserReportEnabled: vi.fn(), readSettings: vi.fn() }));
 vi.mock('#lib/moderation/actions', () => ({ getAction: vi.fn() }));
 vi.mock('#lib/moderation/common/checks', () => ({ checkTargetCanBeModerated: vi.fn() }));
@@ -36,13 +38,19 @@ describe('the review menu under the log of a rule', () => {
 	const reply = vi.fn(async () => undefined);
 	const update = vi.fn(async () => undefined);
 	const defer = vi.fn(async () => ({ update }));
+	const deferUpdate = vi.fn(async () => ({ update }));
+	const followup = vi.fn(async () => undefined);
+	const logContainer = { type: ComponentType.Container as const, components: [] };
 	const interaction = {
 		guildId,
 		isMenuActionItem: () => true,
 		user: { id: '1' },
 		member: { user: { id: '1' }, roles: [], permissions: '0' },
+		message: withAutomodReviewMenu({ components: [logContainer] }, getAutomodReviewMenu(((key: string) => key) as never, { guildId, ...target })),
 		reply,
-		defer
+		defer,
+		deferUpdate,
+		followup
 	};
 
 	beforeEach(() => {
@@ -77,6 +85,8 @@ describe('the review menu under the log of a rule', () => {
 
 	test.each([
 		['delete', PermissionFlagsBits.ManageMessages],
+		['spam', PermissionFlagsBits.ManageMessages | PermissionFlagsBits.ModerateMembers],
+		['dismiss', PermissionFlagsBits.ManageMessages],
 		['timeout', PermissionFlagsBits.ModerateMembers],
 		['kick', PermissionFlagsBits.KickMembers],
 		['ban', PermissionFlagsBits.BanMembers]
@@ -276,6 +286,116 @@ describe('the review menu under the log of a rule', () => {
 
 			expect(apply).not.toHaveBeenCalled();
 			expect(update).toHaveBeenCalledWith(statusContaining(key));
+		});
+	});
+
+	describe('the spam item', () => {
+		const apply = vi.fn();
+		const permissionsFor = vi.fn();
+
+		beforeEach(() => {
+			apply.mockResolvedValue({ id: 9 });
+			permissionsFor.mockResolvedValue({ bitField: PermissionFlagsBits.ManageMessages });
+			vi.mocked(getAction).mockReturnValue({ isActive: async () => false, apply } as never);
+			vi.mocked(checkTargetCanBeModerated).mockResolvedValue({ moderatable: true } as never);
+			vi.mocked(fetchUserReportEnabled).mockResolvedValue(false);
+			vi.mocked(fetchGuildTranslator).mockResolvedValue(((key: string) => key) as never);
+			vi.mocked(deleteMemberMessagesSince).mockResolvedValue(4);
+			vi.mocked(readSettings).mockResolvedValue({
+				rolesModerator: [],
+				messagesModeratorNameDisplay: true,
+				messagesModerationDm: false,
+				logsMemberRemove: false,
+				moderationTrackBans: false
+			} as never);
+			Object.assign(container, {
+				gatewayClient: {
+					guilds: { fetch: async () => ({ id: guildId, ownerId: '999' }) },
+					channels: { fetch: async () => ({ guildId, permissionsFor }) },
+					members: { fetch: async (_guild: string, id: string) => ({ id }) },
+					users: { fetch: async (id: string) => ({ id }) }
+				}
+			});
+		});
+
+		test('GIVEN the spam item THEN the member is timed out for spam and what they sent in the last hour goes, in the name of the moderator', async () => {
+			const before = Date.now();
+
+			await handler.run(interaction as never, content('spam'));
+
+			expect(apply).toHaveBeenCalledWith(
+				expect.anything(),
+				expect.objectContaining({ reason: 'events/moderation:reviewSpamReason', duration: expect.any(Number) }),
+				expect.anything()
+			);
+			const [, userId, since, deleter] = vi.mocked(deleteMemberMessagesSince).mock.calls[0];
+			expect(userId).toBe(target.userId);
+			expect(since).toBeGreaterThanOrEqual(before - AutomodReviewSpamWindow);
+			expect(since).toBeLessThanOrEqual(Date.now() - AutomodReviewSpamWindow);
+			expect(deleter).toEqual({ userId: '1', source: { kind: 'automodReview', moderatorId: '1' } });
+			expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewSpamDone'));
+		});
+
+		test('GIVEN a member who cannot be timed out THEN their messages still go and the moderator is warned why', async () => {
+			vi.mocked(checkTargetCanBeModerated).mockRejectedValue('commands/moderation:timeoutNotModeratable');
+
+			await handler.run(interaction as never, content('spam'));
+
+			expect(apply).not.toHaveBeenCalled();
+			expect(deleteMemberMessagesSince).toHaveBeenCalled();
+			expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewSpamNoTimeout'));
+		});
+
+		test('GIVEN no moderator roles and no Manage Messages in the channel of the message THEN nothing is done', async () => {
+			permissionsFor.mockResolvedValue({ bitField: 0n });
+
+			await handler.run(interaction as never, content('spam'));
+
+			expect(apply).not.toHaveBeenCalled();
+			expect(deleteMemberMessagesSince).not.toHaveBeenCalled();
+			expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewDeleteNotAllowed'));
+		});
+
+		test('GIVEN the messages cannot be read THEN the moderator is told it failed', async () => {
+			vi.mocked(deleteMemberMessagesSince).mockRejectedValue(new Error('Discord is down'));
+			const error = vi.spyOn(container.logger, 'error').mockImplementation(() => undefined);
+
+			await handler.run(interaction as never, content('spam'));
+
+			expect(update).toHaveBeenCalledWith(statusContaining('events/moderation:reviewSpamDeleteFailed'));
+			error.mockRestore();
+		});
+	});
+
+	describe('the ignore item', () => {
+		beforeEach(() => {
+			vi.mocked(fetchGuildTranslator).mockResolvedValue(((key: string) => key) as never);
+		});
+
+		test('GIVEN the ignore item THEN the log loses its menu and says who closed it, pinging nobody', async () => {
+			await handler.run(interaction as never, content('dismiss'));
+
+			expect(defer).not.toHaveBeenCalled();
+			expect(update).toHaveBeenCalledWith({
+				components: [logContainer, { type: ComponentType.TextDisplay, content: '-# events/moderation:reviewDismissed' }],
+				allowed_mentions: { parse: [] }
+			});
+		});
+
+		test('GIVEN a log another moderator closed THEN it stays as it is and who clicked is told', async () => {
+			await handler.run({ ...interaction, message: { components: [logContainer] } } as never, content('dismiss'));
+
+			expect(update).not.toHaveBeenCalled();
+			expect(followup).toHaveBeenCalledWith(statusContaining('events/moderation:reviewAlreadyDismissed'));
+		});
+
+		test('GIVEN a member who is no moderator THEN the log stays as it is', async () => {
+			vi.mocked(hasCommandPermissionLevel).mockResolvedValue(false);
+
+			await handler.run(interaction as never, content('dismiss'));
+
+			expect(update).not.toHaveBeenCalled();
+			expect(followup).toHaveBeenCalledWith(statusContaining('preconditions:moderator'));
 		});
 	});
 });

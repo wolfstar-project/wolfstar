@@ -1,7 +1,9 @@
 import {
 	decodeAutomodReviewId,
+	dismissAutomodReviewLog,
 	embedToLogOptions,
 	encodeAutomodReviewId,
+	getAutomodReviewCommand,
 	getAutomodReviewMenu,
 	withAutomodReviewMenu,
 	withoutAutomodReviewMenu
@@ -24,7 +26,7 @@ describe('the review menu under the log of a rule', () => {
 			'events/moderation:reviewGroupMember',
 			'events/moderation:reviewGroupContext'
 		]);
-		expect(menu.groups.map((group) => group.components.length)).toEqual([1, 3, 1]);
+		expect(menu.groups.map((group) => group.components.length)).toEqual([3, 3, 1]);
 	});
 
 	test('GIVEN the menu THEN it holds at most the 8 items Discord takes, with the irreversible ones as danger', () => {
@@ -33,6 +35,8 @@ describe('the review menu under the log of a rule', () => {
 		expect(items.length).toBeLessThanOrEqual(8);
 		const styles = Object.fromEntries(items.map((item) => [item.label, item.style]));
 		expect(styles['events/moderation:reviewDeleteLabel']).toBe(MenuActionItemStyle.Danger);
+		expect(styles['events/moderation:reviewSpamLabel']).toBe(MenuActionItemStyle.Danger);
+		expect(styles['events/moderation:reviewDismissLabel']).toBe(MenuActionItemStyle.Default);
 		expect(styles['events/moderation:reviewTimeoutLabel']).toBe(MenuActionItemStyle.Default);
 		expect(styles['events/moderation:reviewKickLabel']).toBe(MenuActionItemStyle.Danger);
 		expect(styles['events/moderation:reviewBanLabel']).toBe(MenuActionItemStyle.Danger);
@@ -112,5 +116,30 @@ describe('the review menu under the log of a rule', () => {
 
 	test('GIVEN an embed without description and footer THEN they are empty', () => {
 		expect(embedToLogOptions(new EmbedBuilder())).toEqual({ color: 0, content: '', footer: '', timestamp: undefined });
+	});
+
+	test.each([
+		['delete', 'prune'],
+		['spam', 'prune'],
+		['dismiss', null],
+		['timeout', 'mute']
+	] as const)('GIVEN the %s item THEN the precondition asks about %s', (verb, command) => {
+		expect(getAutomodReviewCommand(encodeAutomodReviewId(target, verb))).toBe(command);
+	});
+
+	test('GIVEN a log that is closed THEN the menu goes and the line that says who closed it is under it', () => {
+		const container = { type: ComponentType.Container, components: [] } as never;
+		const log = withAutomodReviewMenu({ components: [container] }, getAutomodReviewMenu(t, target));
+
+		expect(dismissAutomodReviewLog(log.components, 'Ignored by <@1>.')).toEqual([
+			container,
+			{ type: ComponentType.TextDisplay, content: '-# Ignored by <@1>.' }
+		]);
+	});
+
+	test('GIVEN a log without the menu THEN it was closed already and nothing changes', () => {
+		const container = { type: ComponentType.Container, components: [] } as never;
+
+		expect(dismissAutomodReviewLog([container], 'Ignored by <@1>.')).toBeNull();
 	});
 });

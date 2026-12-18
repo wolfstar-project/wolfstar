@@ -1,8 +1,14 @@
 import { fetchUserReportEnabled, readSettings } from '#lib/database';
 import { getAction } from '#lib/moderation/actions';
 import type { ModerationAction } from '#lib/moderation/actions/base/ModerationAction';
-import { AutomodReviewTimeoutDuration, decodeAutomodReviewId } from '#lib/moderation/automod/review';
+import {
+	AutomodReviewSpamWindow,
+	AutomodReviewTimeoutDuration,
+	decodeAutomodReviewId,
+	dismissAutomodReviewLog
+} from '#lib/moderation/automod/review';
 import type { AutomodReviewVerb } from '#lib/moderation/automod/review';
+import { deleteMemberMessagesSince } from '#lib/moderation/cleanup/members';
 import { checkTargetCanBeModerated } from '#lib/moderation/common/checks';
 import { describeDirectMessageFailure, quoteLines } from '#lib/moderation/common/wording';
 import { deleteMarkedMessage } from '#lib/moderation/logs/ownDeletes';
@@ -15,6 +21,7 @@ import { getModeration } from '#utils/functions';
 import { TypeVariation } from '#utils/moderationConstants';
 import { renderStatus } from '#utils/status';
 import type { StatusKind } from '#utils/status';
+import { userMention } from '@discordjs/formatters';
 import { ApplyOptions } from '@wolfstar/decorators';
 import { InteractionHandler, container, isUserError } from '@wolfstar/http-framework';
 import type { MessageComponentMenuActionItemInteraction } from '@wolfstar/http-framework';
@@ -26,7 +33,12 @@ import { MessageFlags, PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-a
 import type { Snowflake } from 'discord-api-types/v10';
 
 type ComponentInteraction = MessageComponentMenuActionItemInteraction;
-type ModerationVerb = Exclude<AutomodReviewVerb, 'delete'>;
+type ModerationVerb = Exclude<AutomodReviewVerb, 'delete' | 'spam' | 'dismiss'>;
+
+/**
+ * The reasons of the cases the items make: the actions of the member group, and the timeout of the `spam` item.
+ */
+type ReasonKey = 'events/moderation:reviewReason' | 'events/moderation:reviewSpamReason';
 
 /**
  * The permission a moderator needs for each item when the server has no moderator roles: Discord does not gate the items
@@ -35,6 +47,10 @@ type ModerationVerb = Exclude<AutomodReviewVerb, 'delete'>;
  */
 const VerbPermissions = {
 	delete: PermissionFlagsBits.ManageMessages,
+	// The item deletes their messages and times them out, so it asks for both:
+	spam: PermissionFlagsBits.ManageMessages | PermissionFlagsBits.ModerateMembers,
+	// Closing a log acts on nobody, so it asks for what reviewing the message does:
+	dismiss: PermissionFlagsBits.ManageMessages,
 	timeout: PermissionFlagsBits.ModerateMembers,
 	kick: PermissionFlagsBits.KickMembers,
 	ban: PermissionFlagsBits.BanMembers
@@ -97,7 +113,8 @@ async function canDeleteIn(interaction: ComponentInteraction, guildId: Snowflake
 
 /**
  * Handles the items of the overflow menu under the log of an auto-moderation rule, see `lib/moderation/automod/review.ts`:
- * deleting the message the log is about, and timing out, kicking or banning who sent it.
+ * deleting the message the log is about, marking who sent it as a spammer, closing the log, and timing out, kicking or
+ * banning who sent it.
  *
  * @remarks The member needs the moderator level every time, and the actions go through the same checks and the same
  * `ModerationAction` as the moderation commands, so they are logged as cases. The answer is only seen by who clicked.
@@ -113,24 +130,53 @@ export class UserInteractionHandler extends InteractionHandler {
 
 		const t = createTranslator(getSupportedUserLanguageT(interaction));
 		const component: ComponentInteraction = interaction;
+		// Closing the log edits the log itself, where every other item answers only who clicked:
+		if (action.verb === 'dismiss') {
+			return this.dismiss(component, guildId, t);
+		}
+
 		// The checks and the actions may take longer than Discord waits for an answer, so only who clicked is answered, later:
 		const deferred = await component.defer({ flags: MessageFlags.Ephemeral });
-		const permitted =
-			interaction.member !== undefined &&
-			(await hasCommandPermissionLevel(
-				{ guildId, member: interaction.member },
-				CommandPermissionLevel.Moderator,
-				VerbPermissions[action.verb]
-			));
-		if (!permitted) {
+		if (!(await this.isPermitted(component, guildId, action.verb))) {
 			return deferred.update(renderStatus('error', t('preconditions:moderator', { command: { name: this.name } })));
 		}
 
 		const [kind, text] =
 			action.verb === 'delete'
 				? await this.deleteMessage(component, guildId, action.channelId, action.messageId, t)
-				: await this.moderate(component, guildId, action.verb, action.userId, t);
+				: action.verb === 'spam'
+					? await this.markAsSpam(component, guildId, action.channelId, action.userId, t)
+					: await this.moderate(component, guildId, action.verb, action.userId, t);
 		return deferred.update(renderStatus(kind, text));
+	}
+
+	/**
+	 * Whether who clicked has the moderator level, or the permission of the item when the server has no moderator roles.
+	 */
+	private async isPermitted(interaction: ComponentInteraction, guildId: Snowflake, verb: AutomodReviewVerb): Promise<boolean> {
+		return (
+			interaction.member !== undefined &&
+			hasCommandPermissionLevel({ guildId, member: interaction.member }, CommandPermissionLevel.Moderator, VerbPermissions[verb])
+		);
+	}
+
+	/**
+	 * Closes the log: the message it is about stays, the menu goes, and a line under the log says who closed it.
+	 */
+	private async dismiss(interaction: ComponentInteraction, guildId: Snowflake, t: Translator) {
+		const deferred = await interaction.deferUpdate();
+		if (!(await this.isPermitted(interaction, guildId, 'dismiss'))) {
+			return interaction.followup(renderStatus('error', t('preconditions:moderator', { command: { name: this.name } })));
+		}
+
+		const guildT = await fetchGuildTranslator(guildId);
+		const note = guildT('events/moderation:reviewDismissed', { moderator: userMention(interaction.user.id) });
+		const components = dismissAutomodReviewLog(interaction.message.components ?? [], note);
+		// Another moderator closed it first, and their line stays:
+		if (components === null) {
+			return interaction.followup(renderStatus('info', t('events/moderation:reviewAlreadyDismissed')));
+		}
+		return deferred.update({ components, allowed_mentions: { parse: [] } });
 	}
 
 	/**
@@ -163,6 +209,47 @@ export class UserInteractionHandler extends InteractionHandler {
 	}
 
 	/**
+	 * Deletes what who sent the message wrote in the last hour, in every channel the bot reads, and times them out. The
+	 * timeout comes first, so they stop writing while their messages go; the messages go even when it cannot be taken.
+	 */
+	private async markAsSpam(
+		interaction: ComponentInteraction,
+		guildId: Snowflake,
+		channelId: Snowflake,
+		targetId: Snowflake,
+		t: Translator
+	): Promise<[StatusKind, string]> {
+		try {
+			if (!(await canDeleteIn(interaction, guildId, channelId))) {
+				return ['error', t('events/moderation:reviewDeleteNotAllowed')];
+			}
+		} catch (error) {
+			this.container.logger.error('[AutoMod] Could not read the channel of a log marked as spam:', error);
+			return ['error', t('events/moderation:reviewDeleteFailed')];
+		}
+
+		const timeout = await this.applyAction(interaction, guildId, 'timeout', targetId, t, 'events/moderation:reviewSpamReason').then(
+			({ entry }) => ({ caseId: entry.id, error: null }),
+			(error: unknown) => ({ caseId: null, error: this.describeActionError(error, t) })
+		);
+
+		let count: number;
+		try {
+			const guild = await this.container.gatewayClient.guilds.fetch(guildId);
+			const deleter = { userId: interaction.user.id, source: { kind: 'automodReview', moderatorId: interaction.user.id } } as const;
+			count = await deleteMemberMessagesSince(guild, targetId, Date.now() - AutomodReviewSpamWindow, deleter, '[AutoMod]');
+		} catch (error) {
+			this.container.logger.error('[AutoMod] Could not delete the messages of a member marked as spam:', error);
+			return ['error', t('events/moderation:reviewSpamDeleteFailed')];
+		}
+
+		if (timeout.caseId !== null) {
+			return ['success', t('events/moderation:reviewSpamDone', { count, case: timeout.caseId })];
+		}
+		return ['warning', t('events/moderation:reviewSpamNoTimeout', { count, reason: timeout.error })];
+	}
+
+	/**
 	 * Times out, kicks or bans who sent the message, running the checks of the moderation commands first.
 	 */
 	private async moderate(
@@ -173,7 +260,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		t: Translator
 	): Promise<[StatusKind, string]> {
 		try {
-			const { entry, directMessageFailure } = await this.applyAction(interaction, guildId, verb, targetId, t);
+			const { entry, directMessageFailure } = await this.applyAction(interaction, guildId, verb, targetId, t, 'events/moderation:reviewReason');
 			const done = t('events/moderation:reviewActionDone', { case: entry.id });
 			// The case is made whether or not the member could be told, which the moderator who clicked is told:
 			if (directMessageFailure === null) {
@@ -181,23 +268,27 @@ export class UserInteractionHandler extends InteractionHandler {
 			}
 			return ['warning', `${done}\n${quoteLines(describeDirectMessageFailure(t, directMessageFailure))}`];
 		} catch (error) {
-			// The checks and the actions throw the translated reason, or an error that holds its key:
-			if (typeof error === 'string') {
-				return ['error', error];
-			}
-			if (isUserError(error)) {
-				return [
-					'error',
-					t(
-						error.identifier as TranslationKey,
-						typeof error.context === 'object' && error.context !== null ? { ...error.context } : undefined
-					)
-				];
-			}
-
-			this.container.logger.error('[AutoMod] Could not take a moderation action from the review menu of a log:', error);
-			return ['error', t('events/moderation:reviewActionFailed')];
+			return ['error', this.describeActionError(error, t)];
 		}
+	}
+
+	/**
+	 * Why an action could not be taken: the checks and the actions throw the translated reason, or an error that holds its
+	 * key. Anything else is logged and told as a failure.
+	 */
+	private describeActionError(error: unknown, t: Translator): string {
+		if (typeof error === 'string') {
+			return error;
+		}
+		if (isUserError(error)) {
+			return t(
+				error.identifier as TranslationKey,
+				typeof error.context === 'object' && error.context !== null ? { ...error.context } : undefined
+			);
+		}
+
+		this.container.logger.error('[AutoMod] Could not take a moderation action from the review menu of a log:', error);
+		return t('events/moderation:reviewActionFailed');
 	}
 
 	/**
@@ -205,7 +296,14 @@ export class UserInteractionHandler extends InteractionHandler {
 	 *
 	 * @throws The translated reason the action cannot be taken.
 	 */
-	private async applyAction(interaction: ComponentInteraction, guildId: Snowflake, verb: ModerationVerb, targetId: Snowflake, t: Translator) {
+	private async applyAction(
+		interaction: ComponentInteraction,
+		guildId: Snowflake,
+		verb: ModerationVerb,
+		targetId: Snowflake,
+		t: Translator,
+		reasonKey: ReasonKey
+	) {
 		const { gatewayClient } = container;
 		const moderationAction = getAction(ModerationTypes[verb]);
 
@@ -225,7 +323,7 @@ export class UserInteractionHandler extends InteractionHandler {
 			moderator: settings.messagesModeratorNameDisplay ? moderator : null,
 			sendDirectMessage: settings.messagesModerationDm && (await fetchUserReportEnabled(target.id))
 		};
-		const reason = (await fetchGuildTranslator(guildId))('events/moderation:reviewReason');
+		const reason = (await fetchGuildTranslator(guildId))(reasonKey);
 		const duration = verb === 'timeout' ? AutomodReviewTimeoutDuration : null;
 		// The commands hold the moderation lock while a kick or a ban removes the member, so the log of the removal is not
 		// sent as well as the case:

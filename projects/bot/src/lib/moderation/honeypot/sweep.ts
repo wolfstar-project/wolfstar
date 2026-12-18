@@ -1,7 +1,6 @@
 import { resolveGuild } from '#common';
 import { readSettings } from '#lib/database';
-import { bulkDeleteChannelMessages } from '#lib/moderation/cleanup/messages';
-import { collectMemberMessages } from '#lib/moderation/histories';
+import { deleteMemberMessagesSince } from '#lib/moderation/cleanup/members';
 import { minutes } from 'wolfstar-shared';
 import { container } from '@wolfstar/http-framework';
 import type { Snowflake } from 'discord-api-types/v10';
@@ -48,26 +47,13 @@ export async function sweepHoneypotMessages({ guildId, userId, caughtAt, deleteS
 	const guild = await resolveGuild(guildId);
 	// Old queued jobs lack a window; leave them alone rather than delete preserved history.
 	if (!Number.isFinite(caughtAt) || !Number.isFinite(deleteSeconds) || deleteSeconds <= 0) return 0;
-	const messages = (await collectMemberMessages(guild, userId)).filter((message) => message.createdAt >= caughtAt - deleteSeconds * 1000);
-	if (messages.length === 0) return 0;
-
-	const byChannel = new Map<Snowflake, { id: string }[]>();
-	for (const message of messages) {
-		const list = byChannel.get(message.channelId) ?? [];
-		// The bulk deletion only reads the IDs, the rest of a message of the history is not needed:
-		list.push(message);
-		byChannel.set(message.channelId, list);
-	}
-
-	let deleted = 0;
-	for (const [channelId, list] of byChannel) {
-		try {
-			deleted += await bulkDeleteChannelMessages(guildId, channelId, list, { userId: process.env.CLIENT_ID, source: { kind: 'honeypot' } });
-		} catch (error) {
-			container.logger.error(`[Honeypot] Could not delete what ${userId} left in ${channelId} of the guild ${guildId}:`, error);
-		}
-	}
-
+	const deleted = await deleteMemberMessagesSince(
+		guild,
+		userId,
+		caughtAt - deleteSeconds * 1000,
+		{ userId: process.env.CLIENT_ID, source: { kind: 'honeypot' } },
+		'[Honeypot]'
+	);
 	container.logger.debug(`[Honeypot] Sweep of ${userId} in the guild ${guildId}: ${deleted} messages deleted`);
 	return deleted;
 }
