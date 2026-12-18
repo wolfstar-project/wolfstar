@@ -190,6 +190,7 @@ overrides:
   prisma-orm-extension-typed-json>@prisma/orm-family-sql: 8.0.0-rc.13
   prisma-orm-extension-typed-json>@prisma/orm-framework: 8.0.0-rc.13
   '@prisma/orm-target-postgres': 8.0.0-rc.13
+  '@wolfstar/vite-server': 0.6.0-next-20261218155209
 
 patchedDependencies:
   prisma-orm-extension-typed-json: 0d3a5a0b92c2c9f5ec59df4645d5355dd5751077a9322d29179f9e493a4c240a
@@ -4024,6 +4025,10 @@ packages:
     resolution: {integrity: sha512-nM5oEsa6A7ArRbpjIl343aOWxMw+leoJ4nvkXXNA8KqRIy7Qe/na9rjpCNVDnPC8ZndXsx8IDVXon4U2TbGhWg==}
     engines: {node: '>=20'}
 
+  '@wolfstar/schema@0.12.3':
+    resolution: {integrity: sha512-lEVpyqpetMPYd7bT9D+de+WTP/lgNnmdzMAQJSPkJQ/ixGpzWHdWxCQzlv/Y+d9OP/ONUANQSmkDd7m3enIU9Q==}
+    engines: {node: '>=20'}
+
   '@wolfstar/shared-http-pieces@3.1.3':
     resolution: {integrity: sha512-KACtLuKDV33KRsU8hQyJ8IBcjsluOOSM/QeU7w1qKALqUKOjaPgDRslgN7Rz6uQBBuAuzuln6kzI+EMHgfP4mw==}
     engines: {node: '>=24'}
@@ -4052,8 +4057,8 @@ packages:
     resolution: {integrity: sha512-Jzoq9fbljx0UsxzILuJoaNCN/BN3ODJkkivjbyCoaGGIK/tFNvcX+4pNK3Lr8hvMAgO5LxyTcYdO3b+cA9M8dA==}
     engines: {node: '>=20'}
 
-  '@wolfstar/vite-server@0.5.6':
-    resolution: {integrity: sha512-cVh7pdxlc9q9SKxL2e1iFxZdhXsBTNhp3uWxF8g7HkEro1BiZajkfpuZvIkYtbSDyKlPjCgpKRwXm9wX6QsAOA==}
+  '@wolfstar/vite-server@0.6.0-next-20261218155209':
+    resolution: {integrity: sha512-xFBgJQrzeBq/jo5b69xtjti08gRusJktbL1cZmSlrLj0I67ZK2fWIBB0PpJ5MoZKfLicyom8ABdP4fK5kC6kGQ==}
     engines: {node: '>=22'}
     peerDependencies:
       vite: ^8.4.2
@@ -9468,7 +9473,7 @@ snapshots:
       '@wolfstar/kit': 0.3.3(magicast@0.5.5)
       '@wolfstar/nitro-server': 0.2.17(magicast@0.5.5)(vite@8.4.2)
       '@wolfstar/schema': 0.12.2(magicast@0.5.5)
-      '@wolfstar/vite-server': 0.5.6(magicast@0.5.5)(vite@8.4.2)
+      '@wolfstar/vite-server': 0.6.0-next-20261218155209(magicast@0.5.5)(vite@8.4.2)
       chokidar: 6.0.1
       citty: 0.2.2
       colorette: 2.0.20
@@ -9593,7 +9598,7 @@ snapshots:
   '@wolfstar/nitro-server@0.2.17(magicast@0.5.5)(vite@8.4.2)':
     dependencies:
       '@wolfstar/schema': 0.12.2(magicast@0.5.5)
-      '@wolfstar/vite-server': 0.5.6(magicast@0.5.5)(vite@8.4.2)
+      '@wolfstar/vite-server': 0.6.0-next-20261218155209(magicast@0.5.5)(vite@8.4.2)
       chokidar: 6.0.1
       picomatch: 4.0.7
     optionalDependencies:
@@ -9740,6 +9745,13 @@ snapshots:
     transitivePeerDependencies:
       - magicast
 
+  '@wolfstar/schema@0.12.3(magicast@0.5.5)':
+    dependencies:
+      c12: 3.3.4(magicast@0.5.5)
+      nostics: 1.4.0
+    transitivePeerDependencies:
+      - magicast
+
   '@wolfstar/shared-http-pieces@3.1.3(@wolfstar/i18next-type-generator@3.1.9)(@wolfstar/kit@0.3.1)(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(varlock@1.26.0)(vite@8.4.2)':
     dependencies:
       '@discordjs/builders': 1.15.0
@@ -9816,9 +9828,9 @@ snapshots:
 
   '@wolfstar/start-banner@2.1.5': {}
 
-  '@wolfstar/vite-server@0.5.6(magicast@0.5.5)(vite@8.4.2)':
+  '@wolfstar/vite-server@0.6.0-next-20261218155209(magicast@0.5.5)(vite@8.4.2)':
     dependencies:
-      '@wolfstar/schema': 0.12.2(magicast@0.5.5)
+      '@wolfstar/schema': 0.12.3(magicast@0.5.5)
       srvx: 1.0.10
     optionalDependencies:
       vite: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
