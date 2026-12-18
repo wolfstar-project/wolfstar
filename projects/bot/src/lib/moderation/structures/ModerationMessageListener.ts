@@ -21,6 +21,7 @@ import { minutes, seconds } from 'wolfstar-shared';
 import { claim, releaseClaim } from '#utils/claims';
 import { describeMessage } from '#utils/debug';
 import { createLogMessage, deleteMessage, getModeration, isModerator, readTimeFormat } from '#utils/functions';
+import { usesAutomodReviewMenu } from '#utils/experiments';
 import { createTranslator } from '#lib/structures/commands/utils';
 import type { EmbedBuilder } from '@discordjs/builders';
 import { channelMention } from '@discordjs/formatters';
@@ -301,6 +302,11 @@ export abstract class ModerationMessageListener<T = unknown, Type extends AutoMo
 	 */
 	protected async makeLogMessage(message: GuildMessage, language: TFunction<AnyNamespace>, value: T) {
 		const made = await this.onLogMessage(message, language, value);
+		// The menu is an experiment, a server that is not in it keeps the log it had:
+		if (!usesAutomodReviewMenu(message.guildId)) {
+			return made;
+		}
+
 		const log = isEmbedLog(made)
 			? createLogMessage({
 					...embedToLogOptions(made),

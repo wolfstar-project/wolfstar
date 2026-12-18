@@ -1,4 +1,6 @@
 import type { Translator } from '#lib/structures/commands/utils';
+import { getEmojiComponent } from '#utils/emojis';
+import type { EmojiKey } from '#utils/emojis';
 import { messageLink } from '@discordjs/formatters';
 import type { EmbedBuilder } from '@discordjs/builders';
 import { minutes } from 'wolfstar-shared';
@@ -27,7 +29,8 @@ export type AutomodReviewVerb = (typeof AutomodReviewVerbs)[number];
 /**
  * How long the member is timed out for by the `timeout` item, in milliseconds.
  */
-export const AutomodReviewTimeoutDuration = minutes(10);
+const TimeoutMinutes = 10;
+export const AutomodReviewTimeoutDuration = minutes(TimeoutMinutes);
 
 /**
  * What a log of a rule points to: the member who sent the message, and the message.
@@ -94,14 +97,14 @@ export function getAutomodReviewMenu(t: Translator, target: AutomodReviewTarget)
 		style: MenuActionItemStyle,
 		label: string,
 		description: string,
-		emoji: string
+		emoji: EmojiKey
 	): APIMenuActionItemComponent => ({
 		type: ComponentType.MenuActionItem,
 		style: style as MenuActionItemStyle.Default | MenuActionItemStyle.Danger,
 		custom_id: encodeAutomodReviewId(target, verb),
 		label,
 		description,
-		emoji: { name: emoji }
+		emoji: getEmojiComponent(emoji)
 	});
 
 	return {
@@ -115,7 +118,7 @@ export function getAutomodReviewMenu(t: Translator, target: AutomodReviewTarget)
 						MenuActionItemStyle.Danger,
 						t('events/moderation:reviewDeleteLabel'),
 						t('events/moderation:reviewDeleteDescription'),
-						'🗑️'
+						'Remove'
 					)
 				]
 			},
@@ -125,18 +128,18 @@ export function getAutomodReviewMenu(t: Translator, target: AutomodReviewTarget)
 					item(
 						'timeout',
 						MenuActionItemStyle.Default,
-						t('events/moderation:reviewTimeoutLabel'),
+						t('events/moderation:reviewTimeoutLabel', { minutes: TimeoutMinutes }),
 						t('events/moderation:reviewTimeoutDescription'),
-						'⏳'
+						'Mute'
 					),
 					item(
 						'kick',
 						MenuActionItemStyle.Danger,
 						t('events/moderation:reviewKickLabel'),
 						t('events/moderation:reviewKickDescription'),
-						'👢'
+						'Kick'
 					),
-					item('ban', MenuActionItemStyle.Danger, t('events/moderation:reviewBanLabel'), t('events/moderation:reviewBanDescription'), '🔨')
+					item('ban', MenuActionItemStyle.Danger, t('events/moderation:reviewBanLabel'), t('events/moderation:reviewBanDescription'), 'Ban')
 				]
 			},
 			{
@@ -146,8 +149,7 @@ export function getAutomodReviewMenu(t: Translator, target: AutomodReviewTarget)
 						type: ComponentType.MenuActionItem,
 						style: MenuActionItemStyle.Link,
 						url: messageLink(target.channelId, target.messageId, target.guildId),
-						label: t('events/moderation:reviewJumpLabel'),
-						emoji: { name: '🔗' }
+						label: t('events/moderation:reviewJumpLabel')
 					}
 				]
 			}
@@ -197,4 +199,30 @@ export function embedToLogOptions(embed: EmbedBuilder) {
 		footer: data.footer?.text ?? '',
 		timestamp: data.timestamp === undefined ? undefined : new Date(data.timestamp)
 	};
+}
+
+/**
+ * Takes the review menu off a message that has it, which is the log Discord is asked for again when it refuses the menu.
+ *
+ * @param message - The message to send.
+ * @returns The message without its menu, `null` when it has none.
+ */
+export function withoutAutomodReviewMenu<Message extends { components?: ReadonlyArray<unknown> | null | undefined }>(
+	message: Message
+): Message | null {
+	const { components } = message;
+	if (components === undefined || components === null) {
+		return null;
+	}
+
+	const rest = components.filter((component) => !isReviewMenuRow(component));
+	return rest.length === components.length ? null : { ...message, components: rest };
+}
+
+function isReviewMenuRow(component: unknown): boolean {
+	if (typeof component !== 'object' || component === null || !('type' in component) || component.type !== ComponentType.ActionRow) {
+		return false;
+	}
+	const { components } = component as { components?: Array<{ type?: unknown }> };
+	return components?.some((inner) => inner.type === ComponentType.OverflowMenu) ?? false;
 }

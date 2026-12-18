@@ -3228,7 +3228,7 @@ declare module "i18next" {
         reviewGroupContext: "Context";
         reviewDeleteLabel: "Delete Message";
         reviewDeleteDescription: "Remove it from the channel";
-        reviewTimeoutLabel: "Timeout 10 Minutes";
+        reviewTimeoutLabel: "Timeout {{minutes}} Minutes";
         reviewTimeoutDescription: "Prevent them from posting";
         reviewKickLabel: "Kick Member";
         reviewKickDescription: "Remove from the server";

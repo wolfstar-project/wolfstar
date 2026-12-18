@@ -3,7 +3,8 @@ import {
 	embedToLogOptions,
 	encodeAutomodReviewId,
 	getAutomodReviewMenu,
-	withAutomodReviewMenu
+	withAutomodReviewMenu,
+	withoutAutomodReviewMenu
 } from '#lib/moderation/automod/review';
 import { EmbedBuilder } from '@discordjs/builders';
 import { ComponentType, MenuActionItemStyle } from 'discord-api-types/v10';
@@ -83,6 +84,15 @@ describe('the review menu under the log of a rule', () => {
 
 		expect(log.flags).toBe(32_768);
 		expect(log.components).toEqual([container, { type: ComponentType.ActionRow, components: [menu] }]);
+	});
+
+	test('GIVEN a log with the menu THEN it is taken off, and a log without it has nothing to take off', () => {
+		const container = { type: ComponentType.Container, components: [] } as never;
+		const log = withAutomodReviewMenu({ components: [container], flags: 32_768 }, getAutomodReviewMenu(t, target));
+
+		expect(withoutAutomodReviewMenu(log)).toEqual({ components: [container], flags: 32_768 });
+		expect(withoutAutomodReviewMenu({ components: [container] })).toBeNull();
+		expect(withoutAutomodReviewMenu({})).toBeNull();
 	});
 
 	test('GIVEN the embed of a rule THEN its colour, text, footer and time are kept', () => {

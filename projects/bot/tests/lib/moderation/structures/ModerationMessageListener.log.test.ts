@@ -1,4 +1,5 @@
 import { ModerationMessageListener } from '#lib/moderation/structures/ModerationMessageListener';
+import { ExperimentKeys } from '#utils/experiments';
 import { createLogMessage } from '#utils/functions';
 import { EmbedBuilder } from '@discordjs/builders';
 import { container } from '@wolfstar/http-framework';
@@ -35,6 +36,27 @@ function makeListener(made: EmbedBuilder | Log) {
 describe('the log of an infringement of a rule', () => {
 	beforeAll(() => {
 		Object.assign(container, { rest: { cdn: { avatar: (id: string, hash: string) => `https://cdn.discordapp.com/avatars/${id}/${hash}.png` } } });
+	});
+
+	const isEligible = vi.fn<(key: string, type: string, id: string) => boolean>();
+
+	beforeEach(() => {
+		isEligible.mockReturnValue(true);
+		container.experiments = { isEligible } as never;
+	});
+
+	afterAll(() => {
+		container.experiments = null;
+	});
+
+	test('GIVEN the experiment off for the server THEN the log stays as the rule made it', async () => {
+		isEligible.mockReturnValue(false);
+		const embed = new EmbedBuilder().setDescription('bad words');
+
+		const log = await makeListener(embed).makeLogMessage(message, t, undefined);
+
+		expect(log).toBe(embed);
+		expect(isEligible).toHaveBeenCalledWith(ExperimentKeys.AutomodReviewMenu, 'guild', message.guildId);
 	});
 
 	test('GIVEN a rule that logs an embed THEN it is sent as components, with the review menu under them', async () => {
