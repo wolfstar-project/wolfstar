@@ -20,6 +20,7 @@ import { InteractionHandler, container, isUserError } from '@wolfstar/http-frame
 import type { MessageComponentMenuActionItemInteraction } from '@wolfstar/http-framework';
 import type { GuildMember } from '@wolfstar/plugin-gateway';
 import { getDefaultExpiredReply } from '@wolfstar/http-framework-utilities';
+import { isThreadChannel } from '@wolfstar/http-framework-utilities/gateway';
 import { getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
 import { MessageFlags, PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
 import type { Snowflake } from 'discord-api-types/v10';
@@ -78,11 +79,14 @@ async function canDeleteIn(interaction: ComponentInteraction, guildId: Snowflake
 	}
 
 	// A channel that is gone is for Discord to answer:
-	const channel = await gatewayClient.channels.fetch(channelId).catch(() => null);
-	if (channel === null || !('permissionsFor' in channel)) {
+	const fetched = await gatewayClient.channels.fetch(channelId).catch(() => null);
+	if (fetched === null) {
 		return true;
 	}
-	if (channel.guildId !== guildId) {
+
+	// The permissions of a thread are the ones of the channel it is in, and a channel that cannot be read is not allowed:
+	const channel = isThreadChannel(fetched) ? await gatewayClient.channels.fetch(fetched.parentId ?? '').catch(() => null) : fetched;
+	if (channel === null || !('permissionsFor' in channel) || channel.guildId !== guildId) {
 		return false;
 	}
 

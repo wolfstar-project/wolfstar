@@ -160,6 +160,26 @@ describe('the review menu under the log of a rule', () => {
 			expect(deleteMarkedMessage).toHaveBeenCalled();
 		});
 
+		test('GIVEN a message in a thread THEN the permission is asked in the channel the thread is in', async () => {
+			const threadsChannel = { guildId, permissionsFor };
+			const fetched = vi.fn(async (id: string) =>
+				id === target.channelId ? { guildId, parentId: '77777777777777777', type: 11 } : threadsChannel
+			);
+			Object.assign(container, {
+				gatewayClient: {
+					guilds: { fetch: async () => ({ id: guildId, ownerId: '999' }) },
+					channels: { fetch: fetched },
+					members: { fetch: async (_guild: string, id: string) => ({ id }) }
+				}
+			});
+			permissionsFor.mockResolvedValue({ bitField: 0n });
+
+			await handler.run(interaction as never, content('delete'));
+
+			expect(fetched).toHaveBeenCalledWith('77777777777777777');
+			expect(deleteMarkedMessage).not.toHaveBeenCalled();
+		});
+
 		test('GIVEN a channel that is gone THEN Discord has the answer', async () => {
 			gateway({ channel: null });
 
