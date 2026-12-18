@@ -1,5 +1,6 @@
 import { resolveOnErrorCodes } from '#common';
 import { checkTargetCanBeModerated } from '#lib/moderation/common/checks';
+import { createTranslator } from '#lib/structures/commands/utils';
 import type { Guild } from '@wolfstar/plugin-gateway';
 import type { AnyNamespace, TFunction } from '@wolfstar/plugin-i18next';
 import { container } from '@wolfstar/http-framework';
@@ -115,7 +116,7 @@ export async function getJoinGuardTargetProblem(
 	moderatorId: Snowflake
 ): Promise<string | null> {
 	try {
-		await checkTargetCanBeModerated({ t: (key, options) => t(key, options), guild, targetId, moderatorId, requiredMember: true });
+		await checkTargetCanBeModerated({ t: createTranslator(t), guild, targetId, moderatorId, requiredMember: true });
 		return null;
 	} catch (error) {
 		// The checks throw their reason, translated; anything else is not a refusal:

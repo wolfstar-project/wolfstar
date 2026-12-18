@@ -295,8 +295,8 @@ importers:
         specifier: ^2.0.0
         version: 2.0.0
       '@sapphire/pieces':
-        specifier: ^4.4.1
-        version: 4.4.1
+        specifier: ^5.0.2
+        version: 5.0.2
       '@sapphire/ratelimits':
         specifier: ^3.0.0
         version: 3.0.0
@@ -316,8 +316,8 @@ importers:
         specifier: ^1.0.3
         version: 1.0.3
       '@wolfstar/decorators':
-        specifier: 0.1.3
-        version: 0.1.3(@wolfstar/http-framework@6.6.1)
+        specifier: ^0.1.5
+        version: 0.1.6(@wolfstar/http-framework@7.0.4)
       '@wolfstar/env-utilities':
         specifier: ^3.0.2
         version: 3.0.3(varlock@1.26.0)
@@ -325,50 +325,50 @@ importers:
         specifier: ^0.1.1
         version: 0.1.2
       '@wolfstar/http-framework':
-        specifier: ^6.6.0
-        version: 6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+        specifier: ^7.0.4
+        version: 7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
       '@wolfstar/http-framework-utilities':
-        specifier: 0.1.3
-        version: 0.1.3(@wolfstar/http-framework@6.6.1)(@wolfstar/plugin-gateway@0.17.0)(discord-api-types@0.38.63)
+        specifier: ^0.1.5
+        version: 0.1.6(@wolfstar/http-framework@7.0.4)(@wolfstar/plugin-gateway@0.17.2)(discord-api-types@0.38.63)
       '@wolfstar/kit':
         specifier: ^0.3.1
         version: 0.3.1(magicast@0.5.5)
       '@wolfstar/plugin-api':
-        specifier: ^3.0.1
-        version: 3.0.1(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)
+        specifier: ^4.0.1
+        version: 4.0.1(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)
       '@wolfstar/plugin-broker':
         specifier: ^0.9.1
-        version: 0.9.1(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)(msgpackr@2.1.4)
+        version: 0.9.1(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)(msgpackr@2.1.4)
       '@wolfstar/plugin-cache':
         specifier: ^0.9.3
         version: 0.9.3(@wolfstar/kit@0.3.1)(msgpackr@2.1.4)
       '@wolfstar/plugin-gateway':
-        specifier: 0.17.0
-        version: 0.17.0(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)(msgpackr@2.1.4)
+        specifier: 0.17.2
+        version: 0.17.2(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)(msgpackr@2.1.4)
       '@wolfstar/plugin-i18next':
-        specifier: ^3.0.1
-        version: 3.0.1(@wolfstar/http-framework@6.6.1)(@wolfstar/i18next-type-generator@3.1.9)(@wolfstar/kit@0.3.1)(typescript@7.0.2)
+        specifier: ^4.0.1
+        version: 4.0.1(@wolfstar/http-framework@7.0.4)(@wolfstar/i18next-type-generator@3.1.9)(@wolfstar/kit@0.3.1)(typescript@7.0.2)
       '@wolfstar/plugin-logger':
         specifier: ^0.6.3
-        version: 0.6.3(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)(consola@3.4.2)(evlog@2.40.1)
+        version: 0.6.3(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)(consola@3.4.2)(evlog@2.40.1)
       '@wolfstar/plugin-opentelemetry':
         specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@opentelemetry/core@3.1.2)(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@opentelemetry/core@3.1.2)(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)
       '@wolfstar/plugin-scheduled-tasks':
         specifier: ^0.5.1
-        version: 0.5.1(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)(ioredis@6.1.1)(pg@8.23.1)
+        version: 0.5.1(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)(ioredis@6.1.1)(pg@8.23.1)
       '@wolfstar/plugin-sharder':
         specifier: 0.6.0
         version: 0.6.0(@wolfstar/kit@0.3.1)
       '@wolfstar/plugin-subcommands-advanced':
         specifier: ^3.0.4
-        version: 3.0.4(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)
+        version: 3.0.4(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)
       '@wolfstar/shared-http-pieces':
-        specifier: ^2.2.1
-        version: 2.2.3(@wolfstar/i18next-type-generator@3.1.9)(@wolfstar/kit@0.3.1)(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(varlock@1.26.0)(vite@8.4.2)
+        specifier: ^3.1.2
+        version: 3.1.3(@wolfstar/i18next-type-generator@3.1.9)(@wolfstar/kit@0.3.1)(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(varlock@1.26.0)(vite@8.4.2)
       '@wolfstar/shared-influx-pieces':
-        specifier: ^1.2.0
-        version: 1.2.0(@wolfstar/kit@0.3.1)(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(varlock@1.26.0)(vite@8.4.2)
+        specifier: ^2.0.3
+        version: 2.0.3(@wolfstar/kit@0.3.1)(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(varlock@1.26.0)(vite@8.4.2)
       '@wolfstar/start-banner':
         specifier: ^2.1.4
         version: 2.1.5
@@ -391,8 +391,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0
       i18next:
-        specifier: ^26.7.2
-        version: 26.7.2(typescript@7.0.2)
+        specifier: ^27.2.12
+        version: 27.2.12(typescript@7.0.2)
       ioredis:
         specifier: ^6.1.1
         version: 6.1.1
@@ -3317,10 +3317,6 @@ packages:
     resolution: {integrity: sha512-IsE67KwQTqv+XY0ScRXFueZ/kc5+vWCu42+JZM+PN/Bbsmu5874MHvjVqGI8ya95AbiMbU9c1CdeAR7/XXoKZw==}
     engines: {node: '>=v20'}
 
-  '@sapphire/pieces@4.4.1':
-    resolution: {integrity: sha512-2v49P++RzHGb23bdjSa9u7flkdvhrq94IUO9PneY538TILN5QiMxfaXVK+pDR2YR7jpQYBy9APwtFDes2Svykg==}
-    engines: {node: '>=v14.0.0', npm: '>=7.0.0'}
-
   '@sapphire/pieces@5.0.2':
     resolution: {integrity: sha512-p1VjNB4FsYDirrJGh/MGnMfG4Qp8zJ9aGYA/e5W0KW+QvAzfKPr71AeZZ0h//UJ/Idq+drKMpVX0MLWo8mnmnQ==}
     engines: {node: '>=v14.0.0', npm: '>=7.0.0'}
@@ -3366,17 +3362,9 @@ packages:
     resolution: {integrity: sha512-iM1W6KgxBQSHp/LLXv6bkLP+tqFJAl1KyueQuCcwKEHTMqhqqYpmkHthcvcy3L7toij55JaBOKJLSmT98Y6g8Q==}
     engines: {node: '>=v24.0.0', npm: '>=11.0.0'}
 
-  '@sapphire/ts-config@5.0.3':
-    resolution: {integrity: sha512-bFyGYHFT3TpOf5Sg2P+zY2ad0t5IA2epc5HtewlghhL7MYvbZvxtKsdaNaMwAdNObBx7hpiQm5OcOhyzEwQvbQ==}
-    engines: {node: '>=v16.0.0', npm: '>=8.0.0'}
-
   '@sapphire/ts-config@6.0.0':
     resolution: {integrity: sha512-iV0Pdg8yfuwyky8PFDsOGzY5hgMh1Stbpb4rrKj9M1JEOnBq5N2WFImZWWiBBS08K1nkvXAXqFf+EYqxCeSjgw==}
     engines: {node: '>=v24.0.0', npm: '>=11.0.0'}
-
-  '@sapphire/utilities@3.18.3':
-    resolution: {integrity: sha512-Y57/O3lgdf13ezQ4C+KFZKINoQR+OOcQP200sG5imlwcHM7frqez6BwWHujyguodaZjRn7R8W4fMLp4ipDsBPw==}
-    engines: {node: '>=v14.0.0'}
 
   '@sapphire/utilities@4.0.0':
     resolution: {integrity: sha512-GBM5Caqiw7amBxwbeuXc6asBAZkiRPexXxjN9zX6jD8glpGTvq5zjnDOzeTsNAWhsRpZOc+KeFoWURbImS2Yww==}
@@ -3772,9 +3760,9 @@ packages:
     resolution: {integrity: sha512-Xfe6rpCTxSxfbswi/W/Pz7zp1WWSNn4A0eW4mLkQUewCrXXtMj31lCg+iQyTkh/CkusZSq9eDflu7tjEDXUY6g==}
     engines: {node: '>=v14.0.0', npm: '>=7.0.0'}
 
-  '@wolfstar/cli@2.12.2':
-    resolution: {integrity: sha512-kh+my6bx5AsrrsqR3oPXGTEqgKlDUqGr3qNxXzkIHk+oy6PYY3vcLdYlmQF4+VKD4IOjc6tpd1KGDyEh3edcAg==}
-    engines: {node: '>=22'}
+  '@wolfstar/cli@3.0.2':
+    resolution: {integrity: sha512-AbVXJojBZU2RB9b9GcQ/82b75fJzQtg9ytY0F6eLE/gJqXWQPFfeSmU2Y5h6PQlRecIO56Ky/rXolcQGIAgDcA==}
+    engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
       '@ngrok/ngrok': '>=1.0.0'
@@ -3794,32 +3782,17 @@ packages:
       vite:
         optional: true
 
-  '@wolfstar/decorators@0.1.3':
-    resolution: {integrity: sha512-+1uv30OMo01Et3nVm/DwEuLTQpXkF5dtBCj8uMxzo96lE+K+1j4zBC3Cch7g32lhhwKKTQc2BY6R0w5vzd4unA==}
+  '@wolfstar/decorators@0.1.6':
+    resolution: {integrity: sha512-V+ttg9WBb0dgKdiyk8YjeIYf+gxImkaW3KrMrfiCx6wN+YV+MuEVN0HoRphGVacmfkjue1jW75qAZdPBtEL9bw==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@wolfstar/http-framework': ^6.5.1
+      '@wolfstar/http-framework': ^7.0.4
 
   '@wolfstar/discord-utilities@0.1.3':
     resolution: {integrity: sha512-LN2utoOlaAA8Va3woJV8VYRrm1zs8/NVyLrcqWoou9QZPpRd6VAO2Ylvy4Q/SPEdZrfhfGAE+RuyEFmwQ0X4sQ==}
     engines: {node: '>=20'}
     peerDependencies:
       discord-api-types: ^0.38.56
-
-  '@wolfstar/env-utilities@2.3.2':
-    resolution: {integrity: sha512-Fu/FAed4c1g3Tdnud7SyfiTDsU4ZD89HqLeeZIdVXV7F0eqkUpySvRUhzt9fayycKC/6E4thLyrRPf+BqQ9Wog==}
-    engines: {node: '>=20'}
-    peerDependencies:
-      dotenv: ^18.0.4
-      dotenv-expand: ^13.0.0
-      varlock: ^1.19.0
-    peerDependenciesMeta:
-      dotenv:
-        optional: true
-      dotenv-expand:
-        optional: true
-      varlock:
-        optional: true
 
   '@wolfstar/env-utilities@3.0.3':
     resolution: {integrity: sha512-Yzna6aqywQcyqzUo39jPtYf0gxJNvYaM5HtHhYD3651AgX2zT4okS9FPgOKIWReXALsqm6vaDqsHX7zuOtvzmw==}
@@ -3840,20 +3813,20 @@ packages:
     resolution: {integrity: sha512-KhhrYe0ZdzXrBEYE4vyn65f3o3dm+/54uFbtL8vGgQKlVJfCF6DgbdD7jkTups70BSatqHYb1gRyCNi4bdI9nw==}
     engines: {node: '>=20'}
 
-  '@wolfstar/http-framework-utilities@0.1.3':
-    resolution: {integrity: sha512-Wgu7Jw/bCszv9E/UiF34UeaI+2WcpqH1UtM94ZLod2kae4DXK1tI8GQh/LckMNsp9tJO1ufLwdiMy9S2tx4AOA==}
+  '@wolfstar/http-framework-utilities@0.1.6':
+    resolution: {integrity: sha512-xi69yesk5LLqG4o6fZi67/9uo5hTDAXj90VDDDbxRvqx6rp8OAUtoJV19JNt0zm/Y5D9f192JiI9qfYubZ4PgA==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@wolfstar/http-framework': ^6.6.1
+      '@wolfstar/http-framework': ^7.0.4
       '@wolfstar/plugin-gateway': '>=0.8.0'
       discord-api-types: ^0.38.56
     peerDependenciesMeta:
       '@wolfstar/plugin-gateway':
         optional: true
 
-  '@wolfstar/http-framework@6.6.1':
-    resolution: {integrity: sha512-dvCsRzq7bMp1YQyLS12PsPyb571MCp/YeJV1AFoyhXdyXf9JKKDQMuef+XPmNHm1LYJEtHbRrcX7OoPJhlCgQA==}
-    engines: {node: '>=20'}
+  '@wolfstar/http-framework@7.0.4':
+    resolution: {integrity: sha512-8MZFnDZfdLqJn49c/rYEzcnvqTNfKBLLmseLVcRSFqoWoACooK9kO3nK+50leryHPUDScNG1Wt50GNSELuLDjg==}
+    engines: {node: '>=24'}
     hasBin: true
 
   '@wolfstar/i18next-backend@2.1.1':
@@ -3865,16 +3838,20 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@wolfstar/influx-utilities@1.1.6':
-    resolution: {integrity: sha512-tzH/MaykmSIy8VRoyt93vHBiRe8OJ33LizVJ+uJOE9GrtdkiczWqz3wTtzs4Suwj0vCfH1OEFB1HdHW2JqeWTQ==}
+  '@wolfstar/influx-utilities@1.1.9':
+    resolution: {integrity: sha512-69KXTeWlJQ2FGI5R4HaWa5hdwfmEW6KZ6MpZAz9l9H0PPi6Zl8CkPUFvUw1vWEIXfXHTjf6TiDTCsIlomtmArw==}
     engines: {node: '>=20'}
 
   '@wolfstar/kit@0.3.1':
     resolution: {integrity: sha512-a1VvAzx+EZUeTwqsCkLEqgodbCbxfz0d1EVDtU+07cp5Nf0JlPvfKsHyeAE93f+O8rsPpnhHHF8sTap4eHcr5A==}
     engines: {node: '>=20'}
 
-  '@wolfstar/nitro-server@0.2.16':
-    resolution: {integrity: sha512-kwngbvg6w0ng/gaMpu24bBOZE9HYqiBz/8YTP0nBnc6K0S8PMSesdHB1pplXrnqtg1kXeqgxGvnAbLw01T2MrA==}
+  '@wolfstar/kit@0.3.3':
+    resolution: {integrity: sha512-7shDOQN7kz72kG9u3mToiXEjAcHKTIn54hiGEZCxgYruk1CvA3pNXj7lk8D26KLuepEwqh4Q5G3kbTqWDRC9UA==}
+    engines: {node: '>=20'}
+
+  '@wolfstar/nitro-server@0.2.17':
+    resolution: {integrity: sha512-QGhvPjnA4WgJgoQwndZPFWIM2R+lvwSsctvQt0ZUIOCF54JPAQZmZjdSpmu8U72EeTBQFdybisZ4oO3L5DbOjg==}
     engines: {node: '>=22'}
     peerDependencies:
       nitro: '>=3.0.0-0'
@@ -3885,9 +3862,9 @@ packages:
       vite:
         optional: true
 
-  '@wolfstar/plugin-api@3.0.1':
-    resolution: {integrity: sha512-/2ELP51QgaTeZgl0gkI2Q9Rx9nex1hXWnXGXm+GqkoedvZVQh+1mtOxDx7bqU8B9U2+sNv48+//jqK8CXE6enw==}
-    engines: {node: '>=22.0.0'}
+  '@wolfstar/plugin-api@4.0.1':
+    resolution: {integrity: sha512-NY6JjsdGfpOjcZEuX03YIX1KNLGq2C/O1Sk2uDJ6PHqeMO7W8MkKEN/ZoIRbiJ0wtRdLILskJb9BUPn9OQ916A==}
+    engines: {node: '>=24'}
     peerDependencies:
       '@wolfstar/http-framework': ^3.6.0 || ^5.0.0 || ^6.0.0
       '@wolfstar/kit': ^0.2.0 || ^0.3.0
@@ -3926,8 +3903,8 @@ packages:
       msgpackr:
         optional: true
 
-  '@wolfstar/plugin-gateway@0.17.0':
-    resolution: {integrity: sha512-FqrOeKqWa/8YHCxEDLKndPw56UHLuk63IrQmu0T0AZccZFXD+pAv2q0gb5JHSzqXyxihgBfssWqKG42rUjY6BQ==}
+  '@wolfstar/plugin-gateway@0.17.2':
+    resolution: {integrity: sha512-EfKw2NdsMD/ExSczOMWo+LlPfo4Lx9QUEcVOKSiwsHZelXL4v1ClNW9FzMCwhYYBidXtob+Ck+b3LvG8sqQOvw==}
     engines: {node: '>=24.17.0'}
     peerDependencies:
       '@wolfstar/http-framework': ^3.4.0 || ^5.0.0 || ^6.0.0
@@ -3939,9 +3916,9 @@ packages:
       '@wolfstar/schema':
         optional: true
 
-  '@wolfstar/plugin-i18next@3.0.0':
-    resolution: {integrity: sha512-vSiZlUYVaWWE5CQw3tQ8hdvilywlYssx1yfiYeMjk7xE0r/yQTiO8tA2etr/ug7JD1o3X1UBSeRYzPGszYWzXQ==}
-    engines: {node: '>=22.22.0'}
+  '@wolfstar/plugin-i18next@4.0.0':
+    resolution: {integrity: sha512-vsJ2W5HAy6P/nliUWmMXx2NMAz3Svw2Jw4QV/Xi8soF13rpqnM06ni6GYiH76Yw8tuzGL8quJ9b7+GphluSS8w==}
+    engines: {node: '>=24'}
     peerDependencies:
       '@wolfstar/http-framework': ^3.1.0 || ^5.0.0 || ^6.0.0
       '@wolfstar/i18next-type-generator': ^3.0.0
@@ -3955,9 +3932,9 @@ packages:
       '@wolfstar/schema':
         optional: true
 
-  '@wolfstar/plugin-i18next@3.0.1':
-    resolution: {integrity: sha512-2EZfftiqWJ8JdMy7Cg9XAuaQvwwjhFLF60arTgtOANaon5krZx+rUdubCvnhy195j1OQNEcP/2b8qTQ/QDddYw==}
-    engines: {node: '>=22.22.0'}
+  '@wolfstar/plugin-i18next@4.0.1':
+    resolution: {integrity: sha512-5jnds+7f1SNwr6M6zLdjXn18HF6P0HKeo3PkzGvGBFoQ6ZkcRoYxn1Sd/xQAr7/nn04GS6K/zT6NV+Ho/7aZBw==}
+    engines: {node: '>=24'}
     peerDependencies:
       '@wolfstar/http-framework': ^3.1.0 || ^5.0.0 || ^6.0.0
       '@wolfstar/i18next-type-generator': ^3.0.0
@@ -4047,9 +4024,9 @@ packages:
     resolution: {integrity: sha512-nM5oEsa6A7ArRbpjIl343aOWxMw+leoJ4nvkXXNA8KqRIy7Qe/na9rjpCNVDnPC8ZndXsx8IDVXon4U2TbGhWg==}
     engines: {node: '>=20'}
 
-  '@wolfstar/shared-http-pieces@2.2.3':
-    resolution: {integrity: sha512-zcuIF1P3yDXVOzAbDB2+mBH0mwb+ONoapDhOZHWXAPky7YqoUDgADRDDAYpQc5Cv9WAAC9lPM6r+ERO9JkvYHA==}
-    engines: {node: '>=20'}
+  '@wolfstar/shared-http-pieces@3.1.3':
+    resolution: {integrity: sha512-KACtLuKDV33KRsU8hQyJ8IBcjsluOOSM/QeU7w1qKALqUKOjaPgDRslgN7Rz6uQBBuAuzuln6kzI+EMHgfP4mw==}
+    engines: {node: '>=24'}
     peerDependencies:
       '@wolfstar/kit': '>=0.3.0'
       '@wolfstar/schema': '>=0.9.0'
@@ -4059,21 +4036,24 @@ packages:
       '@wolfstar/schema':
         optional: true
 
-  '@wolfstar/shared-influx-pieces@1.2.0':
-    resolution: {integrity: sha512-0+P/Uw6163f9stNxi80eW2oOZKnGh2ZEjmsQnDFVGg2mKoT/vmkFdBtF8RyFj2m+3LL86eP0JAIIycbBcu2Wjw==}
-    engines: {node: '>=20'}
+  '@wolfstar/shared-influx-pieces@2.0.3':
+    resolution: {integrity: sha512-d3MT8la9MqOsrEMs0FHfcHMeSdozXzE5a9PH1mDunYZy9s8+F7qcMFcS5bihePqeL57nfOIlWp/X8Xta9tNezg==}
+    engines: {node: '>=24'}
     peerDependencies:
       '@wolfstar/kit': '>=0.2.1'
+      '@wolfstar/schema': '>=0.9.0'
     peerDependenciesMeta:
       '@wolfstar/kit':
+        optional: true
+      '@wolfstar/schema':
         optional: true
 
   '@wolfstar/start-banner@2.1.5':
     resolution: {integrity: sha512-Jzoq9fbljx0UsxzILuJoaNCN/BN3ODJkkivjbyCoaGGIK/tFNvcX+4pNK3Lr8hvMAgO5LxyTcYdO3b+cA9M8dA==}
     engines: {node: '>=20'}
 
-  '@wolfstar/vite-server@0.5.5':
-    resolution: {integrity: sha512-ZJr7NYnAC3h1hqbVQv1jifv9Z9jgG9a/Gkguuq27Bh8AoAwgO8ffOnuBglqpY9RpDXyohaUfZDf/nIXhaZmknw==}
+  '@wolfstar/vite-server@0.5.6':
+    resolution: {integrity: sha512-cVh7pdxlc9q9SKxL2e1iFxZdhXsBTNhp3uWxF8g7HkEro1BiZajkfpuZvIkYtbSDyKlPjCgpKRwXm9wX6QsAOA==}
     engines: {node: '>=22'}
     peerDependencies:
       vite: ^8.4.2
@@ -4948,8 +4928,9 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  i18next@26.7.2:
-    resolution: {integrity: sha512-RsOY3BeaCDdkk52NeJSFAXELQ2rQXBO/tOub6L8ue2ICPfR/FRDWDOfEDg4xMPd1SqO5goVYQ6i72qWEUB/PPw==}
+  i18next@27.2.12:
+    resolution: {integrity: sha512-4jpNA4vesbGXIvhT4Y6DjdjhrqLFGIzFdFbg5KiOtkFk33dHRcllrfb5bJHLSK2ZSOFIhfqAYZtBZJ2MaEQrnw==}
+    engines: {node: '>=22'}
     peerDependencies:
       typescript: ^5 || ^6 || ^7
     peerDependenciesMeta:
@@ -6022,11 +6003,6 @@ packages:
   type-fest@5.10.0:
     resolution: {integrity: sha512-NoSdpq/WEiAg5sjmBkmV/hfxv6HJH4NqPNrqjtSO5CwRmpsDfaf4begxW34KdJykH/l1yHtwBWQkCRdoXO8mPA==}
     engines: {node: '>=20'}
-
-  typescript@5.4.5:
-    resolution: {integrity: sha512-vcI4UpRgg81oIRUFwR0WSIHKt11nJ7SAVlYNIu+QpqeyXP+gpQJy/Z4+F0aGxSE4MqwjyXvW/TzgkLAx2AGHwQ==}
-    engines: {node: '>=14.17'}
-    hasBin: true
 
   typescript@6.0.3:
     resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
@@ -9101,12 +9077,6 @@ snapshots:
 
   '@sapphire/iana-mime-types@1.32.0': {}
 
-  '@sapphire/pieces@4.4.1':
-    dependencies:
-      '@discordjs/collection': 2.1.1
-      '@sapphire/utilities': 3.18.3
-      tslib: 2.9.1
-
   '@sapphire/pieces@5.0.2':
     dependencies:
       '@discordjs/collection': 2.1.1
@@ -9140,17 +9110,10 @@ snapshots:
 
   '@sapphire/timestamp@2.0.0': {}
 
-  '@sapphire/ts-config@5.0.3':
-    dependencies:
-      tslib: 2.9.1
-      typescript: 5.4.5
-
   '@sapphire/ts-config@6.0.0':
     dependencies:
       '@types/node': 24.19.5
       typescript: 6.0.3
-
-  '@sapphire/utilities@3.18.3': {}
 
   '@sapphire/utilities@4.0.0': {}
 
@@ -9498,14 +9461,14 @@ snapshots:
 
   '@vladfrangu/async_event_emitter@2.4.7': {}
 
-  '@wolfstar/cli@2.12.2(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)':
+  '@wolfstar/cli@3.0.2(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)':
     dependencies:
       '@clack/prompts': 1.9.0
-      '@sapphire/ts-config': 5.0.3
-      '@wolfstar/kit': 0.3.1(magicast@0.5.5)
-      '@wolfstar/nitro-server': 0.2.16(magicast@0.5.5)(vite@8.4.2)
+      '@sapphire/ts-config': 6.0.0
+      '@wolfstar/kit': 0.3.3(magicast@0.5.5)
+      '@wolfstar/nitro-server': 0.2.17(magicast@0.5.5)(vite@8.4.2)
       '@wolfstar/schema': 0.12.2(magicast@0.5.5)
-      '@wolfstar/vite-server': 0.5.5(magicast@0.5.5)(vite@8.4.2)
+      '@wolfstar/vite-server': 0.5.6(magicast@0.5.5)(vite@8.4.2)
       chokidar: 6.0.1
       citty: 0.2.2
       colorette: 2.0.20
@@ -9525,19 +9488,13 @@ snapshots:
       - '@types/react'
       - react-devtools-core
 
-  '@wolfstar/decorators@0.1.3(@wolfstar/http-framework@6.6.1)':
+  '@wolfstar/decorators@0.1.6(@wolfstar/http-framework@7.0.4)':
     dependencies:
-      '@wolfstar/http-framework': 6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@wolfstar/http-framework': 7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
 
   '@wolfstar/discord-utilities@0.1.3(discord-api-types@0.38.63)':
     dependencies:
       discord-api-types: 0.38.63
-
-  '@wolfstar/env-utilities@2.3.2(varlock@1.26.0)':
-    dependencies:
-      '@sapphire/pieces': 4.4.1
-    optionalDependencies:
-      varlock: 1.26.0
 
   '@wolfstar/env-utilities@3.0.3(varlock@1.26.0)':
     dependencies:
@@ -9547,25 +9504,25 @@ snapshots:
 
   '@wolfstar/experiments@0.1.2': {}
 
-  '@wolfstar/http-framework-utilities@0.1.3(@wolfstar/http-framework@6.6.1)(@wolfstar/plugin-gateway@0.17.0)(discord-api-types@0.38.63)':
+  '@wolfstar/http-framework-utilities@0.1.6(@wolfstar/http-framework@7.0.4)(@wolfstar/plugin-gateway@0.17.2)(discord-api-types@0.38.63)':
     dependencies:
       '@wolfstar/discord-utilities': 0.1.3(discord-api-types@0.38.63)
-      '@wolfstar/http-framework': 6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@wolfstar/http-framework': 7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
       discord-api-types: 0.38.63
     optionalDependencies:
-      '@wolfstar/plugin-gateway': 0.17.0(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)(msgpackr@2.1.4)
+      '@wolfstar/plugin-gateway': 0.17.2(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)(msgpackr@2.1.4)
 
-  '@wolfstar/http-framework@6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)':
+  '@wolfstar/http-framework@7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)':
     dependencies:
       '@discordjs/builders': 1.15.0
       '@discordjs/collection': 2.1.1
       '@discordjs/rest': 2.6.3
       '@discordjs/util': 1.2.0
-      '@sapphire/pieces': 4.4.1
-      '@sapphire/result': 2.8.0
+      '@sapphire/pieces': 5.0.2
+      '@sapphire/result': 3.1.0
       '@sapphire/utilities': 4.0.0
       '@vladfrangu/async_event_emitter': 2.4.7
-      '@wolfstar/cli': 2.12.2(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@wolfstar/cli': 3.0.2(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
       '@wolfstar/discord-utilities': 0.1.3(discord-api-types@0.38.63)
       '@wolfstar/schema': 0.12.2(magicast@0.5.5)
       chokidar: 6.0.1
@@ -9610,10 +9567,10 @@ snapshots:
       - svelte
       - vite-plus
 
-  '@wolfstar/influx-utilities@1.1.6(varlock@1.26.0)':
+  '@wolfstar/influx-utilities@1.1.9(varlock@1.26.0)':
     dependencies:
       '@influxdata/influxdb-client': 1.35.0
-      '@wolfstar/env-utilities': 2.3.2(varlock@1.26.0)
+      '@wolfstar/env-utilities': 3.0.3(varlock@1.26.0)
     transitivePeerDependencies:
       - dotenv
       - dotenv-expand
@@ -9626,10 +9583,17 @@ snapshots:
     transitivePeerDependencies:
       - magicast
 
-  '@wolfstar/nitro-server@0.2.16(magicast@0.5.5)(vite@8.4.2)':
+  '@wolfstar/kit@0.3.3(magicast@0.5.5)':
     dependencies:
       '@wolfstar/schema': 0.12.2(magicast@0.5.5)
-      '@wolfstar/vite-server': 0.5.5(magicast@0.5.5)(vite@8.4.2)
+      semver: 7.8.6
+    transitivePeerDependencies:
+      - magicast
+
+  '@wolfstar/nitro-server@0.2.17(magicast@0.5.5)(vite@8.4.2)':
+    dependencies:
+      '@wolfstar/schema': 0.12.2(magicast@0.5.5)
+      '@wolfstar/vite-server': 0.5.6(magicast@0.5.5)(vite@8.4.2)
       chokidar: 6.0.1
       picomatch: 4.0.7
     optionalDependencies:
@@ -9637,21 +9601,21 @@ snapshots:
     transitivePeerDependencies:
       - magicast
 
-  '@wolfstar/plugin-api@3.0.1(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)':
+  '@wolfstar/plugin-api@4.0.1(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)':
     dependencies:
       '@sapphire/iana-mime-types': 1.32.0
-      '@sapphire/pieces': 4.4.1
+      '@sapphire/pieces': 5.0.2
       '@vladfrangu/async_event_emitter': 2.4.7
-      '@wolfstar/http-framework': 6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@wolfstar/http-framework': 7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
       cookie-es: 3.1.1
       tldts: 7.6.8
       undici: 8.14.1
     optionalDependencies:
       '@wolfstar/kit': 0.3.1(magicast@0.5.5)
 
-  '@wolfstar/plugin-broker@0.9.1(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)(msgpackr@2.1.4)':
+  '@wolfstar/plugin-broker@0.9.1(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)(msgpackr@2.1.4)':
     dependencies:
-      '@wolfstar/http-framework': 6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@wolfstar/http-framework': 7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
       '@wolfstar/plugin-cache': 0.9.3(@wolfstar/kit@0.3.1)(msgpackr@2.1.4)
     optionalDependencies:
       '@wolfstar/kit': 0.3.1(magicast@0.5.5)
@@ -9665,15 +9629,15 @@ snapshots:
       '@wolfstar/kit': 0.3.1(magicast@0.5.5)
       msgpackr: 2.1.4
 
-  '@wolfstar/plugin-gateway@0.17.0(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)(msgpackr@2.1.4)':
+  '@wolfstar/plugin-gateway@0.17.2(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)(msgpackr@2.1.4)':
     dependencies:
       '@discordjs/collection': 2.1.1
       '@discordjs/core': 2.7.0
       '@discordjs/rest': 2.6.3
       '@discordjs/structures': 1.0.0-pr-11602.1789066132-275cd4b42
       '@discordjs/ws': 2.0.4
-      '@sapphire/pieces': 4.4.1
-      '@wolfstar/http-framework': 6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@sapphire/pieces': 5.0.2
+      '@wolfstar/http-framework': 7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
       '@wolfstar/plugin-cache': 0.9.3(@wolfstar/kit@0.3.1)(msgpackr@2.1.4)
       discord-api-types: 0.38.63
     optionalDependencies:
@@ -9683,49 +9647,49 @@ snapshots:
       - msgpackr
       - utf-8-validate
 
-  '@wolfstar/plugin-i18next@3.0.0(@wolfstar/http-framework@6.6.1)(@wolfstar/i18next-type-generator@3.1.9)(@wolfstar/kit@0.3.1)(typescript@7.0.2)':
+  '@wolfstar/plugin-i18next@4.0.0(@wolfstar/http-framework@7.0.4)(@wolfstar/i18next-type-generator@3.1.9)(@wolfstar/kit@0.3.1)(typescript@7.0.2)':
     dependencies:
       '@discordjs/collection': 2.1.1
-      '@sapphire/pieces': 4.4.1
+      '@sapphire/pieces': 5.0.2
       '@sapphire/result': 2.8.0
-      '@sapphire/utilities': 3.18.3
-      '@wolfstar/http-framework': 6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@sapphire/utilities': 4.0.0
+      '@wolfstar/http-framework': 7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
       '@wolfstar/i18next-backend': 2.1.1
       chokidar: 6.0.1
       discord-api-types: 0.38.63
-      i18next: 26.7.2(typescript@7.0.2)
+      i18next: 27.2.12(typescript@7.0.2)
     optionalDependencies:
       '@wolfstar/i18next-type-generator': 3.1.9
       '@wolfstar/kit': 0.3.1(magicast@0.5.5)
     transitivePeerDependencies:
       - typescript
 
-  '@wolfstar/plugin-i18next@3.0.1(@wolfstar/http-framework@6.6.1)(@wolfstar/i18next-type-generator@3.1.9)(@wolfstar/kit@0.3.1)(typescript@7.0.2)':
+  '@wolfstar/plugin-i18next@4.0.1(@wolfstar/http-framework@7.0.4)(@wolfstar/i18next-type-generator@3.1.9)(@wolfstar/kit@0.3.1)(typescript@7.0.2)':
     dependencies:
       '@discordjs/collection': 2.1.1
-      '@sapphire/pieces': 4.4.1
-      '@sapphire/result': 2.8.0
-      '@sapphire/utilities': 3.18.3
-      '@wolfstar/http-framework': 6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@sapphire/pieces': 5.0.2
+      '@sapphire/result': 3.1.0
+      '@sapphire/utilities': 4.0.0
+      '@wolfstar/http-framework': 7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
       '@wolfstar/i18next-backend': 2.1.1
       chokidar: 6.0.1
       discord-api-types: 0.38.63
-      i18next: 26.7.2(typescript@7.0.2)
+      i18next: 27.2.12(typescript@7.0.2)
     optionalDependencies:
       '@wolfstar/i18next-type-generator': 3.1.9
       '@wolfstar/kit': 0.3.1(magicast@0.5.5)
     transitivePeerDependencies:
       - typescript
 
-  '@wolfstar/plugin-logger@0.6.3(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)(consola@3.4.2)(evlog@2.40.1)':
+  '@wolfstar/plugin-logger@0.6.3(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)(consola@3.4.2)(evlog@2.40.1)':
     dependencies:
-      '@wolfstar/http-framework': 6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@wolfstar/http-framework': 7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
     optionalDependencies:
       '@wolfstar/kit': 0.3.1(magicast@0.5.5)
       consola: 3.4.2
       evlog: 2.40.1(ofetch@1.5.1)(react@19.3.1)(vite@8.4.2)
 
-  '@wolfstar/plugin-opentelemetry@0.1.0(@opentelemetry/api@1.10.0)(@opentelemetry/core@3.1.2)(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)':
+  '@wolfstar/plugin-opentelemetry@0.1.0(@opentelemetry/api@1.10.0)(@opentelemetry/core@3.1.2)(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/auto-instrumentations-node': 0.82.0(@opentelemetry/api@1.10.0)(@opentelemetry/core@3.1.2)
@@ -9735,17 +9699,17 @@ snapshots:
       '@opentelemetry/instrumentation': 0.300.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-node': 0.300.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-trace': 3.1.2(@opentelemetry/api@1.10.0)
-      '@wolfstar/http-framework': 6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@wolfstar/http-framework': 7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
     optionalDependencies:
       '@wolfstar/kit': 0.3.1(magicast@0.5.5)
     transitivePeerDependencies:
       - '@opentelemetry/core'
       - supports-color
 
-  '@wolfstar/plugin-scheduled-tasks@0.5.1(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)(ioredis@6.1.1)(pg@8.23.1)':
+  '@wolfstar/plugin-scheduled-tasks@0.5.1(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)(ioredis@6.1.1)(pg@8.23.1)':
     dependencies:
       '@sapphire/stopwatch': 2.0.0
-      '@wolfstar/http-framework': 6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@wolfstar/http-framework': 7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
       '@wolfstar/kit': 0.3.1(magicast@0.5.5)
       bullmq: 6.7.14(ioredis@6.1.1)(pg@8.23.1)
     transitivePeerDependencies:
@@ -9760,11 +9724,11 @@ snapshots:
     optionalDependencies:
       '@wolfstar/kit': 0.3.1(magicast@0.5.5)
 
-  '@wolfstar/plugin-subcommands-advanced@3.0.4(@wolfstar/http-framework@6.6.1)(@wolfstar/kit@0.3.1)':
+  '@wolfstar/plugin-subcommands-advanced@3.0.4(@wolfstar/http-framework@7.0.4)(@wolfstar/kit@0.3.1)':
     dependencies:
       '@discordjs/builders': 1.15.0
       '@discordjs/collection': 2.1.1
-      '@wolfstar/http-framework': 6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@wolfstar/http-framework': 7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
       discord-api-types: 0.38.63
     optionalDependencies:
       '@wolfstar/kit': 0.3.1(magicast@0.5.5)
@@ -9776,17 +9740,17 @@ snapshots:
     transitivePeerDependencies:
       - magicast
 
-  '@wolfstar/shared-http-pieces@2.2.3(@wolfstar/i18next-type-generator@3.1.9)(@wolfstar/kit@0.3.1)(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(varlock@1.26.0)(vite@8.4.2)':
+  '@wolfstar/shared-http-pieces@3.1.3(@wolfstar/i18next-type-generator@3.1.9)(@wolfstar/kit@0.3.1)(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(varlock@1.26.0)(vite@8.4.2)':
     dependencies:
       '@discordjs/builders': 1.15.0
       '@discordjs/collection': 2.1.1
-      '@sapphire/pieces': 4.4.1
+      '@sapphire/pieces': 5.0.2
       '@sentry/node': 11.27.0
-      '@wolfstar/env-utilities': 2.3.2(varlock@1.26.0)
-      '@wolfstar/http-framework': 6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
-      '@wolfstar/plugin-i18next': 3.0.0(@wolfstar/http-framework@6.6.1)(@wolfstar/i18next-type-generator@3.1.9)(@wolfstar/kit@0.3.1)(typescript@7.0.2)
+      '@wolfstar/env-utilities': 3.0.3(varlock@1.26.0)
+      '@wolfstar/http-framework': 7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@wolfstar/plugin-i18next': 4.0.0(@wolfstar/http-framework@7.0.4)(@wolfstar/i18next-type-generator@3.1.9)(@wolfstar/kit@0.3.1)(typescript@7.0.2)
       discord-api-types: 0.38.63
-      i18next: 26.7.2(typescript@7.0.2)
+      i18next: 27.2.12(typescript@7.0.2)
       tslib: 2.9.1
     optionalDependencies:
       '@wolfstar/kit': 0.3.1(magicast@0.5.5)
@@ -9815,13 +9779,13 @@ snapshots:
       - vite
       - webpack
 
-  '@wolfstar/shared-influx-pieces@1.2.0(@wolfstar/kit@0.3.1)(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(varlock@1.26.0)(vite@8.4.2)':
+  '@wolfstar/shared-influx-pieces@2.0.3(@wolfstar/kit@0.3.1)(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(varlock@1.26.0)(vite@8.4.2)':
     dependencies:
-      '@sapphire/pieces': 4.4.1
-      '@sapphire/result': 2.8.0
-      '@wolfstar/env-utilities': 2.3.2(varlock@1.26.0)
-      '@wolfstar/http-framework': 6.6.1(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
-      '@wolfstar/influx-utilities': 1.1.6(varlock@1.26.0)
+      '@sapphire/pieces': 5.0.2
+      '@sapphire/result': 3.1.0
+      '@wolfstar/env-utilities': 3.0.3(varlock@1.26.0)
+      '@wolfstar/http-framework': 7.0.4(acorn@8.19.2)(esbuild@0.28.2)(magicast@0.5.5)(oxc-parser@0.161.0)(rolldown@1.4.0)(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@wolfstar/influx-utilities': 1.1.9(varlock@1.26.0)
       discord-api-types: 0.38.63
       tslib: 2.9.1
     optionalDependencies:
@@ -9852,7 +9816,7 @@ snapshots:
 
   '@wolfstar/start-banner@2.1.5': {}
 
-  '@wolfstar/vite-server@0.5.5(magicast@0.5.5)(vite@8.4.2)':
+  '@wolfstar/vite-server@0.5.6(magicast@0.5.5)(vite@8.4.2)':
     dependencies:
       '@wolfstar/schema': 0.12.2(magicast@0.5.5)
       srvx: 1.0.10
@@ -10587,7 +10551,7 @@ snapshots:
 
   husky@9.1.7: {}
 
-  i18next@26.7.2(typescript@7.0.2):
+  i18next@27.2.12(typescript@7.0.2):
     optionalDependencies:
       typescript: 7.0.2
 
@@ -11768,8 +11732,6 @@ snapshots:
   type-fest@5.10.0:
     dependencies:
       tagged-tag: 1.0.0
-
-  typescript@5.4.5: {}
 
   typescript@6.0.3: {}
 
