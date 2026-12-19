@@ -3761,8 +3761,8 @@ packages:
     resolution: {integrity: sha512-Xfe6rpCTxSxfbswi/W/Pz7zp1WWSNn4A0eW4mLkQUewCrXXtMj31lCg+iQyTkh/CkusZSq9eDflu7tjEDXUY6g==}
     engines: {node: '>=v14.0.0', npm: '>=7.0.0'}
 
-  '@wolfstar/cli@3.0.3':
-    resolution: {integrity: sha512-zO/Gm18kH7KZczTlgouZGm6ah5NU4XLzMcmVHpPdqm16iJJwYi5JsS4sGKy8vJt0QY+1tLN0y3oVJOUhnf0XsQ==}
+  '@wolfstar/cli@3.0.5':
+    resolution: {integrity: sha512-0oxZRoPq+i/dPJPqWS+UxSu3ZrSlUCcSWwrn0TuWAnEmMSIAmvus18lYdcrTPa9q/hhVLJD5OsIN4MDuaOH89g==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -3857,8 +3857,8 @@ packages:
     resolution: {integrity: sha512-jqlpchirJP0ro0U4+3O+yq5IKPj6cp63QVp9Li2rFjUKafL6Lg5GvTHxLLhZxjmZlYt8pMxG8yzljqG8i4GULQ==}
     engines: {node: '>=20'}
 
-  '@wolfstar/nitro-server@0.2.18':
-    resolution: {integrity: sha512-IOq8Xbb79DzwuKR4x31sAod0JcYaNboeDYoXJ7kJ8TPCx2PtB2xcNXHVnSo0+YW33i4Psgezn+VHWCztrHRFqg==}
+  '@wolfstar/nitro-server@0.4.0':
+    resolution: {integrity: sha512-GOcFUtbFJzKsmMQIUrfmi24HoiDiPyKjzgKuoNv7wwY6AE2iTPOPmdpb2QquSast/bM2s72ZP7XhYJOPwlzeQQ==}
     engines: {node: '>=22'}
     peerDependencies:
       nitro: '>=3.0.0-0'
@@ -4063,8 +4063,8 @@ packages:
     resolution: {integrity: sha512-Jzoq9fbljx0UsxzILuJoaNCN/BN3ODJkkivjbyCoaGGIK/tFNvcX+4pNK3Lr8hvMAgO5LxyTcYdO3b+cA9M8dA==}
     engines: {node: '>=20'}
 
-  '@wolfstar/vite-server@0.5.7':
-    resolution: {integrity: sha512-7FPiyUiY+WJXAEVJMQJg4rMDCbb7Z5sYaUXEJocQtU0augq/gyY3HwBaWkeUPmMf4EGJF0BGgapfz7ptfWuTBw==}
+  '@wolfstar/vite-server@0.6.0':
+    resolution: {integrity: sha512-LBgU3g9O9dHq8Qz28l6ykZFB6PNVMoT3tpEcNo0D5vxMrcs9ugtlXMGBI2gfFn/P6F8Nx9wVxmvaq2UmZgOKDQ==}
     engines: {node: '>=22'}
     peerDependencies:
       vite: ^8.4.2
@@ -9472,14 +9472,14 @@ snapshots:
 
   '@vladfrangu/async_event_emitter@2.4.7': {}
 
-  '@wolfstar/cli@3.0.3(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)':
+  '@wolfstar/cli@3.0.5(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)':
     dependencies:
       '@clack/prompts': 1.9.0
       '@sapphire/ts-config': 6.0.0
       '@wolfstar/kit': 0.3.4(magicast@0.5.5)
-      '@wolfstar/nitro-server': 0.2.18(magicast@0.5.5)(vite@8.4.2)
+      '@wolfstar/nitro-server': 0.4.0(magicast@0.5.5)(vite@8.4.2)
       '@wolfstar/schema': 0.12.3(magicast@0.5.5)
-      '@wolfstar/vite-server': 0.5.7(magicast@0.5.5)(vite@8.4.2)
+      '@wolfstar/vite-server': 0.6.0(magicast@0.5.5)(vite@8.4.2)
       chokidar: 6.0.1
       citty: 0.2.2
       colorette: 2.0.20
@@ -9537,7 +9537,7 @@ snapshots:
       '@sapphire/result': 3.1.0
       '@sapphire/utilities': 4.0.0
       '@vladfrangu/async_event_emitter': 2.4.7
-      '@wolfstar/cli': 3.0.3(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
+      '@wolfstar/cli': 3.0.5(tsdown@0.23.9)(typescript@7.0.2)(vite@8.4.2)
       '@wolfstar/discord-utilities': 0.1.5(discord-api-types@0.38.64)
       '@wolfstar/schema': 0.12.3(magicast@0.5.5)
       chokidar: 6.0.1
@@ -9605,10 +9605,10 @@ snapshots:
     transitivePeerDependencies:
       - magicast
 
-  '@wolfstar/nitro-server@0.2.18(magicast@0.5.5)(vite@8.4.2)':
+  '@wolfstar/nitro-server@0.4.0(magicast@0.5.5)(vite@8.4.2)':
     dependencies:
       '@wolfstar/schema': 0.12.3(magicast@0.5.5)
-      '@wolfstar/vite-server': 0.5.7(magicast@0.5.5)(vite@8.4.2)
+      '@wolfstar/vite-server': 0.6.0(magicast@0.5.5)(vite@8.4.2)
       chokidar: 6.0.1
       picomatch: 4.0.7
     optionalDependencies:
@@ -9838,7 +9838,7 @@ snapshots:
 
   '@wolfstar/start-banner@2.1.5': {}
 
-  '@wolfstar/vite-server@0.5.7(magicast@0.5.5)(vite@8.4.2)':
+  '@wolfstar/vite-server@0.6.0(magicast@0.5.5)(vite@8.4.2)':
     dependencies:
       '@wolfstar/schema': 0.12.3(magicast@0.5.5)
       srvx: 1.0.10

@@ -1,4 +1,3 @@
-import alias from '@rollup/plugin-alias';
 import { defineConfig } from '@wolfstar/http-framework/config';
 import { aliasEntries } from './scripts/aliases';
 
@@ -35,8 +34,9 @@ export default defineConfig({
 		// started by the preload the `start` script loads, and without it the spans cost nothing:
 		'@wolfstar/plugin-opentelemetry/module'
 	],
-	tsdown: {
-		plugins: [alias({ entries: aliasEntries })],
-		copy: [{ from: 'src/locales', to: 'dist' }]
+	build: { tool: 'vite' },
+	experimental: { enableVite: true },
+	vite: {
+		resolve: { alias: aliasEntries }
 	}
 });
