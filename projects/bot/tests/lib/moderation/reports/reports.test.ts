@@ -1,12 +1,12 @@
 import { decodeReportId, encodeReportId, type ReportAction } from '#lib/moderation/reports/ids';
 import type { ReportSubject } from '#lib/moderation/reports/pending';
 import {
-	addReportNote,
 	closeReport,
+	getReportDismissOptions,
 	renderReport,
 	renderReportActionModal,
-	renderReportModal,
-	setReportReporterBlocked
+	renderReportDismissModal,
+	renderReportModal
 } from '#lib/moderation/reports/render';
 import { getReporterNotificationKey } from '#lib/moderation/reports/submit';
 import { ButtonStyle, ComponentType, MessageFlags, type APIMessageTopLevelComponent } from 'discord-api-types/v10';
@@ -62,7 +62,7 @@ interface AnyComponent {
 	accent_color?: number;
 	components?: AnyComponent[];
 	accessory?: AnyComponent;
-	groups?: { components: AnyComponent[] }[];
+	component?: AnyComponent;
 }
 
 function flatten(components: readonly unknown[]): AnyComponent[] {
@@ -70,7 +70,7 @@ function flatten(components: readonly unknown[]): AnyComponent[] {
 		component,
 		...flatten(component.components ?? []),
 		...flatten(component.accessory ? [component.accessory] : []),
-		...flatten((component.groups ?? []).flatMap((group) => group.components))
+		...flatten(component.component ? [component.component] : [])
 	]);
 }
 
@@ -87,20 +87,17 @@ function getText(components: readonly unknown[]) {
 
 describe('reports', () => {
 	const getVerbs = (components: readonly unknown[]) =>
-		getButtons(components).map((button) => decodeReportId(button.custom_id!.split('.').slice(1))!.verb);
-	const getMenu = (components: readonly unknown[]) => flatten(components).find((component) => component.type === ComponentType.OverflowMenu);
-	// The verbs of the items of the menu that act, which are not its links:
-	const getMenuVerbs = (components: readonly unknown[]) =>
-		flatten(components)
-			.filter((component) => component.type === ComponentType.MenuActionItem && component.custom_id !== undefined)
-			.map((component) => decodeReportId(component.custom_id!.split('.').slice(1))!.verb);
+		getButtons(components)
+			.filter((button) => button.custom_id !== undefined)
+			.map((button) => decodeReportId(button.custom_id!.split('.').slice(1))!.verb);
+	const getInput = (components: readonly unknown[], customId: string) => flatten(components).find((component) => component.custom_id === customId);
 
 	describe('custom IDs', () => {
 		test('GIVEN the action of a report THEN it survives the round trip the framework parser does', () => {
-			const action: ReportAction = { verb: 'timeout', id: reportId, messageId: null, submit: true };
+			const action: ReportAction = { verb: 'action', id: reportId, messageId: null, submit: true };
 			const id = encodeReportId(action);
 
-			expect(id).toBe(`report.${reportId}.timeout:0:1`);
+			expect(id).toBe(`report.${reportId}.action:0:1`);
 			expect(decodeReportId(id.split('.').slice(1))).toEqual(action);
 		});
 
@@ -112,90 +109,85 @@ describe('reports', () => {
 
 		test('GIVEN the longest IDs THEN the custom ID fits in 100 characters', () => {
 			const long = '12345678901234567890';
-			expect(encodeReportId({ verb: 'softban', id: long, messageId: long, submit: true }).length).toBeLessThanOrEqual(100);
+			expect(encodeReportId({ verb: 'dismiss', id: long, messageId: long, submit: true }).length).toBeLessThanOrEqual(100);
 		});
 
 		test('GIVEN something else THEN it decodes to null', () => {
 			expect(decodeReportId(null)).toBeNull();
 			expect(decodeReportId([reportId, 'explode:0:0'])).toBeNull();
-			expect(decodeReportId(['abc', 'warn:0:0'])).toBeNull();
-			expect(decodeReportId([reportId, 'warn:nope:0'])).toBeNull();
-			expect(decodeReportId([reportId, 'warn'])).toBeNull();
+			expect(decodeReportId(['abc', 'action:0:0'])).toBeNull();
+			expect(decodeReportId([reportId, 'action:nope:0'])).toBeNull();
+			expect(decodeReportId([reportId, 'action'])).toBeNull();
+			// The verbs of the buttons the report had before are no more:
+			expect(decodeReportId([reportId, 'ban:0:0'])).toBeNull();
 		});
 	});
 
 	describe('renderReport', () => {
-		test('GIVEN a message report THEN it has the message, three action buttons, the menu, and the button to delete it', () => {
-			const message = renderReport(t, createReport(), null);
+		const avatarUrl = 'https://cdn.discordapp.com/avatars/1/a.png';
+
+		test('GIVEN a message report THEN it has Take Action, Dismiss, History and the link to the message', () => {
+			const message = renderReport(t, createReport(), null, { avatarUrl });
+			const buttons = getButtons(message.components!) as unknown as { style: ButtonStyle; url?: string }[];
 
 			expect(message.flags).toBe(MessageFlags.IsComponentsV2);
-			expect(getVerbs(message.components!)).toEqual(['warn', 'timeout', 'kick', 'delete', 'dismiss']);
-			expect(getText(message.components!)).toContain(`https://discord.com/channels/${guildId}/${channelId}/${messageId}`);
-			expect(getText(message.components!)).toContain('commands/report:titleMessage');
-			expect(getText(message.components!)).toContain(`commands/report:footer {"id":"${reportId}",`);
+			expect(getVerbs(message.components!)).toEqual(['action', 'dismiss', 'history']);
+			expect(buttons.map((button) => button.style)).toEqual([
+				ButtonStyle.Danger,
+				ButtonStyle.Secondary,
+				ButtonStyle.Secondary,
+				ButtonStyle.Link
+			]);
+			expect(buttons[3].url).toBe(`https://discord.com/channels/${guildId}/${channelId}/${messageId}`);
+			expect(getText(message.components!)).toContain(`commands/report:title {"id":"${reportId}"}`);
 		});
 
-		test('GIVEN the menu THEN it offers the heavier actions and blocking the reporter, not a ban button', () => {
-			const { components } = renderReport(t, createReport(), null);
+		test('GIVEN the avatar of the reported member THEN it is next to who is reported, and the report has no thumbnail without it', () => {
+			const withAvatar = flatten(renderReport(t, createReport(), null, { avatarUrl }).components!);
+			const section = withAvatar.find((component) => component.type === ComponentType.Section)!;
 
-			expect(getMenu(components!)).toBeDefined();
-			expect(getMenuVerbs(components!)).toEqual(['note', 'mute', 'softban', 'ban', 'block']);
+			expect(section.accessory).toEqual({ type: ComponentType.Thumbnail, media: { url: avatarUrl } });
+			expect(getText([section])).toContain('commands/report:fieldReported');
+			expect(flatten(renderReport(t, createReport(), null).components!).some((component) => component.type === ComponentType.Thumbnail)).toBe(
+				false
+			);
 		});
 
-		test('GIVEN a reporter that is blocked THEN the menu offers to unblock them and not to block them', () => {
-			const { components } = renderReport(t, createReport(), null, true);
+		test('GIVEN a report THEN who is reported comes first, and who reported is a small line under what was reported', () => {
+			const text = getText(renderReport(t, createReport(), null).components!);
 
-			expect(getMenuVerbs(components!)).toEqual(['note', 'mute', 'softban', 'ban', 'unblock']);
-		});
-
-		test('GIVEN a report THEN its blocks are a separator apart, and who is reported comes before who reported', () => {
-			const components = renderReport(t, createReport(), null).components!;
-			const flat = flatten(components);
-			const kinds = flat
-				.filter((component) => [ComponentType.TextDisplay, ComponentType.Separator].includes(component.type))
-				.map((component) => component.type);
-			const text = getText(components);
-
-			expect(kinds[0]).toBe(ComponentType.TextDisplay);
-			expect(kinds.filter((kind) => kind === ComponentType.Separator).length).toBeGreaterThanOrEqual(4);
-			expect(text.indexOf('fieldAuthor')).toBeLessThan(text.indexOf('fieldReportedBy'));
-			expect(text.indexOf('fieldReportedBy')).toBeLessThan(text.indexOf('fieldReason'));
+			expect(text.indexOf('fieldReported')).toBeLessThan(text.indexOf('fieldReason'));
 			expect(text.indexOf('fieldReason')).toBeLessThan(text.indexOf('fieldContent'));
+			expect(text.indexOf('fieldContent')).toBeLessThan(text.indexOf('-# commands/report:reportedBy'));
 		});
 
-		test('GIVEN a report that is shown THEN its menu changes with whether the reporter is blocked, and nothing else does', () => {
-			const shown = renderReport(t, createReport(), null).components as APIMessageTopLevelComponent[];
-			const blocked = setReportReporterBlocked(shown, t, createReport(), true);
-			const unblocked = setReportReporterBlocked(blocked, t, createReport(), false);
-
-			expect(getMenuVerbs(blocked)).toContain('unblock');
-			expect(getMenuVerbs(blocked)).not.toContain('block');
-			expect(unblocked).toEqual(shown);
-			expect(getVerbs(blocked)).toEqual(getVerbs(shown));
-		});
-
-		test('GIVEN a user report THEN there is no message to link or to delete', () => {
+		test('GIVEN a user report THEN there is no message to link nor to quote', () => {
 			const message = renderReport(t, createReport(userReport), null);
 
-			expect(getVerbs(message.components!)).toEqual(['warn', 'timeout', 'kick', 'dismiss']);
-			expect(getText(message.components!)).toContain('commands/report:titleUser');
+			expect(getVerbs(message.components!)).toEqual(['action', 'dismiss', 'history']);
+			expect(getButtons(message.components!)).toHaveLength(3);
 			expect(getText(message.components!)).not.toContain('commands/report:fieldContent');
+			expect(getText(message.components!)).not.toContain('commands/report:fieldMessage');
 		});
 
 		test('GIVEN an anonymous report THEN who made it is not in the message', () => {
 			const message = renderReport(t, createReport({ anonymous: true }), null);
 
-			expect(getText(message.components!)).toContain('commands/report:fieldReportedByAnonymous');
+			expect(getText(message.components!)).toContain('commands/report:reportedByAnonymous');
 			expect(JSON.stringify(message)).not.toContain(reporterId);
 		});
 
-		test('GIVEN what the members wrote THEN it is quoted and mentions nobody', () => {
-			const message = renderReport(t, createReport({ reason: 'first\nsecond' }), null);
+		test('GIVEN what the member wrote THEN it is quoted and mentions nobody', () => {
+			const message = renderReport(t, createReport(), null);
 
 			expect(message.allowed_mentions).toEqual({ parse: [], roles: [] });
 			// The echoing translator writes the options as JSON, so a new line is escaped:
-			expect(getText(message.components!)).toContain('> first\\n> second');
 			expect(getText(message.components!)).toContain('> hello @everyone\\n> second line');
+		});
+
+		test('GIVEN a message with no attachments THEN no media line is written', () => {
+			expect(getText(renderReport(t, createReport({ attachments: [] }), null).components!)).not.toContain('fieldMedia');
+			expect(getText(renderReport(t, createReport(), null).components!)).toContain('fieldMedia');
 		});
 
 		test('GIVEN a role THEN it is the only mention that notifies', () => {
@@ -211,51 +203,20 @@ describe('reports', () => {
 
 			expect(getText(message.components!).length).toBeLessThan(4000);
 		});
-
-		test('GIVEN the buttons THEN they have the styles the moderators read at a glance', () => {
-			const buttons = getButtons(renderReport(t, createReport(userReport), null).components!) as unknown as { style: ButtonStyle }[];
-
-			expect(buttons.map((button) => button.style)).toEqual([
-				ButtonStyle.Secondary,
-				ButtonStyle.Primary,
-				ButtonStyle.Danger,
-				ButtonStyle.Secondary
-			]);
-		});
 	});
 
 	describe('closing', () => {
 		const components = renderReport(t, createReport(), null).components as APIMessageTopLevelComponent[];
 
-		test('GIVEN a report that is closed THEN its buttons and its menu are gone and the status is under it', () => {
+		test('GIVEN a report that is closed THEN its buttons are gone, the link included, and the status is under it', () => {
 			const closed = closeReport(components, 'status line');
 
 			expect(getButtons(closed)).toEqual([]);
-			expect(getMenu(closed)).toBeUndefined();
-			expect(getText(closed)).toContain('commands/report:titleMessage');
+			expect(getText(closed)).toContain('commands/report:title');
 			expect(getText(closed).endsWith('status line')).toBe(true);
 			expect(flatten(closed).find((component) => component.type === ComponentType.Container)!.accent_color).not.toBe(
 				flatten(components).find((component) => component.type === ComponentType.Container)!.accent_color
 			);
-		});
-
-		test('GIVEN a report whose message was deleted THEN it stays open, without the button to delete it again', () => {
-			const marked = addReportNote(components, 'deleted note', 'delete');
-			const buttons = getButtons(marked);
-
-			expect(buttons).toHaveLength(5);
-			expect(buttons.filter((button) => button.disabled).map((button) => button.custom_id)).toEqual([
-				encodeReportId({ verb: 'delete', id: reportId, messageId: null, submit: false })
-			]);
-			expect(getMenu(marked)).toBeDefined();
-			expect(getText(marked)).toContain('deleted note');
-		});
-
-		test('GIVEN a note that disables nothing THEN every component stays usable', () => {
-			const marked = addReportNote(components, 'blocked note');
-
-			expect(getButtons(marked).some((button) => button.disabled)).toBe(false);
-			expect(getText(marked)).toContain('blocked note');
 		});
 	});
 
@@ -291,41 +252,57 @@ describe('reports', () => {
 			expect(modal.title.length).toBeLessThanOrEqual(45);
 		});
 
-		test('GIVEN the note action THEN its modal carries the verb and a title that fits', () => {
-			const modal = renderReportActionModal(t, reportId, 'note');
+		test('GIVEN Take Action THEN its modal picks the action, starts from the reason of the report, and fits in five components', () => {
+			const modal = renderReportActionModal(t, createReport(), true);
+			const action = getInput(modal.components, 'action') as unknown as {
+				type: ComponentType;
+				required: boolean;
+				options: { value: string }[];
+			};
 
-			expect(decodeReportId(modal.custom_id.split('.').slice(1))).toEqual({ verb: 'note', id: reportId, messageId: null, submit: true });
+			expect(decodeReportId(modal.custom_id.split('.').slice(1))).toEqual({ verb: 'action', id: reportId, messageId: null, submit: true });
+			expect(modal.components).toHaveLength(5);
 			expect(modal.title.length).toBeLessThanOrEqual(45);
+			expect(action.type).toBe(ComponentType.RadioGroup);
+			expect(action.required).toBe(true);
+			expect(action.options.map((option) => option.value)).toEqual(['warn', 'timeout', 'mute', 'kick', 'softban', 'ban', 'note']);
+			expect(getInput(modal.components, 'reason')).toMatchObject({ required: false, value: 'spam' });
+			expect(getInput(modal.components, 'duration')).toMatchObject({ required: false });
 		});
 
-		test('GIVEN a moderation action THEN only the ones that can last ask for a duration', () => {
-			const inputs = (verb: Parameters<typeof renderReportActionModal>[2]) =>
-				flatten(renderReportActionModal(t, reportId, verb).components)
-					.filter((component) => component.type === ComponentType.TextInput)
-					.map((component) => [component.custom_id, (component as { required?: boolean }).required]);
+		test('GIVEN Take Action THEN the member is told as the server tells by default, and only a message can be deleted', () => {
+			const options = (report: Report, notify: boolean) =>
+				(
+					getInput(renderReportActionModal(t, report, notify).components, 'options') as unknown as {
+						options: { value: string; default?: boolean }[];
+					}
+				).options;
 
-			expect(inputs('warn')).toEqual([['reason', false]]);
-			expect(inputs('kick')).toEqual([['reason', false]]);
-			expect(inputs('softban')).toEqual([['reason', false]]);
-			// A note is its reason, so it cannot be left empty, and it never lasts:
-			expect(inputs('note')).toEqual([['reason', true]]);
-			expect(inputs('timeout')).toEqual([
-				['duration', true],
-				['reason', false]
+			expect(options(createReport(), true)).toEqual([
+				expect.objectContaining({ value: 'notify', default: true }),
+				expect.objectContaining({ value: 'delete' })
 			]);
-			expect(inputs('mute')).toEqual([
-				['duration', false],
-				['reason', false]
-			]);
-			expect(inputs('ban')).toEqual([
-				['duration', false],
-				['reason', false]
-			]);
-			expect(decodeReportId(renderReportActionModal(t, reportId, 'ban').custom_id.split('.').slice(1))).toEqual({
-				verb: 'ban',
-				id: reportId,
-				messageId: null,
-				submit: true
+			expect(options(createReport(userReport), false)).toEqual([expect.objectContaining({ value: 'notify', default: false })]);
+		});
+
+		test('GIVEN Dismiss THEN it offers what is left to do, and nothing for a user report whose reporter is blocked', () => {
+			const values = (report: Report, blocked: boolean) => getReportDismissOptions(t, report, blocked).map((option) => option.value);
+
+			expect(values(createReport(), false)).toEqual(['delete', 'block']);
+			expect(values(createReport(), true)).toEqual(['delete']);
+			expect(values(createReport(userReport), false)).toEqual(['block']);
+			expect(values(createReport(userReport), true)).toEqual([]);
+		});
+
+		test('GIVEN the modal of Dismiss THEN it carries the verb and its options can all be left unticked', () => {
+			const modal = renderReportDismissModal(t, createReport(), getReportDismissOptions(t, createReport(), false));
+
+			expect(decodeReportId(modal.custom_id.split('.').slice(1))).toEqual({ verb: 'dismiss', id: reportId, messageId: null, submit: true });
+			expect(getInput(modal.components, 'options')).toMatchObject({
+				type: ComponentType.CheckboxGroup,
+				required: false,
+				min_values: 0,
+				max_values: 2
 			});
 		});
 	});
