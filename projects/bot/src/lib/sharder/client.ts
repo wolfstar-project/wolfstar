@@ -25,7 +25,7 @@ export function createShardClient(): ShardClient | null {
 
 /**
  * Binds a gateway client to its shard: the manager's `GET /gateway/bot` is reused, the shard is ready once all of its
- * gateway shards are, and the manager closing the shard disconnects them.
+ * gateway shards are connected (identified or resumed), and the manager closing the shard disconnects them.
  *
  * @param shard - The shard of this process.
  * @param client - The client that connects the gateway shards of {@linkcode shard}.
@@ -34,9 +34,13 @@ export function bindShardClient(shard: ShardClient, client: GatewayClient) {
 	client.gateway.fetchGatewayInformation = () => shard.fetchGatewayInformation();
 
 	const pending = new Set(shard.shards);
-	client.on('shardReady', (shardId: number) => {
+	const onConnected = (shardId: number) => {
 		if (pending.delete(shardId) && pending.size === 0) void shard.ready();
-	});
+	};
+	// A gateway shard that resumes the session kept in Redis gets `RESUMED` and no `READY`, so it never emits
+	// `shardReady`: the manager would close the shard when it is not ready in time, and the next one would resume again.
+	client.on('shardReady', onConnected);
+	client.on('shardResume', onConnected);
 
 	shard.setCloseHandler(async () => {
 		await client.destroy();
