@@ -66,6 +66,7 @@ Keep that placement consistent within the feature.
 - Separate reset or delete controls from ordinary edits. State their scope beside them.
 
 Use a Section accessory for one edit, open or toggle button.
+Use an overflow menu as a Section accessory for the actions on a log, at the bottom of its container. The Section text says what the menu is for.
 Use an Action Row for related commands or a native select.
 Avoid a detached row of edit buttons whose targets are distant from their labels.
 

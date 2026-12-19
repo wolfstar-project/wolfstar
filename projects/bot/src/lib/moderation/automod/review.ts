@@ -1,5 +1,6 @@
 import type { Translator } from '#lib/structures/commands/utils';
 import { getEmojiComponent } from '#utils/emojis';
+import { MaximumLogMessageLength } from '#utils/functions/logs';
 import type { EmojiKey } from '#utils/emojis';
 import { messageLink } from '@discordjs/formatters';
 import type { EmbedBuilder } from '@discordjs/builders';
@@ -8,9 +9,11 @@ import { decodeCustomIdContent, encodeCustomId } from '@wolfstar/http-framework-
 import { ComponentType, MenuActionItemStyle } from 'discord-api-types/v10';
 import type {
 	APIActionRowComponent,
+	APIContainerComponent,
 	APIMenuActionItemComponent,
 	APIMessageTopLevelComponent,
 	APIOverflowMenuComponent,
+	APISectionComponent,
 	APITextDisplayComponent,
 	Snowflake
 } from 'discord-api-types/v10';
@@ -207,6 +210,15 @@ export function getAutomodReviewMenu(t: Translator, target: AutomodReviewTarget)
 }
 
 /**
+ * The text next to the menu in the log of a rule: what it is for, in the language of the guild.
+ *
+ * @param t - The function to translate with, in the language of the guild.
+ */
+export function getAutomodReviewLabel(t: Translator): string {
+	return `**${t('events/moderation:reviewSectionTitle')}**\n${t('events/moderation:reviewSectionDescription')}`;
+}
+
+/**
  * What a log of a rule is: an embed, or a message made of components that is not sent yet.
  */
 interface ComponentsLogMessage {
@@ -214,15 +226,55 @@ interface ComponentsLogMessage {
 }
 
 /**
- * Puts the review menu in its own row under a log made of components, which is the only kind of message that takes it
- * (an embed cannot be sent with them, see {@linkcode embedToLogOptions}).
+ * Puts the review menu in the container of a log made of components, which is the only kind of message that takes it
+ * (an embed cannot be sent with them, see {@linkcode embedToLogOptions}): a separator, then a section whose text says
+ * what the menu is for and whose accessory is the menu.
  *
- * @remarks The row is under the container instead of inside it: Discord counts the text of every component of a
- * container against the 4000 characters a log holds, and the row has none.
+ * @remarks Discord counts the text of every component of a container against the 4000 characters of a message. When
+ * the log has no container, or the text of the section would not fit, the menu goes in a row of its own under the log,
+ * which has no text.
+ *
+ * @param message - The log.
+ * @param menu - The menu, {@linkcode getAutomodReviewMenu}.
+ * @param label - The text next to the menu.
  */
-export function withAutomodReviewMenu<Message extends ComponentsLogMessage>(message: Message, menu: APIOverflowMenuComponent): Message {
-	const row: APIActionRowComponent<APIOverflowMenuComponent> = { type: ComponentType.ActionRow, components: [menu] };
-	return { ...message, components: [...message.components, row] };
+export function withAutomodReviewMenu<Message extends ComponentsLogMessage>(
+	message: Message,
+	menu: APIOverflowMenuComponent,
+	label: string
+): Message {
+	const index = message.components.findLastIndex((component) => component.type === ComponentType.Container);
+	const container = index === -1 ? null : (message.components[index] as APIContainerComponent);
+	if (container === null || getTextLength(container) + label.length > MaximumLogMessageLength) {
+		const row: APIActionRowComponent<APIOverflowMenuComponent> = { type: ComponentType.ActionRow, components: [menu] };
+		return { ...message, components: [...message.components, row] };
+	}
+
+	const section: APISectionComponent = {
+		type: ComponentType.Section,
+		components: [{ type: ComponentType.TextDisplay, content: label }],
+		accessory: menu
+	};
+	const components = message.components.with(index, {
+		...container,
+		components: [...container.components, { type: ComponentType.Separator }, section]
+	});
+	return { ...message, components };
+}
+
+/**
+ * The characters of text a container holds, which Discord counts against the 4000 of a message.
+ */
+function getTextLength(container: APIContainerComponent): number {
+	let length = 0;
+	for (const component of container.components) {
+		if (component.type === ComponentType.TextDisplay) {
+			length += component.content.length;
+		} else if (component.type === ComponentType.Section) {
+			length += component.components.reduce((total, text) => total + text.content.length, 0);
+		}
+	}
+	return length;
 }
 
 /**
@@ -264,20 +316,13 @@ export function withoutAutomodReviewMenu<Message extends { components?: Readonly
 		return null;
 	}
 
-	const rest = components.filter((component) => !isReviewMenuRow(component));
-	return rest.length === components.length ? null : { ...message, components: rest };
-}
-
-function isReviewMenuRow(component: unknown): boolean {
-	if (typeof component !== 'object' || component === null || !('type' in component) || component.type !== ComponentType.ActionRow) {
-		return false;
-	}
-	const { components } = component as { components?: Array<{ type?: unknown }> };
-	return components?.some((inner) => inner.type === ComponentType.OverflowMenu) ?? false;
+	const result = replaceAutomodReviewMenu(components, []);
+	return result === null ? null : { ...message, components: result };
 }
 
 /**
- * Closes the log of a rule: the menu goes, so nobody acts on it any more, and a line under it says who closed it.
+ * Closes the log of a rule: the menu goes, so nobody acts on it any more, and a line says who closed it, where the menu
+ * was (in the container, or under the log when the menu was in a row under it).
  *
  * @param components - The components of the log as Discord sent them.
  * @param note - The line that says who closed it, which pings nobody: the log is edited with no allowed mentions.
@@ -287,9 +332,66 @@ export function dismissAutomodReviewLog<Component extends { type: ComponentType 
 	components: ReadonlyArray<Component>,
 	note: string
 ): Array<Component | APITextDisplayComponent> | null {
-	const rest = withoutAutomodReviewMenu({ components });
-	if (rest === null) {
+	return replaceAutomodReviewMenu(components, [{ type: ComponentType.TextDisplay, content: `-# ${note}` }]);
+}
+
+/**
+ * Puts `replacement` where the review menu of a log is: in place of its section and the separator before it in a
+ * container, or in place of the row under the log.
+ *
+ * @returns The components, `null` when the log has no menu.
+ */
+function replaceAutomodReviewMenu<Component, Replacement>(
+	components: ReadonlyArray<Component>,
+	replacement: ReadonlyArray<Replacement>
+): Array<Component | Replacement> | null {
+	let found = false;
+	const result: Array<Component | Replacement> = [];
+	for (const component of components) {
+		if (isReviewMenuRow(component)) {
+			found = true;
+			result.push(...replacement);
+			continue;
+		}
+
+		const inner = getContainerComponents(component);
+		const index = inner?.findIndex(isReviewMenuSection) ?? -1;
+		if (inner === null || index === -1) {
+			result.push(component);
+			continue;
+		}
+
+		found = true;
+		const from = index > 0 && isOfType(inner[index - 1], ComponentType.Separator) ? index - 1 : index;
+		result.push({ ...component, components: [...inner.slice(0, from), ...replacement, ...inner.slice(index + 1)] });
+	}
+	return found ? result : null;
+}
+
+function isOfType(component: unknown, type: ComponentType): boolean {
+	return typeof component === 'object' && component !== null && 'type' in component && component.type === type;
+}
+
+function getContainerComponents(component: unknown): ReadonlyArray<unknown> | null {
+	if (!isOfType(component, ComponentType.Container)) {
 		return null;
 	}
-	return [...rest.components, { type: ComponentType.TextDisplay, content: `-# ${note}` }];
+	const { components } = component as { components?: unknown };
+	return Array.isArray(components) ? components : null;
+}
+
+function isReviewMenuSection(component: unknown): boolean {
+	if (!isOfType(component, ComponentType.Section)) {
+		return false;
+	}
+	const { accessory } = component as { accessory?: unknown };
+	return isOfType(accessory, ComponentType.OverflowMenu);
+}
+
+function isReviewMenuRow(component: unknown): boolean {
+	if (!isOfType(component, ComponentType.ActionRow)) {
+		return false;
+	}
+	const { components } = component as { components?: Array<{ type?: unknown }> };
+	return components?.some((inner) => inner.type === ComponentType.OverflowMenu) ?? false;
 }
