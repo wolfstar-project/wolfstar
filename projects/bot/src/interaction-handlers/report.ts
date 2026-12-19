@@ -222,7 +222,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		const guildT = await fetchGuildTranslator(report.guildId);
 		const lines = [guildT(StatusKeys[verb], { moderator: userMention(interaction.user.id), case: entry.id })];
 		if (options.includes(ReportOptions.Delete)) {
-			if (await this.deleteMessage(report, interaction.user.id)) lines.push(guildT('commands/report:statusDeleted'));
+			if (await this.deleteMessage(report, interaction.user.id)) lines.push(guildT('commands/report:statusMessageDeleted'));
 			else warnings.push(t('commands/report:deleteFailed'));
 		}
 
@@ -332,7 +332,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		const lines = [guildT('commands/report:statusDismissed', { moderator: userMention(interaction.user.id) })];
 		const warnings: string[] = [];
 		if (options.includes(ReportOptions.Delete)) {
-			if (await this.deleteMessage(report, interaction.user.id)) lines.push(guildT('commands/report:statusDeleted'));
+			if (await this.deleteMessage(report, interaction.user.id)) lines.push(guildT('commands/report:statusMessageDeleted'));
 			else warnings.push(t('commands/report:deleteFailed'));
 		}
 		if (options.includes(ReportOptions.Block)) {
@@ -341,7 +341,7 @@ export class UserInteractionHandler extends InteractionHandler {
 				(current) => ({ reportsBlockedUsers: [...new Set([...current.reportsBlockedUsers, report.reporterId])] }),
 				interaction.user.id
 			);
-			lines.push(guildT('commands/report:statusBlocked'));
+			lines.push(guildT('commands/report:statusReporterBlocked'));
 		}
 
 		await deferred.update({ components: closeReport(components, lines.join('\n')), allowed_mentions: { parse: [] } });

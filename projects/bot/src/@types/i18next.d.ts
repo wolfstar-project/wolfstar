@@ -2122,13 +2122,13 @@ declare module "i18next" {
         statusKick: "✅ **Kicked** by {{moderator}} · case #{{case, number}}";
         statusBan: "✅ **Banned** by {{moderator}} · case #{{case, number}}";
         statusDismissed: "🚫 **Dismissed** by {{moderator}}";
-        statusDeleted: "🗑️ Message deleted";
+        statusMessageDeleted: "🗑️ Message deleted";
         blocked: "You cannot send reports in this server.";
         alreadyClosed: "This report is already closed.";
         statusNote: "📝 **Noted** by {{moderator}} · case #{{case, number}}";
         statusMute: "✅ **Muted** by {{moderator}} · case #{{case, number}}";
         statusSoftban: "✅ **Softbanned** by {{moderator}} · case #{{case, number}}";
-        statusBlocked: "⛔ Reporter blocked from reporting";
+        statusReporterBlocked: "⛔ Reporter blocked from reporting";
         notifyActioned: "The moderators of **{{guild}}** reviewed your report about {{target}} and took action. Thank you for reporting.";
         notifyNoted: "The moderators of **{{guild}}** reviewed your report about {{target}} and made a note of it. Thank you for reporting.";
         notifyDismissed: "The moderators of **{{guild}}** reviewed your report about {{target}} and decided not to take action.";
