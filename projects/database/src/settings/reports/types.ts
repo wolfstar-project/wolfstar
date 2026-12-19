@@ -52,6 +52,12 @@ export interface Report {
 	 */
 	createdAt: number;
 	closedAt: number | null;
+
+	/**
+	 * The message of the report in `reports.channel`, `null` for both until it is sent.
+	 */
+	logChannelId: Snowflake | null;
+	logMessageId: Snowflake | null;
 }
 
 /**

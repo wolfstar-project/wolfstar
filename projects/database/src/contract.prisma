@@ -730,6 +730,9 @@ namespace public {
     moderatorId BigInt?               @map("moderator_id")
     createdAt   TimestampString(3)    @default(now()) @map("created_at")
     closedAt    TimestampString(3)?   @map("closed_at")
+    // The message of the report in `reports.channel`, which is closed when the dashboard acts on the report.
+    logChannelId BigInt?              @map("log_channel_id")
+    logMessageId BigInt?              @map("log_message_id")
     guild       Guild                 @relation(fields:[guildId], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "Report_guild_id_fkey", index: false)
 
     @@index([guildId, id], map: "Report_guild_id_id_idx")

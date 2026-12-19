@@ -37,6 +37,38 @@ export interface ModeratedCase {
  * @returns The case and the member, or `null` when the request was answered.
  */
 export async function resolveModeratedCase(request: ApiAuthRequest, response: Route.Response): Promise<ModeratedCase | null> {
+	const moderator = await resolveModerator(request, response, PermissionFlagsBits.ManageGuild);
+	if (moderator === null) return null;
+
+	const { guildId, moderatorId } = moderator;
+	const reference = parseCaseReference(request.params.case);
+	const moderation = await getModeration(guildId);
+	const entry =
+		reference === null
+			? null
+			: reference.hash === undefined
+				? await moderation.fetch(reference.id)
+				: await moderation.fetchByHash(reference.hash);
+	if (entry === null) {
+		response.error(HttpCodes.NotFound);
+		return null;
+	}
+
+	return { entry, moderatorId };
+}
+
+/**
+ * Checks that who makes a request is a moderator of the guild of its path: the moderator roles, an administrator or the
+ * owner, or, in a server with no moderator roles, a member with `fallback`. The request is answered when they are not,
+ * or when the guild or the member cannot be found.
+ *
+ * @returns The guild and the member, or `null` when the request was answered.
+ */
+export async function resolveModerator(
+	request: ApiAuthRequest,
+	response: Route.Response,
+	fallback: bigint
+): Promise<{ guildId: string; moderatorId: string } | null> {
 	const guildId = request.params.guild;
 
 	const guild = await container.gatewayClient.guilds.resolve(guildId);
@@ -56,27 +88,14 @@ export async function resolveModeratedCase(request: ApiAuthRequest, response: Ro
 	const allowed = await hasCommandPermissionLevel(
 		{ guildId, member: { user: { id: moderatorId }, roles: member.roles.ids, permissions: permissions.bitField.toString() } },
 		CommandPermissionLevel.Moderator,
-		PermissionFlagsBits.ManageGuild
+		fallback
 	);
 	if (!allowed) {
 		response.error(HttpCodes.Forbidden);
 		return null;
 	}
 
-	const reference = parseCaseReference(request.params.case);
-	const moderation = await getModeration(guildId);
-	const entry =
-		reference === null
-			? null
-			: reference.hash === undefined
-				? await moderation.fetch(reference.id)
-				: await moderation.fetchByHash(reference.hash);
-	if (entry === null) {
-		response.error(HttpCodes.NotFound);
-		return null;
-	}
-
-	return { entry, moderatorId };
+	return { guildId, moderatorId };
 }
 
 /**
@@ -192,7 +211,7 @@ export function parseCaseCloseBody(body: unknown): ParsedBody<CaseCloseBody> {
 	return errors.length === 0 ? { data: { reason: reason ?? null, notify } } : { errors };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 

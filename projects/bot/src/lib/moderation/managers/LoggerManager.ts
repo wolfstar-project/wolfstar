@@ -114,7 +114,11 @@ export class LoggerManager {
 		}
 
 		const result = await toErrorCodeResult(sendLogMessage(channel, options.key, messageOptions));
-		if (result.isOk()) return true;
+		if (result.isOk()) {
+			const messageId = result.unwrap();
+			if (messageId !== null) await options.onSent?.(channel.id, messageId);
+			return true;
+		}
 
 		const code = result.unwrapErr();
 		this.#logError(code, channel.id, 'Failed to send message in');
@@ -181,6 +185,10 @@ export interface LoggerManagerSendOptions {
 	 * {@linkcode makeMessage}.
 	 */
 	onAbort?: () => void;
+	/**
+	 * The function to call with the message once the bot sent it, which a log sent through a webhook is not.
+	 */
+	onSent?: (channelId: Snowflake, messageId: Snowflake) => Awaitable<void>;
 }
 
 export type LoggerManagerSendMessageOptions = MessageCreateOptions | EmbedBuilder | EmbedBuilder[] | null;
