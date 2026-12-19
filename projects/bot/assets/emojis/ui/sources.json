@@ -44,6 +44,11 @@
 			"cell": "Block",
 			"node": "2191:30",
 			"note": "The block glyph of the Discord assets (FceMr35xhFceYDg1ZRMsfS, 2015:1270), as wide as Checked"
+		},
+		"module_anti_raid": {
+			"cell": "Anti-Raid",
+			"node": "2192:40",
+			"note": "The shield of Anti-Nuke with the star of the raid glyph of the Discord assets (FceMr35xhFceYDg1ZRMsfS, 2016:6278) in place of the exclamation mark"
 		}
 	}
 }
