@@ -4,6 +4,7 @@ import { createLogMessage } from '#utils/functions';
 import { EmbedBuilder } from '@discordjs/builders';
 import { container } from '@wolfstar/http-framework';
 import { ComponentType, MessageFlags } from 'discord-api-types/v10';
+import type { APIContainerComponent } from 'discord-api-types/v10';
 
 vi.mock('#utils/functions', async (importOriginal) => ({
 	...(await importOriginal<{ createLogMessage: typeof createLogMessage }>()),
@@ -62,9 +63,9 @@ describe('the log of an infringement of a rule', () => {
 	/**
 	 * The section at the bottom of the container of a log, whose accessory is the review menu.
 	 */
-	const reviewSection = (log: { components: Array<{ type: ComponentType }> }) => {
-		const container = log.components[0] as { components: Array<{ type: ComponentType; accessory?: { type: ComponentType } }> };
-		return container.components.at(-1);
+	const reviewSection = (components: ReadonlyArray<{ type: ComponentType }>) => {
+		const logContainer = components.find((component): component is APIContainerComponent => component.type === ComponentType.Container);
+		return logContainer?.components.at(-1);
 	};
 
 	test('GIVEN a rule that logs an embed THEN it is sent as components, with the review menu at the bottom of them', async () => {
@@ -74,7 +75,7 @@ describe('the log of an infringement of a rule', () => {
 
 		expect(log.flags).toBe(MessageFlags.IsComponentsV2);
 		expect(log.components.map((component) => component.type)).toEqual([ComponentType.Container]);
-		expect(reviewSection(log)).toMatchObject({ type: ComponentType.Section, accessory: { type: ComponentType.OverflowMenu } });
+		expect(reviewSection(log.components)).toMatchObject({ type: ComponentType.Section, accessory: { type: ComponentType.OverflowMenu } });
 		expect(JSON.stringify(log.components[0])).toContain('bad words');
 	});
 
@@ -90,6 +91,6 @@ describe('the log of an infringement of a rule', () => {
 
 		expect(log.components).toHaveLength(1);
 		expect(JSON.stringify(log.components[0])).toContain('bad words');
-		expect(reviewSection(log)).toMatchObject({ type: ComponentType.Section, accessory: { type: ComponentType.OverflowMenu } });
+		expect(reviewSection(log.components)).toMatchObject({ type: ComponentType.Section, accessory: { type: ComponentType.OverflowMenu } });
 	});
 });
