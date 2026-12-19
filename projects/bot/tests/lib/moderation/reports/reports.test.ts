@@ -47,6 +47,8 @@ function createReport(overrides: Partial<Report> = {}): Report {
 		moderatorId: null,
 		createdAt: 1_700_000_000_000,
 		closedAt: null,
+		logChannelId: null,
+		logMessageId: null,
 		...overrides
 	};
 }

@@ -1,0 +1,70 @@
+[
+	{
+		"id": "column.public.Report.log_channel_id",
+		"label": "Add column \"log_channel_id\" to \"Report\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "column",
+				"name": "log_channel_id",
+				"table": "Report"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure column \"log_channel_id\" is missing",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "Report", "log_channel_id"]
+			}
+		],
+		"execute": [
+			{
+				"description": "add column \"log_channel_id\"",
+				"sql": "ALTER TABLE \"public\".\"Report\" ADD COLUMN \"log_channel_id\" int8"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"log_channel_id\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "Report", "log_channel_id"]
+			}
+		]
+	},
+	{
+		"id": "column.public.Report.log_message_id",
+		"label": "Add column \"log_message_id\" to \"Report\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "column",
+				"name": "log_message_id",
+				"table": "Report"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure column \"log_message_id\" is missing",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "Report", "log_message_id"]
+			}
+		],
+		"execute": [
+			{
+				"description": "add column \"log_message_id\"",
+				"sql": "ALTER TABLE \"public\".\"Report\" ADD COLUMN \"log_message_id\" int8"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"log_message_id\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "Report", "log_message_id"]
+			}
+		]
+	}
+]

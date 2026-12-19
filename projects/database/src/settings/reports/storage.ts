@@ -29,7 +29,9 @@ function toReport(row: Row): Report {
 		caseId: row.caseId,
 		moderatorId: row.moderatorId === null ? null : String(row.moderatorId),
 		createdAt: toMilliseconds(row.createdAt)!,
-		closedAt: toMilliseconds(row.closedAt)
+		closedAt: toMilliseconds(row.closedAt),
+		logChannelId: row.logChannelId === null ? null : String(row.logChannelId),
+		logMessageId: row.logMessageId === null ? null : String(row.logMessageId)
 	};
 }
 
@@ -134,6 +136,24 @@ export async function setReportCase(db: Database, guildId: Snowflake, reportId: 
 	if (!isRowId(reportId)) return;
 
 	await db.orm.public.Report.where({ id: BigInt(reportId), guildId: BigInt(guildId) }).updateAndCount({ caseId });
+}
+
+/**
+ * Keeps the message of a report in `reports.channel`, once it is sent, so the dashboard can close it too.
+ */
+export async function setReportLogMessage(
+	db: Database,
+	guildId: Snowflake,
+	reportId: string,
+	channelId: Snowflake,
+	messageId: Snowflake
+): Promise<void> {
+	if (!isRowId(reportId)) return;
+
+	await db.orm.public.Report.where({ id: BigInt(reportId), guildId: BigInt(guildId) }).updateAndCount({
+		logChannelId: BigInt(channelId),
+		logMessageId: BigInt(messageId)
+	});
 }
 
 /**

@@ -9,7 +9,7 @@ import type { StatusKind } from '#utils/status';
 import { cutText } from '@sapphire/utilities';
 import { container } from '@wolfstar/http-framework';
 import type { Snowflake } from 'discord-api-types/v10';
-import { createReport, deleteReport, type Report, type ReportStatus } from 'wolfstar-database';
+import { createReport, deleteReport, setReportLogMessage, type Report, type ReportStatus } from 'wolfstar-database';
 
 /**
  * The avatar of the reported user, which the report shows next to who is reported.
@@ -143,7 +143,9 @@ export async function submitReportOutcome(
 				renderReport(await fetchGuildTranslator(guildId), report, settings.reportsRole, {
 					avatarUrl: await fetchReportAvatar(report.targetId),
 					timeFormat: settings.timeFormat
-				})
+				}),
+			// The dashboard closes the message when it acts on the report:
+			onSent: (channelId, messageId) => setReportLogMessage(prisma, guildId, report.id, channelId, messageId)
 		});
 	} catch (error) {
 		container.logger.error(`[REPORTS] Could not send the report ${report.id}:`, error);
