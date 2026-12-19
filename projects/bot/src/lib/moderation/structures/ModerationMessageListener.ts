@@ -1,6 +1,6 @@
 import { readSettings } from '#lib/database';
 import { sendAutoModerationRuleLog } from '#lib/moderation/automod/log';
-import { embedToLogOptions, getAutomodReviewMenu, isEmbedLog, withAutomodReviewMenu } from '#lib/moderation/automod/review';
+import { embedToLogOptions, getAutomodReviewLabel, getAutomodReviewMenu, isEmbedLog, withAutomodReviewMenu } from '#lib/moderation/automod/review';
 import { formatAutoModerationResponse } from '#lib/moderation/automod/response';
 import {
 	addAutoModerationRuleStrike,
@@ -295,7 +295,7 @@ export abstract class ModerationMessageListener<T = unknown, Type extends AutoMo
 
 	/**
 	 * The log of an infringement, which is what {@linkcode onLogMessage} makes with the menu a moderator acts on it with
-	 * under it, see `lib/moderation/automod/review.ts`.
+	 * at its bottom, see `lib/moderation/automod/review.ts`.
 	 *
 	 * @remarks The menu is a component, and a message that has components of this kind is made of components only: the
 	 * embeds the rules make are written as a message of components (the same colour, text, footer and time) first.
@@ -315,13 +315,14 @@ export abstract class ModerationMessageListener<T = unknown, Type extends AutoMo
 				})
 			: made;
 
-		const menu = getAutomodReviewMenu(createTranslator(language), {
+		const t = createTranslator(language);
+		const menu = getAutomodReviewMenu(t, {
 			guildId: message.guildId,
 			channelId: message.channelId,
 			messageId: message.id,
 			userId: message.author.id
 		});
-		return withAutomodReviewMenu(log, menu);
+		return withAutomodReviewMenu(log, menu, getAutomodReviewLabel(t));
 	}
 
 	/**

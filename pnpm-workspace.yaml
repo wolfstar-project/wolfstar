@@ -15,6 +15,7 @@ allowBuilds:
 overrides:
     ansi-regex: ^5.0.1
     discord-api-types: ^0.38.64
+    # One copy for the bot and the plugins: a second one has its own container and piece stores.
     '@wolfstar/http-framework': ^7.3.1
     minimist: ^1.2.8
     vite: ^8.4.2

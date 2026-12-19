@@ -4,11 +4,26 @@ import { claimReport, releaseReport, ReportCooldownSeconds, type ReportSubject }
 import { renderReport, ReportContentMaximumLength } from '#lib/moderation/reports/render';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { getLogger } from '#utils/functions';
+import { getDisplayAvatar } from '#utils/util';
 import type { StatusKind } from '#utils/status';
 import { cutText } from '@sapphire/utilities';
 import { container } from '@wolfstar/http-framework';
 import type { Snowflake } from 'discord-api-types/v10';
 import { createReport, deleteReport, type Report, type ReportStatus } from 'wolfstar-database';
+
+/**
+ * The avatar of the reported user, which the report shows next to who is reported.
+ *
+ * @returns Its URL, or `null` when the user cannot be read: the report is sent without it.
+ */
+async function fetchReportAvatar(userId: Snowflake): Promise<string | null> {
+	try {
+		return getDisplayAvatar(await container.gatewayClient.users.fetch(userId), { size: 128 });
+	} catch (error) {
+		container.logger.debug(`[REPORTS] Could not read the avatar of ${userId}:`, error);
+		return null;
+	}
+}
 
 /**
  * The function to translate with in the language of a guild, which what the moderators read is written in.
@@ -124,7 +139,11 @@ export async function submitReportOutcome(
 			key: 'reportsChannel',
 			channelId: settings.reportsChannel,
 			// The report is for the moderators, so it is written in the language of the guild:
-			makeMessage: async () => renderReport(await fetchGuildTranslator(guildId), report, settings.reportsRole, false, settings.timeFormat)
+			makeMessage: async () =>
+				renderReport(await fetchGuildTranslator(guildId), report, settings.reportsRole, {
+					avatarUrl: await fetchReportAvatar(report.targetId),
+					timeFormat: settings.timeFormat
+				})
 		});
 	} catch (error) {
 		container.logger.error(`[REPORTS] Could not send the report ${report.id}:`, error);

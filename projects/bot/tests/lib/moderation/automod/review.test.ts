@@ -80,23 +80,59 @@ describe('the review menu under the log of a rule', () => {
 		expect(decodeAutomodReviewId([target.userId, `ban:${target.channelId}:${target.messageId}:extra`])).toBeNull();
 	});
 
-	test('GIVEN a log of components THEN the menu is in a row of its own under it', () => {
-		const container = { type: ComponentType.Container, components: [] } as never;
+	const text = (content: string) => ({ type: ComponentType.TextDisplay as const, content });
+	const label = '**Review this log**';
+
+	test('GIVEN a log of components THEN the menu is in a section at the bottom of its container', () => {
+		const container = { type: ComponentType.Container as const, components: [text('bad words')] };
 		const menu = getAutomodReviewMenu(t, target);
 
-		const log = withAutomodReviewMenu({ components: [container], flags: 32_768 }, menu);
+		const log = withAutomodReviewMenu({ components: [container], flags: 32_768 }, menu, label);
 
 		expect(log.flags).toBe(32_768);
+		expect(log.components).toEqual([
+			{
+				...container,
+				components: [
+					text('bad words'),
+					{ type: ComponentType.Separator },
+					{ type: ComponentType.Section, components: [text(label)], accessory: menu }
+				]
+			}
+		]);
+	});
+
+	test('GIVEN a log whose text leaves no room for the label THEN the menu is in a row of its own under it', () => {
+		const container = { type: ComponentType.Container as const, components: [text('x'.repeat(4000 - label.length + 1))] };
+		const menu = getAutomodReviewMenu(t, target);
+
+		const log = withAutomodReviewMenu({ components: [container] }, menu, label);
+
 		expect(log.components).toEqual([container, { type: ComponentType.ActionRow, components: [menu] }]);
 	});
 
-	test('GIVEN a log with the menu THEN it is taken off, and a log without it has nothing to take off', () => {
-		const container = { type: ComponentType.Container, components: [] } as never;
-		const log = withAutomodReviewMenu({ components: [container], flags: 32_768 }, getAutomodReviewMenu(t, target));
+	test('GIVEN a log without a container THEN the menu is in a row of its own under it', () => {
+		const menu = getAutomodReviewMenu(t, target);
+
+		const log = withAutomodReviewMenu({ components: [text('bad words')] }, menu, label);
+
+		expect(log.components).toEqual([text('bad words'), { type: ComponentType.ActionRow, components: [menu] }]);
+	});
+
+	test('GIVEN a log with the menu THEN it is taken off with its separator, and a log without it has nothing to take off', () => {
+		const container = { type: ComponentType.Container as const, components: [text('bad words')] };
+		const log = withAutomodReviewMenu({ components: [container], flags: 32_768 }, getAutomodReviewMenu(t, target), label);
 
 		expect(withoutAutomodReviewMenu(log)).toEqual({ components: [container], flags: 32_768 });
 		expect(withoutAutomodReviewMenu({ components: [container] })).toBeNull();
 		expect(withoutAutomodReviewMenu({})).toBeNull();
+	});
+
+	test('GIVEN a log sent with the menu in a row under it THEN the row is taken off', () => {
+		const container = { type: ComponentType.Container as const, components: [] };
+		const row = { type: ComponentType.ActionRow, components: [getAutomodReviewMenu(t, target)] };
+
+		expect(withoutAutomodReviewMenu({ components: [container, row] })).toEqual({ components: [container] });
 	});
 
 	test('GIVEN the embed of a rule THEN its colour, text, footer and time are kept', () => {
@@ -127,14 +163,20 @@ describe('the review menu under the log of a rule', () => {
 		expect(getAutomodReviewCommands(encodeAutomodReviewId(target, verb))).toEqual(commands);
 	});
 
-	test('GIVEN a log that is closed THEN the menu goes and the line that says who closed it is under it', () => {
-		const container = { type: ComponentType.Container, components: [] } as never;
-		const log = withAutomodReviewMenu({ components: [container] }, getAutomodReviewMenu(t, target));
+	test('GIVEN a log that is closed THEN the line that says who closed it takes the place of the menu in the container', () => {
+		const container = { type: ComponentType.Container as const, components: [text('bad words')] };
+		const log = withAutomodReviewMenu({ components: [container] }, getAutomodReviewMenu(t, target), label);
 
 		expect(dismissAutomodReviewLog(log.components, 'Ignored by <@1>.')).toEqual([
-			container,
-			{ type: ComponentType.TextDisplay, content: '-# Ignored by <@1>.' }
+			{ ...container, components: [text('bad words'), text('-# Ignored by <@1>.')] }
 		]);
+	});
+
+	test('GIVEN a log with the menu in a row under it THEN the line that says who closed it takes the place of the row', () => {
+		const container = { type: ComponentType.Container as const, components: [] };
+		const row = { type: ComponentType.ActionRow, components: [getAutomodReviewMenu(t, target)] };
+
+		expect(dismissAutomodReviewLog([container, row] as never, 'Ignored by <@1>.')).toEqual([container, text('-# Ignored by <@1>.')]);
 	});
 
 	test('GIVEN a log without the menu THEN it was closed already and nothing changes', () => {

@@ -1,25 +1,33 @@
 import { fetchUserReportEnabled, readSettings, writeSettings } from '#lib/database';
-import { deleteMarkedMessage } from '#lib/moderation/logs/ownDeletes';
+import type { ModerationManager } from '#lib/moderation';
 import { getAction } from '#lib/moderation/actions';
 import type { ModerationAction } from '#lib/moderation/actions/base/ModerationAction';
+import { addCaseDetails } from '#lib/moderation/caseEdits';
 import { checkTargetCanBeModerated } from '#lib/moderation/common/checks';
 import type { DirectMessageFailure } from '#lib/moderation/common/directMessage';
 import { describeDirectMessageFailure, quoteLines } from '#lib/moderation/common/wording';
-import { decodeReportId, isReportMenuVerb, isReportModerationVerb, type ReportAction, type ReportModerationVerb } from '#lib/moderation/reports/ids';
+import { deleteMarkedMessage } from '#lib/moderation/logs/ownDeletes';
+import { decodeReportId, isReportModerationVerb, type ReportAction, type ReportModerationVerb } from '#lib/moderation/reports/ids';
 import { takePendingReport } from '#lib/moderation/reports/pending';
 import {
-	addReportNote,
 	closeReport,
+	getReportDismissOptions,
 	renderReportActionModal,
+	renderReportDismissModal,
+	ReportActionInputId,
 	ReportDurationInputId,
+	ReportOptions,
+	ReportOptionsInputId,
 	ReportReasonInputId,
-	setReportReporterBlocked
+	ReportStaffNoteInputId
 } from '#lib/moderation/reports/render';
 import { fetchGuildTranslator, notifyReporter, submitReportOutcome } from '#lib/moderation/reports/submit';
+import { renderCaseList } from '#lib/structures/case-menu';
 import { CommandPermissionLevel, hasCommandPermissionLevel } from '#lib/structures/commands/permissions';
 import { createTranslator, type TranslationKey, type Translator } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
-import { getModalValue } from 'wolfstar-shared';
+import { getModalValue, getModalValues } from 'wolfstar-shared';
+import { getModeration, readTimeFormat } from '#utils/functions';
 import { TypeVariation } from '#utils/moderationConstants';
 import { resolveTimeSpan } from '#utils/resolvers';
 import { renderStatus, type StatusKind } from '#utils/status';
@@ -27,8 +35,8 @@ import { userMention } from '@discordjs/formatters';
 import { isNullishOrEmpty } from '@sapphire/utilities';
 import { InteractionHandler, ModalSubmitInteraction, UserError, container } from '@wolfstar/http-framework';
 import { getDefaultExpiredReply } from '@wolfstar/http-framework-utilities';
-import { getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
-import { PermissionFlagsBits, RESTJSONErrorCodes, type Snowflake } from 'discord-api-types/v10';
+import { getSupportedUserLanguageT, type AnyNamespace, type TFunction } from '@wolfstar/plugin-i18next';
+import { PermissionFlagsBits, RESTJSONErrorCodes, type APIMessageTopLevelComponent, type Snowflake } from 'discord-api-types/v10';
 import { closeReport as closeStoredReport, fetchReport, reopenReport, setReportCase, type Report } from 'wolfstar-database';
 
 type ModalInteraction = InteractionHandler.ModalInteraction;
@@ -60,8 +68,13 @@ const StatusKeys = {
 const ActionsWithoutMember: readonly ReportModerationVerb[] = ['softban', 'ban'];
 
 /**
- * Handles the modal a member writes the reason of a report in, and the components and the modals the moderators act on
- * a report with, see `lib/moderation/reports`.
+ * How long a timeout taken from a report lasts when the moderator leaves its duration empty.
+ */
+const DefaultTimeoutDuration = '1h';
+
+/**
+ * Handles the modal a member writes the reason of a report in, and the buttons and the modals the moderators act on a
+ * report with, see `lib/moderation/reports`.
  *
  * @remarks
  *
@@ -98,30 +111,31 @@ export class UserInteractionHandler extends InteractionHandler {
 			return fail(t('preconditions:moderator', { command: { name: this.name } }));
 		}
 
+		// The history is of the member, so it is listed for a closed report too:
+		if (action.verb === 'history' && !isModal) return this.history(interaction as ComponentInteraction, guildId, action.id);
+
 		const report = await fetchReport(container.prisma.orm, guildId, action.id);
 		if (report === null) return fail(getDefaultExpiredReply());
 		if (report.status !== 'Open') return interaction.reply(renderStatus('info', t('commands/report:alreadyClosed')));
 
 		if (isModal) {
-			if (!isReportModerationVerb(action.verb)) return fail(getDefaultExpiredReply());
-			return this.moderate(interaction as ModalInteraction, report, action.verb, t);
+			const modal = interaction as ModalInteraction;
+			if (action.verb === 'action') return this.moderate(modal, report, t);
+			if (action.verb === 'dismiss') return this.dismiss(modal, report, t, getModalValues(modal.data.components, ReportOptionsInputId));
+			return fail(getDefaultExpiredReply());
 		}
 
 		const component = interaction as ComponentInteraction;
-		// The menu stands for the action that was picked in it:
-		const verb = action.verb === 'menu' ? getSelectValue(component) : action.verb;
-		if (verb === null || (action.verb === 'menu' && !isReportMenuVerb(verb))) return fail(getDefaultExpiredReply());
-
-		if (isReportModerationVerb(verb)) return component.showModal(renderReportActionModal(t, report.id, verb));
-		switch (verb) {
-			case 'block':
-				return this.setBlocked(component, report, t, true);
-			case 'unblock':
-				return this.setBlocked(component, report, t, false);
-			case 'delete':
-				return this.deleteMessage(component, report, t);
-			case 'dismiss':
-				return this.dismiss(component, report, t);
+		const settings = await readSettings(guildId);
+		switch (action.verb) {
+			case 'action':
+				return component.showModal(renderReportActionModal(t, report, settings.messagesModerationDm));
+			case 'dismiss': {
+				const options = getReportDismissOptions(t, report, settings.reportsBlockedUsers.includes(report.reporterId));
+				// With nothing else to offer, a modal would only ask to confirm:
+				if (options.length === 0) return this.dismiss(component, report, t, []);
+				return component.showModal(renderReportDismissModal(t, report, options));
+			}
 			default:
 				return fail(getDefaultExpiredReply());
 		}
@@ -140,11 +154,38 @@ export class UserInteractionHandler extends InteractionHandler {
 	}
 
 	/**
-	 * Takes the moderation action a moderator confirmed, then closes the report.
+	 * Lists the cases of the reported member, in the case menu, to the moderator who asked.
 	 */
-	private async moderate(interaction: ModalInteraction, report: Report, verb: ReportModerationVerb, t: Translator) {
+	private async history(interaction: ComponentInteraction, guildId: Snowflake, reportId: string) {
+		const report = await fetchReport(container.prisma.orm, guildId, reportId);
+		if (report === null) return interaction.reply(renderStatus('error', getDefaultExpiredReply()));
+
+		const moderation = await getModeration(guildId);
+		const entries = await moderation.fetch({ userId: report.targetId });
+		return interaction.reply(
+			renderCaseList(
+				{
+					t: getSupportedUserLanguageT(interaction) as TFunction<AnyNamespace>,
+					ownerId: interaction.user.id,
+					ephemeral: true,
+					timeFormat: await readTimeFormat(guildId)
+				},
+				{ filter: 'all', userId: report.targetId, page: 0 },
+				[...entries.values()]
+			)
+		);
+	}
+
+	/**
+	 * Takes the moderation action a moderator picked in the modal of `Take Action`, then closes the report.
+	 */
+	private async moderate(interaction: ModalInteraction, report: Report, t: Translator) {
 		const { message } = interaction;
 		if (message === undefined) return interaction.reply(renderStatus('error', getDefaultExpiredReply()));
+
+		const verb = getModalValue(interaction.data.components, ReportActionInputId) ?? '';
+		if (!isReportModerationVerb(verb)) return interaction.reply(renderStatus('error', t('commands/report:actionMissing')));
+		const options = getModalValues(interaction.data.components, ReportOptionsInputId);
 
 		// The action may take longer than Discord waits for an answer:
 		const deferred = await interaction.deferUpdate();
@@ -160,10 +201,10 @@ export class UserInteractionHandler extends InteractionHandler {
 		});
 		if (!closed) return followup('info', t('commands/report:alreadyClosed'));
 
-		let caseId: number;
+		let entry: ModerationManager.Entry;
 		let directMessageFailure: DirectMessageFailure | null;
 		try {
-			({ caseId, directMessageFailure } = await this.applyAction(interaction, report, verb, t));
+			({ entry, directMessageFailure } = await this.applyAction(interaction, report, verb, options.includes(ReportOptions.Notify), t));
 		} catch (error) {
 			await reopenReport(prisma, report.guildId, report.id);
 			// The checks and the actions throw the translated reason, or an error that holds its key:
@@ -176,34 +217,44 @@ export class UserInteractionHandler extends InteractionHandler {
 			return followup('error', t('commands/report:actionFailed'));
 		}
 
-		await setReportCase(prisma, report.guildId, report.id, caseId);
+		await setReportCase(prisma, report.guildId, report.id, entry.id);
+		const warnings = await addCaseDetails(entry, { staffNote: getModalValue(interaction.data.components, ReportStaffNoteInputId) }, t);
 		const guildT = await fetchGuildTranslator(report.guildId);
-		const status = guildT(StatusKeys[verb], { moderator: userMention(interaction.user.id), case: caseId });
-		await deferred.update({ components: closeReport(message.components ?? [], status), allowed_mentions: { parse: [] } });
+		const lines = [guildT(StatusKeys[verb], { moderator: userMention(interaction.user.id), case: entry.id })];
+		if (options.includes(ReportOptions.Delete)) {
+			if (await this.deleteMessage(report, interaction.user.id)) lines.push(guildT('commands/report:statusMessageDeleted'));
+			else warnings.push(t('commands/report:deleteFailed'));
+		}
+
+		await deferred.update({ components: closeReport(message.components ?? [], lines.join('\n')), allowed_mentions: { parse: [] } });
 		await notifyReporter(report, 'Actioned', verb);
-		const done = t('commands/report:actionDone', { case: caseId });
+
 		// The case is made whether or not the member could be told, which the moderator who confirmed it is told:
-		if (directMessageFailure === null) return followup('success', done);
-		return followup('warning', `${done}\n${quoteLines(describeDirectMessageFailure(t, directMessageFailure))}`);
+		if (directMessageFailure !== null) warnings.unshift(describeDirectMessageFailure(t, directMessageFailure));
+		const done = t('commands/report:actionDone', { case: entry.id });
+		if (warnings.length === 0) return followup('success', done);
+		return followup('warning', `${done}\n${quoteLines(warnings.join('\n'))}`);
 	}
 
 	/**
 	 * Runs the checks of the moderation commands and applies the action.
 	 *
-	 * @returns The ID of the case that was created, and why the member could not be sent the direct message, if so.
+	 * @returns The case that was created, and why the member could not be sent the direct message, if so.
 	 * @throws The translated reason the action cannot be taken.
 	 */
-	private async applyAction(interaction: ModalInteraction, report: Report, verb: ReportModerationVerb, t: Translator) {
+	private async applyAction(interaction: ModalInteraction, report: Report, verb: ReportModerationVerb, notify: boolean, t: Translator) {
 		const { gatewayClient } = container;
 		const moderationAction = getAction(ModerationTypes[verb]);
 
-		// The modal only requires a character, and a note that says nothing is no note:
+		// A note is its reason, so it cannot be empty:
 		const reason = (getModalValue(interaction.data.components, ReportReasonInputId) ?? '').trim();
 		if (verb === 'note' && isNullishOrEmpty(reason)) throw t('commands/report:noteRequired');
 
 		let duration: number | null = null;
-		const parameter = (getModalValue(interaction.data.components, ReportDurationInputId) ?? '').trim();
-		if (parameter.length > 0 || moderationAction.durationRequired) {
+		let parameter = (getModalValue(interaction.data.components, ReportDurationInputId) ?? '').trim();
+		if (parameter.length === 0 && verb === 'timeout') parameter = DefaultTimeoutDuration;
+		// A duration is only read for an action that can be undone when it ends, the others have none:
+		if (parameter.length > 0 && (moderationAction.durationRequired || moderationAction.isUndoActionAvailable)) {
 			const limits = { minimum: moderationAction.minimumDuration, maximum: moderationAction.maximumDuration };
 			duration = resolveTimeSpan(parameter, limits).match({
 				ok: (value) => value,
@@ -228,81 +279,46 @@ export class UserInteractionHandler extends InteractionHandler {
 		const settings = await readSettings(report.guildId);
 		const data: ModerationAction.Data = {
 			moderator: settings.messagesModeratorNameDisplay ? moderator : null,
-			sendDirectMessage: settings.messagesModerationDm && (await fetchUserReportEnabled(target.id))
+			// The moderator decides in the modal, the member still decides in `/settings user`:
+			sendDirectMessage: notify && moderationAction.isDirectMessageAvailable && (await fetchUserReportEnabled(target.id))
 		};
 		const entry = await moderationAction.apply(
 			guild,
 			{ user: target, moderator, reason: isNullishOrEmpty(reason) ? null : reason, duration },
 			data
 		);
-		return { caseId: entry.id, directMessageFailure: data.directMessageFailure ?? null };
+		return { entry, directMessageFailure: data.directMessageFailure ?? null };
 	}
 
 	/**
-	 * Stops the member who made the report from making more of them, or lets them report again, and notes it on the
-	 * report, which stays open. Its menu then offers the opposite.
+	 * Deletes the reported message, marked as a deletion of the report the moderator asked for.
 	 *
-	 * @remarks Blocking is how the moderators stop who abuses of the reports when they are anonymous: the member is
-	 * blocked without being named.
+	 * @returns Whether it is gone, which a message that was already gone is.
 	 */
-	private async setBlocked(interaction: ComponentInteraction, report: Report, t: Translator, block: boolean) {
-		const settings = await readSettings(report.guildId);
-		if (settings.reportsBlockedUsers.includes(report.reporterId) === block) {
-			return interaction.reply(renderStatus('info', t(block ? 'commands/report:blockAlready' : 'commands/report:unblockNotBlocked')));
-		}
-
-		await writeSettings(
-			report.guildId,
-			(current) => ({
-				reportsBlockedUsers: block
-					? [...new Set([...current.reportsBlockedUsers, report.reporterId])]
-					: current.reportsBlockedUsers.filter((id: string) => id !== report.reporterId)
-			}),
-			interaction.user.id
-		);
-
-		const guildT = await fetchGuildTranslator(report.guildId);
-		const note = guildT(block ? 'commands/report:statusBlocked' : 'commands/report:statusUnblocked', {
-			moderator: userMention(interaction.user.id)
-		});
-		await interaction.update({
-			components: setReportReporterBlocked(addReportNote(interaction.message.components ?? [], note), guildT, report.id, block),
-			allowed_mentions: { parse: [] }
-		});
-		return interaction.followup(renderStatus('success', t(block ? 'commands/report:blockDone' : 'commands/report:unblockDone')));
-	}
-
-	/**
-	 * Deletes the reported message and notes it on the report, which stays open.
-	 */
-	private async deleteMessage(interaction: ComponentInteraction, report: Report, t: Translator) {
-		const fail = () => interaction.reply(renderStatus('error', t('commands/report:deleteFailed')));
-		if (report.channelId === null || report.messageId === null) return fail();
-
+	private async deleteMessage(report: Report, moderatorId: Snowflake): Promise<boolean> {
+		if (report.channelId === null || report.messageId === null) return false;
 		try {
-			// A message that is already gone is what the moderator wanted:
 			await resolveOnErrorCodes(
-				deleteMarkedMessage(report.channelId, report.messageId, { kind: 'report', moderatorId: interaction.user.id }),
+				deleteMarkedMessage(report.channelId, report.messageId, { kind: 'report', moderatorId }),
 				RESTJSONErrorCodes.UnknownMessage,
 				RESTJSONErrorCodes.UnknownChannel
 			);
-		} catch {
-			return fail();
+			return true;
+		} catch (error) {
+			this.container.logger.debug(`[REPORTS] Could not delete the message of the report ${report.id}:`, error);
+			return false;
 		}
-
-		const guildT = await fetchGuildTranslator(report.guildId);
-		const note = guildT('commands/report:statusDeleted', { moderator: userMention(interaction.user.id) });
-		await interaction.update({
-			components: addReportNote(interaction.message.components ?? [], note, 'delete'),
-			allowed_mentions: { parse: [] }
-		});
-		return interaction.followup(renderStatus('success', t('commands/report:deleteDone')));
 	}
 
 	/**
-	 * Closes the report without an action.
+	 * Closes the report without an action, and does what the moderator ticked: deletes the reported message, blocks who
+	 * made the report. Blocking is how the moderators stop who abuses of the reports when they are anonymous: the member
+	 * is blocked without being named.
 	 */
-	private async dismiss(interaction: ComponentInteraction, report: Report, t: Translator) {
+	private async dismiss(interaction: ComponentInteraction | ModalInteraction, report: Report, t: Translator, options: readonly string[]) {
+		const components: readonly APIMessageTopLevelComponent[] | undefined = interaction.message?.components;
+		if (components === undefined) return interaction.reply(renderStatus('error', getDefaultExpiredReply()));
+
 		const closed = await closeStoredReport(container.prisma, report.guildId, report.id, {
 			status: 'Dismissed',
 			action: null,
@@ -311,14 +327,26 @@ export class UserInteractionHandler extends InteractionHandler {
 		});
 		if (!closed) return interaction.reply(renderStatus('info', t('commands/report:alreadyClosed')));
 
+		const deferred = await interaction.deferUpdate();
 		const guildT = await fetchGuildTranslator(report.guildId);
-		const status = guildT('commands/report:statusDismissed', { moderator: userMention(interaction.user.id) });
-		await interaction.update({ components: closeReport(interaction.message.components ?? [], status), allowed_mentions: { parse: [] } });
-		return notifyReporter(report, 'Dismissed');
-	}
-}
+		const lines = [guildT('commands/report:statusDismissed', { moderator: userMention(interaction.user.id) })];
+		const warnings: string[] = [];
+		if (options.includes(ReportOptions.Delete)) {
+			if (await this.deleteMessage(report, interaction.user.id)) lines.push(guildT('commands/report:statusMessageDeleted'));
+			else warnings.push(t('commands/report:deleteFailed'));
+		}
+		if (options.includes(ReportOptions.Block)) {
+			await writeSettings(
+				report.guildId,
+				(current) => ({ reportsBlockedUsers: [...new Set([...current.reportsBlockedUsers, report.reporterId])] }),
+				interaction.user.id
+			);
+			lines.push(guildT('commands/report:statusReporterBlocked'));
+		}
 
-function getSelectValue(interaction: ComponentInteraction): string | null {
-	const { data } = interaction;
-	return 'values' in data ? (data.values[0] ?? null) : null;
+		await deferred.update({ components: closeReport(components, lines.join('\n')), allowed_mentions: { parse: [] } });
+		await notifyReporter(report, 'Dismissed');
+		if (warnings.length > 0) return interaction.followup(renderStatus('warning', warnings.join('\n')));
+		return undefined;
+	}
 }
