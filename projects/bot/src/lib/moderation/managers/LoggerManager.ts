@@ -116,7 +116,12 @@ export class LoggerManager {
 		const result = await toErrorCodeResult(sendLogMessage(channel, options.key, messageOptions));
 		if (result.isOk()) {
 			const messageId = result.unwrap();
-			if (messageId !== null) await options.onSent?.(channel.id, messageId);
+			// The log is sent whatever the callback does, so its failure never reads as a log that was not sent:
+			if (messageId !== null && options.onSent) {
+				await Promise.resolve(options.onSent(channel.id, messageId)).catch((error: unknown) =>
+					container.logger.error(`[Logs] ${options.key} of the guild ${this.guild.id}: sent, but its callback failed:`, error)
+				);
+			}
 			return true;
 		}
 
@@ -186,7 +191,8 @@ export interface LoggerManagerSendOptions {
 	 */
 	onAbort?: () => void;
 	/**
-	 * The function to call with the message once the bot sent it, which a log sent through a webhook is not.
+	 * The function to call with the message once the bot sent it, which a log sent through a webhook is not. An error it
+	 * throws is logged, and the log still counts as sent.
 	 */
 	onSent?: (channelId: Snowflake, messageId: Snowflake) => Awaitable<void>;
 }
