@@ -2145,7 +2145,6 @@ declare module "i18next" {
         alreadyClosed: "This report is already closed.";
         fieldReportedByAnonymous: "**📣 Reported by**\n*Anonymous*";
         footer: "Report #{{id}} · {{time}}";
-        menuPlaceholder: "Other actions…";
         menuNote: "Add a note";
         menuNoteDescription: "Keep a note on the reported member, who is not told about it.";
         menuMute: "Mute";
@@ -2198,6 +2197,12 @@ declare module "i18next" {
         commandBlockAlready: "{{user}} is already blocked from reporting.";
         commandUnblockDone: "{{user}} can send reports again.";
         commandUnblockMissing: "{{user}} is not blocked from reporting.";
+        menuTitle: "Review this report";
+        menuDescription: "Note, mute or ban the member, or deal with who reported, from the menu.";
+        menuGroupMember: "Reported member";
+        menuGroupReporter: "Reporter";
+        menuGroupContext: "Context";
+        menuJump: "Jump to Message";
       };
       "commands/role-rules": {
         roleRulesName: "role-rules";

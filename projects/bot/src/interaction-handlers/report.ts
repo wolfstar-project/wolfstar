@@ -5,7 +5,7 @@ import type { ModerationAction } from '#lib/moderation/actions/base/ModerationAc
 import { checkTargetCanBeModerated } from '#lib/moderation/common/checks';
 import type { DirectMessageFailure } from '#lib/moderation/common/directMessage';
 import { describeDirectMessageFailure, quoteLines } from '#lib/moderation/common/wording';
-import { decodeReportId, isReportMenuVerb, isReportModerationVerb, type ReportAction, type ReportModerationVerb } from '#lib/moderation/reports/ids';
+import { decodeReportId, isReportModerationVerb, type ReportAction, type ReportModerationVerb } from '#lib/moderation/reports/ids';
 import { takePendingReport } from '#lib/moderation/reports/pending';
 import {
 	addReportNote,
@@ -108,9 +108,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		}
 
 		const component = interaction as ComponentInteraction;
-		// The menu stands for the action that was picked in it:
-		const verb = action.verb === 'menu' ? getSelectValue(component) : action.verb;
-		if (verb === null || (action.verb === 'menu' && !isReportMenuVerb(verb))) return fail(getDefaultExpiredReply());
+		const { verb } = action;
 
 		if (isReportModerationVerb(verb)) return component.showModal(renderReportActionModal(t, report.id, verb));
 		switch (verb) {
@@ -266,7 +264,7 @@ export class UserInteractionHandler extends InteractionHandler {
 			moderator: userMention(interaction.user.id)
 		});
 		await interaction.update({
-			components: setReportReporterBlocked(addReportNote(interaction.message.components ?? [], note), guildT, report.id, block),
+			components: setReportReporterBlocked(addReportNote(interaction.message.components ?? [], note), guildT, report, block),
 			allowed_mentions: { parse: [] }
 		});
 		return interaction.followup(renderStatus('success', t(block ? 'commands/report:blockDone' : 'commands/report:unblockDone')));
@@ -316,9 +314,4 @@ export class UserInteractionHandler extends InteractionHandler {
 		await interaction.update({ components: closeReport(interaction.message.components ?? [], status), allowed_mentions: { parse: [] } });
 		return notifyReporter(report, 'Dismissed');
 	}
-}
-
-function getSelectValue(interaction: ComponentInteraction): string | null {
-	const { data } = interaction;
-	return 'values' in data ? (data.values[0] ?? null) : null;
 }
