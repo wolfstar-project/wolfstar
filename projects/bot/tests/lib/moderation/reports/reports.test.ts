@@ -61,10 +61,17 @@ interface AnyComponent {
 	options?: { value: string }[];
 	accent_color?: number;
 	components?: AnyComponent[];
+	accessory?: AnyComponent;
+	groups?: { components: AnyComponent[] }[];
 }
 
 function flatten(components: readonly unknown[]): AnyComponent[] {
-	return (components as AnyComponent[]).flatMap((component) => [component, ...flatten(component.components ?? [])]);
+	return (components as AnyComponent[]).flatMap((component) => [
+		component,
+		...flatten(component.components ?? []),
+		...flatten(component.accessory ? [component.accessory] : []),
+		...flatten((component.groups ?? []).flatMap((group) => group.components))
+	]);
 }
 
 function getButtons(components: readonly unknown[]) {
@@ -81,7 +88,12 @@ function getText(components: readonly unknown[]) {
 describe('reports', () => {
 	const getVerbs = (components: readonly unknown[]) =>
 		getButtons(components).map((button) => decodeReportId(button.custom_id!.split('.').slice(1))!.verb);
-	const getMenu = (components: readonly unknown[]) => flatten(components).find((component) => component.type === ComponentType.StringSelect);
+	const getMenu = (components: readonly unknown[]) => flatten(components).find((component) => component.type === ComponentType.OverflowMenu);
+	// The verbs of the items of the menu that act, which are not its links:
+	const getMenuVerbs = (components: readonly unknown[]) =>
+		flatten(components)
+			.filter((component) => component.type === ComponentType.MenuActionItem && component.custom_id !== undefined)
+			.map((component) => decodeReportId(component.custom_id!.split('.').slice(1))!.verb);
 
 	describe('custom IDs', () => {
 		test('GIVEN the action of a report THEN it survives the round trip the framework parser does', () => {
@@ -124,16 +136,16 @@ describe('reports', () => {
 		});
 
 		test('GIVEN the menu THEN it offers the heavier actions and blocking the reporter, not a ban button', () => {
-			const menu = getMenu(renderReport(t, createReport(), null).components!)!;
+			const { components } = renderReport(t, createReport(), null);
 
-			expect(decodeReportId(menu.custom_id!.split('.').slice(1))).toEqual({ verb: 'menu', id: reportId, messageId: null, submit: false });
-			expect(menu.options!.map((option) => option.value)).toEqual(['note', 'mute', 'softban', 'ban', 'block']);
+			expect(getMenu(components!)).toBeDefined();
+			expect(getMenuVerbs(components!)).toEqual(['note', 'mute', 'softban', 'ban', 'block']);
 		});
 
 		test('GIVEN a reporter that is blocked THEN the menu offers to unblock them and not to block them', () => {
-			const menu = getMenu(renderReport(t, createReport(), null, true).components!)!;
+			const { components } = renderReport(t, createReport(), null, true);
 
-			expect(menu.options!.map((option) => option.value)).toEqual(['note', 'mute', 'softban', 'ban', 'unblock']);
+			expect(getMenuVerbs(components!)).toEqual(['note', 'mute', 'softban', 'ban', 'unblock']);
 		});
 
 		test('GIVEN a report THEN its blocks are a separator apart, and who is reported comes before who reported', () => {
@@ -145,7 +157,7 @@ describe('reports', () => {
 			const text = getText(components);
 
 			expect(kinds[0]).toBe(ComponentType.TextDisplay);
-			expect(kinds.filter((kind) => kind === ComponentType.Separator).length).toBeGreaterThanOrEqual(5);
+			expect(kinds.filter((kind) => kind === ComponentType.Separator).length).toBeGreaterThanOrEqual(4);
 			expect(text.indexOf('fieldAuthor')).toBeLessThan(text.indexOf('fieldReportedBy'));
 			expect(text.indexOf('fieldReportedBy')).toBeLessThan(text.indexOf('fieldReason'));
 			expect(text.indexOf('fieldReason')).toBeLessThan(text.indexOf('fieldContent'));
@@ -153,11 +165,11 @@ describe('reports', () => {
 
 		test('GIVEN a report that is shown THEN its menu changes with whether the reporter is blocked, and nothing else does', () => {
 			const shown = renderReport(t, createReport(), null).components as APIMessageTopLevelComponent[];
-			const blocked = setReportReporterBlocked(shown, t, reportId, true);
-			const unblocked = setReportReporterBlocked(blocked, t, reportId, false);
+			const blocked = setReportReporterBlocked(shown, t, createReport(), true);
+			const unblocked = setReportReporterBlocked(blocked, t, createReport(), false);
 
-			expect(getMenu(blocked)!.options!.map((option) => option.value)).toContain('unblock');
-			expect(getMenu(blocked)!.options!.map((option) => option.value)).not.toContain('block');
+			expect(getMenuVerbs(blocked)).toContain('unblock');
+			expect(getMenuVerbs(blocked)).not.toContain('block');
 			expect(unblocked).toEqual(shown);
 			expect(getVerbs(blocked)).toEqual(getVerbs(shown));
 		});

@@ -35,14 +35,13 @@ export function getReportMenuVerbs(blocked: boolean): ReportMenuVerb[] {
  *
  * - `new`: the modal a member writes the reason of their report in.
  * - `warn`, `timeout`, `kick`: a button that opens the modal of a moderation action, and that modal.
- * - `menu`: the select menu of the other actions, the action is its selected value.
- * - `note`, `mute`, `softban`, `ban`: the modal of a moderation action picked in the menu.
+ * - `note`, `mute`, `softban`, `ban`: the item of the overflow menu that opens the modal of a moderation action, and that modal.
  * - `block`: stops the member who made the report from making more of them.
  * - `unblock`: lets them make reports again.
  * - `delete`: deletes the reported message.
  * - `dismiss`: closes the report without an action.
  */
-export type ReportVerb = 'new' | ReportModerationVerb | 'menu' | 'block' | 'unblock' | 'delete' | 'dismiss';
+export type ReportVerb = 'new' | ReportModerationVerb | 'block' | 'unblock' | 'delete' | 'dismiss';
 
 export interface ReportAction {
 	verb: ReportVerb;
@@ -73,7 +72,7 @@ export function encodeReportId(action: ReportAction) {
 	return encodeCustomId(ReportHandlerName, action.id, `${action.verb}:${action.messageId ?? 0}:${action.submit ? 1 : 0}`);
 }
 
-const Verbs = new Set<string>(['new', ...ReportModerationVerbs, 'menu', 'block', 'unblock', 'delete', 'dismiss']);
+const Verbs = new Set<string>(['new', ...ReportModerationVerbs, 'block', 'unblock', 'delete', 'dismiss']);
 const IdRegExp = /^\d{1,20}$/;
 const SnowflakeRegExp = /^\d{17,20}$/;
 
@@ -95,8 +94,4 @@ export function decodeReportId(content: unknown): ReportAction | null {
 
 export function isReportModerationVerb(verb: string): verb is ReportModerationVerb {
 	return ReportModerationVerbs.includes(verb as ReportModerationVerb);
-}
-
-export function isReportMenuVerb(verb: string): verb is ReportMenuVerb {
-	return ReportMenuVerbs.includes(verb as ReportMenuVerb);
 }

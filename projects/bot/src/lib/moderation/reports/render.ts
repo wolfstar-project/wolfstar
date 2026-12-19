@@ -1,18 +1,22 @@
 import type { Translator } from '#lib/structures/commands/utils';
 import { formatGuildTimestamp } from '#utils/functions';
-import { encodeReportId, getReportMenuVerbs, type ReportModerationVerb, type ReportVerb } from '#lib/moderation/reports/ids';
+import { encodeReportId, getReportMenuVerbs, type ReportMenuVerb, type ReportModerationVerb, type ReportVerb } from '#lib/moderation/reports/ids';
+import { getEmojiComponent, type EmojiKey } from '#utils/emojis';
 import type { ReportSubject } from '#lib/moderation/reports/pending';
 import { channelMention, hyperlink, messageLink, roleMention, userMention } from '@discordjs/formatters';
 import { cutText } from '@sapphire/utilities';
 import {
 	ButtonStyle,
 	ComponentType,
+	MenuActionItemStyle,
 	MessageFlags,
 	SeparatorSpacingSize,
 	TextInputStyle,
 	type APIActionRowComponent,
 	type APIButtonComponentWithCustomId,
-	type APIStringSelectComponent,
+	type APIMenuActionItemComponent,
+	type APIOverflowMenuComponent,
+	type APISectionComponent,
 	type APIComponentInContainer,
 	type APIMessageTopLevelComponent,
 	type APIModalInteractionResponseCallbackData,
@@ -65,7 +69,7 @@ export function renderReport(
 	const id = (verb: ReportVerb) => encodeReportId({ verb, id: report.id, messageId: null, submit: false });
 	const block = (...lines: string[]): APIComponentInContainer[] => [
 		{ type: ComponentType.Separator, divider: true, spacing: SeparatorSpacingSize.Small },
-		{ type: ComponentType.TextDisplay, content: lines.join('\n') }
+		{ type: ComponentType.TextDisplay, content: lines.join('\n\n') }
 	];
 
 	const target = { mention: userMention(report.targetId), tag: report.targetTag, id: report.targetId };
@@ -74,26 +78,18 @@ export function renderReport(
 		`-# ${t('commands/report:footer', { id: report.id, time: formatGuildTimestamp(Math.floor(report.createdAt / 1000), timeFormat) })}`
 	];
 
+	const reportedBy = report.anonymous
+		? t('commands/report:fieldReportedByAnonymous')
+		: t('commands/report:fieldReportedBy', { mention: userMention(report.reporterId) });
 	const content: APIComponentInContainer[] = [{ type: ComponentType.TextDisplay, content: header.join('\n') }];
+	// Who is reported and who reported are one block, as they are read together; the moderators are not told who made an
+	// anonymous report, the database is:
+	content.push(...block(t(hasMessage ? 'commands/report:fieldAuthor' : 'commands/report:fieldUser', target), reportedBy));
 	if (hasMessage) {
 		const link = hyperlink(t('commands/report:fieldMessageLink'), messageLink(report.channelId!, report.messageId!, report.guildId));
-		content.push(
-			...block(t('commands/report:fieldAuthor', target)),
-			...block(t('commands/report:fieldMessage', { link, channel: channelMention(report.channelId!) }))
-		);
-	} else {
-		content.push(...block(t('commands/report:fieldUser', target)));
+		content.push(...block(t('commands/report:fieldMessage', { link, channel: channelMention(report.channelId!) })));
 	}
-
-	content.push(
-		// The moderators are not told who made an anonymous report, the database is:
-		...block(
-			report.anonymous
-				? t('commands/report:fieldReportedByAnonymous')
-				: t('commands/report:fieldReportedBy', { mention: userMention(report.reporterId) })
-		),
-		...block(t('commands/report:fieldReason', { reason: quote(cutText(report.reason, ReportReasonMaximumLength)) }))
-	);
+	content.push(...block(t('commands/report:fieldReason', { reason: quote(cutText(report.reason, ReportReasonMaximumLength)) })));
 
 	if (hasMessage) {
 		const text = (report.content ?? '').trim();
@@ -122,14 +118,15 @@ export function renderReport(
 			...content,
 			{ type: ComponentType.Separator, divider: true, spacing: SeparatorSpacingSize.Large },
 			row([
-				button(id('warn'), t('commands/report:buttonWarn'), ButtonStyle.Secondary),
-				button(id('timeout'), t('commands/report:buttonTimeout'), ButtonStyle.Primary),
-				button(id('kick'), t('commands/report:buttonKick'), ButtonStyle.Danger)
+				button(id('warn'), t('commands/report:buttonWarn'), ButtonStyle.Secondary, 'Warning'),
+				button(id('timeout'), t('commands/report:buttonTimeout'), ButtonStyle.Primary, 'Timeout'),
+				button(id('kick'), t('commands/report:buttonKick'), ButtonStyle.Danger, 'Kick')
 			]),
-			{ type: ComponentType.ActionRow, components: [renderReportMenu(t, report.id, reporterBlocked)] },
+			{ type: ComponentType.Separator, divider: false, spacing: SeparatorSpacingSize.Small },
+			renderReportMenuSection(t, report, hasMessage, reporterBlocked),
 			row([
-				...(hasMessage ? [button(id('delete'), t('commands/report:buttonDelete'), ButtonStyle.Secondary)] : []),
-				button(id('dismiss'), t('commands/report:buttonDismiss'), ButtonStyle.Secondary)
+				...(hasMessage ? [button(id('delete'), t('commands/report:buttonDelete'), ButtonStyle.Secondary, 'Delete')] : []),
+				button(id('dismiss'), t('commands/report:buttonDismiss'), ButtonStyle.Secondary, 'Checked')
 			])
 		]
 	});
@@ -142,24 +139,83 @@ export function renderReport(
 	};
 }
 
+const ReportMenuEmojis = {
+	note: 'Note',
+	mute: 'Mute',
+	softban: 'Softban',
+	ban: 'Ban',
+	block: 'Block',
+	unblock: 'Checked'
+} as const satisfies Record<ReportMenuVerb, EmojiKey>;
+
+const ReportMenuStyles = {
+	note: MenuActionItemStyle.Default,
+	mute: MenuActionItemStyle.Default,
+	softban: MenuActionItemStyle.Danger,
+	ban: MenuActionItemStyle.Danger,
+	block: MenuActionItemStyle.Default,
+	unblock: MenuActionItemStyle.Default
+} as const satisfies Record<ReportMenuVerb, MenuActionItemStyle>;
+
 /**
- * Renders the menu of the other actions of a report.
+ * Renders the overflow menu of the other actions of a report, as the one under the log of an auto-moderation rule: the
+ * member who is reported, the member who reported, and the link to the message when there is one.
  *
  * @param t - The function to translate with, in the language of the guild.
- * @param reportId - The ID of the report.
+ * @param report - The report.
+ * @param hasMessage - Whether a message is reported, which the menu links to.
  * @param reporterBlocked - Whether the member who made the report is blocked from reporting, which makes the menu offer
  * to let them report again and not to block them.
  */
-export function renderReportMenu(t: Translator, reportId: string, reporterBlocked: boolean): APIStringSelectComponent {
+export function renderReportMenu(t: Translator, report: Report, hasMessage: boolean, reporterBlocked: boolean): APIOverflowMenuComponent {
+	const verbs = getReportMenuVerbs(reporterBlocked);
+	const item = (verb: ReportMenuVerb): APIMenuActionItemComponent => ({
+		type: ComponentType.MenuActionItem,
+		style: ReportMenuStyles[verb] as MenuActionItemStyle.Default | MenuActionItemStyle.Danger,
+		custom_id: encodeReportId({ verb, id: report.id, messageId: null, submit: false }),
+		label: cutText(t(`commands/report:menu${capitalize(verb)}`), 80),
+		description: cutText(t(`commands/report:menu${capitalize(verb)}Description`), 100),
+		emoji: getEmojiComponent(ReportMenuEmojis[verb])
+	});
+
 	return {
-		type: ComponentType.StringSelect,
-		custom_id: encodeReportId({ verb: 'menu', id: reportId, messageId: null, submit: false }),
-		placeholder: cutText(t('commands/report:menuPlaceholder'), 150),
-		options: getReportMenuVerbs(reporterBlocked).map((verb) => ({
-			label: cutText(t(`commands/report:menu${capitalize(verb)}`), 100),
-			description: cutText(t(`commands/report:menu${capitalize(verb)}Description`), 100),
-			value: verb
-		}))
+		type: ComponentType.OverflowMenu,
+		groups: [
+			{
+				label: t('commands/report:menuGroupMember'),
+				components: verbs.filter((verb) => verb !== 'block' && verb !== 'unblock').map(item)
+			},
+			{
+				label: t('commands/report:menuGroupReporter'),
+				components: verbs.filter((verb) => verb === 'block' || verb === 'unblock').map(item)
+			},
+			...(hasMessage
+				? [
+						{
+							label: t('commands/report:menuGroupContext'),
+							components: [
+								{
+									type: ComponentType.MenuActionItem as const,
+									style: MenuActionItemStyle.Link as const,
+									url: messageLink(report.channelId!, report.messageId!, report.guildId),
+									label: t('commands/report:menuJump')
+								}
+							]
+						}
+					]
+				: [])
+		]
+	};
+}
+
+/**
+ * The section the menu is in: a line that says what it is for, with the menu next to it.
+ */
+function renderReportMenuSection(t: Translator, report: Report, hasMessage: boolean, reporterBlocked: boolean): APISectionComponent {
+	return {
+		type: ComponentType.Section,
+		components: [{ type: ComponentType.TextDisplay, content: `**${t('commands/report:menuTitle')}**\n${t('commands/report:menuDescription')}` }],
+		accessory: renderReportMenu(t, report, hasMessage, reporterBlocked)
 	};
 }
 
@@ -168,33 +224,34 @@ export function renderReportMenu(t: Translator, reportId: string, reporterBlocke
  *
  * @param components - The components of the message of the report.
  * @param t - The function to translate with, in the language of the guild.
- * @param reportId - The ID of the report.
+ * @param report - The report.
  * @param reporterBlocked - Whether the member who made the report is blocked from reporting.
  */
 export function setReportReporterBlocked(
 	components: readonly APIMessageTopLevelComponent[],
 	t: Translator,
-	reportId: string,
+	report: Report,
 	reporterBlocked: boolean
 ): APIMessageTopLevelComponent[] {
+	const hasMessage = report.channelId !== null && report.messageId !== null;
 	return mapContainer(components, (children) =>
-		children.map((child) =>
-			child.type === ComponentType.ActionRow && child.components.some((entry) => entry.type === ComponentType.StringSelect)
-				? { type: ComponentType.ActionRow, components: [renderReportMenu(t, reportId, reporterBlocked)] }
-				: child
-		)
+		children.map((child) => (isMenuSection(child) ? renderReportMenuSection(t, report, hasMessage, reporterBlocked) : child))
 	);
 }
 
+function isMenuSection(component: APIComponentInContainer): boolean {
+	return component.type === ComponentType.Section && component.accessory.type === ComponentType.OverflowMenu;
+}
+
 /**
- * Closes a report: its buttons are removed and what was done with it is written under it.
+ * Closes a report: its buttons and its menu are removed and what was done with it is written under it.
  *
  * @param components - The components of the message of the report.
  * @param status - What was done with the report, and by whom.
  */
 export function closeReport(components: readonly APIMessageTopLevelComponent[], status: string): APIMessageTopLevelComponent[] {
 	return mapContainer(components, (children) => [
-		...children.filter((child) => child.type !== ComponentType.ActionRow),
+		...children.filter((child) => child.type !== ComponentType.ActionRow && !isMenuSection(child)),
 		{ type: ComponentType.Separator },
 		{ type: ComponentType.TextDisplay, content: status }
 	]).map((component) => (component.type === ComponentType.Container ? { ...component, accent_color: ClosedAccentColor } : component));
@@ -322,8 +379,8 @@ function row(components: APIButtonComponentWithCustomId[]): APIActionRowComponen
 	return { type: ComponentType.ActionRow, components };
 }
 
-function button(customId: string, label: string, style: APIButtonComponentWithCustomId['style']): APIButtonComponentWithCustomId {
-	return { type: ComponentType.Button, custom_id: customId, label: cutText(label, 80), style };
+function button(customId: string, label: string, style: APIButtonComponentWithCustomId['style'], emoji: EmojiKey): APIButtonComponentWithCustomId {
+	return { type: ComponentType.Button, custom_id: customId, label: cutText(label, 80), style, emoji: getEmojiComponent(emoji) };
 }
 
 function textInput(

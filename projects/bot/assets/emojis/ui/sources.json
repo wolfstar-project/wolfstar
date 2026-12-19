@@ -39,6 +39,11 @@
 		"anti_nuke_webhooks": { "cell": "Anti-Nuke Webhooks", "node": "2156:111", "note": "The Webhooks glyph of the Discord assets" },
 		"anti_nuke_expressions": { "cell": "Anti-Nuke Expressions", "node": "2156:123", "note": "The Emojis glyph of the Discord assets" },
 		"anti_nuke_bots": { "cell": "Anti-Nuke Apps", "node": "2156:132", "note": "The Apps glyph of the Discord assets" },
-		"anti_nuke_server": { "cell": "Anti-Nuke Server", "node": "2156:145", "note": "The Servers glyph of the Discord assets" }
+		"anti_nuke_server": { "cell": "Anti-Nuke Server", "node": "2156:145", "note": "The Servers glyph of the Discord assets" },
+		"block": {
+			"cell": "Block",
+			"node": "2191:30",
+			"note": "The block glyph of the Discord assets (FceMr35xhFceYDg1ZRMsfS, 2015:1270), as wide as Checked"
+		}
 	}
 }
