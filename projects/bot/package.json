@@ -17,6 +17,7 @@
 	"scripts": {
 		"build": "stars build",
 		"i18n:generate": "stars codegen",
+		"commands:size": "node scripts/checkCommandSizes.ts",
 		"typecheck": "stars typecheck",
 		"dev": "stars dev",
 		"clean": "node scripts/clean.mjs",

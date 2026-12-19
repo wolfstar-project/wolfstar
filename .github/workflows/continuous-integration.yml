@@ -237,6 +237,15 @@ jobs:
                   DISCORD_PUBLIC_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
                   REDIS_PASSWORD: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
+            # Discord refuses a command of more than 8000 characters when the bot registers it, and keeps the old one:
+            - name: 📏 Check the size of the commands
+              run: pnpm --filter wolfstar-bot run commands:size
+              env:
+                  NODE_ENV: test
+                  DISCORD_TOKEN: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                  DISCORD_PUBLIC_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
+                  REDIS_PASSWORD: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
     build:
         name: 🏗️ Build project
         runs-on: ubuntu-26.04-arm
