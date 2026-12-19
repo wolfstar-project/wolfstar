@@ -92,6 +92,7 @@ describe('own message deletions', () => {
 		{ kind: 'autodelete' },
 		{ kind: 'autopurge' },
 		{ kind: 'report', moderatorId: '5' },
+		{ kind: 'automodReview', moderatorId: '5' },
 		{ kind: 'prune', moderatorId: '5' }
 	];
 

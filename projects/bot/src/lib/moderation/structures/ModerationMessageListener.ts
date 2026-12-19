@@ -1,5 +1,6 @@
 import { readSettings } from '#lib/database';
 import { sendAutoModerationRuleLog } from '#lib/moderation/automod/log';
+import { embedToLogOptions, getAutomodReviewMenu, isEmbedLog, withAutomodReviewMenu } from '#lib/moderation/automod/review';
 import { formatAutoModerationResponse } from '#lib/moderation/automod/response';
 import {
 	addAutoModerationRuleStrike,
@@ -19,8 +20,9 @@ import { floatPromise, resolveGuild } from '#common';
 import { minutes, seconds } from 'wolfstar-shared';
 import { claim, releaseClaim } from '#utils/claims';
 import { describeMessage } from '#utils/debug';
-import { deleteMessage, getModeration, isModerator } from '#utils/functions';
-import type { createLogMessage } from '#utils/functions';
+import { createLogMessage, deleteMessage, getModeration, isModerator, readTimeFormat } from '#utils/functions';
+import { usesAutomodReviewMenu } from '#utils/experiments';
+import { createTranslator } from '#lib/structures/commands/utils';
 import type { EmbedBuilder } from '@discordjs/builders';
 import { channelMention } from '@discordjs/formatters';
 import type { Awaitable, Nullish } from '@sapphire/utilities';
@@ -278,7 +280,7 @@ export abstract class ModerationMessageListener<T = unknown, Type extends AutoMo
 	 * Sends the log of a rule to the channel of the rule, see `sendAutoModerationRuleLog`.
 	 */
 	protected async onRuleLog(message: GuildMessage, rule: AutoModerationRule<Type>, language: TFunction<AnyNamespace>, value: T): Promise<void> {
-		await sendAutoModerationRuleLog(await this.fetchGuild(message), rule, this.onLogMessage.bind(this, message, language, value));
+		await sendAutoModerationRuleLog(await this.fetchGuild(message), rule, this.makeLogMessage.bind(this, message, language, value));
 	}
 
 	protected async onLog(message: GuildMessage, logChannelId: string | Nullish, language: TFunction<AnyNamespace>, value: T): Promise<void> {
@@ -287,8 +289,39 @@ export abstract class ModerationMessageListener<T = unknown, Type extends AutoMo
 			await this.fetchGuild(message),
 			logChannelId,
 			'moderationChannel',
-			this.onLogMessage.bind(this, message, language, value)
+			this.makeLogMessage.bind(this, message, language, value)
 		);
+	}
+
+	/**
+	 * The log of an infringement, which is what {@linkcode onLogMessage} makes with the menu a moderator acts on it with
+	 * under it, see `lib/moderation/automod/review.ts`.
+	 *
+	 * @remarks The menu is a component, and a message that has components of this kind is made of components only: the
+	 * embeds the rules make are written as a message of components (the same colour, text, footer and time) first.
+	 */
+	protected async makeLogMessage(message: GuildMessage, language: TFunction<AnyNamespace>, value: T) {
+		const made = await this.onLogMessage(message, language, value);
+		// The menu is an experiment, a server that is not in it keeps the log it had:
+		if (!usesAutomodReviewMenu(message.guildId)) {
+			return made;
+		}
+
+		const log = isEmbedLog(made)
+			? createLogMessage({
+					...embedToLogOptions(made),
+					author: message.author.toJSON(),
+					timeFormat: await readTimeFormat(message.guildId)
+				})
+			: made;
+
+		const menu = getAutomodReviewMenu(createTranslator(language), {
+			guildId: message.guildId,
+			channelId: message.channelId,
+			messageId: message.id,
+			userId: message.author.id
+		});
+		return withAutomodReviewMenu(log, menu);
 	}
 
 	/**

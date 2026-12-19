@@ -6,7 +6,9 @@ import { container } from '@wolfstar/http-framework';
  */
 export const ExperimentKeys = {
 	/** The components layout of the logs of the events, behind the `logs.components-layout` setting. */
-	LogsComponentsLayout: '20261203-wolfstar-logs-components-layout'
+	LogsComponentsLayout: '20261218-wolfstar-logs-components-layout',
+	/** The overflow menu under the logs of the auto-moderation rules, see `lib/moderation/automod/review.ts`. */
+	AutomodReviewMenu: '20261218-wolfstar-automod-review-menu'
 } as const;
 
 /**
@@ -34,4 +36,14 @@ export function isExperimentEligible(key: string, guildId: string): boolean {
  */
 export function usesComponentsLayout(settings: { logsComponentsLayout: boolean }, guildId: string): boolean {
 	return settings.logsComponentsLayout && isExperimentEligible(ExperimentKeys.LogsComponentsLayout, guildId);
+}
+
+/**
+ * Whether the logs of the auto-moderation rules of a server carry the review menu: the experiment is on for it. The menu
+ * has no setting of its own, since Discord still marks its components as unstable and Ring can turn it off at once.
+ *
+ * @param guildId - The ID of the server.
+ */
+export function usesAutomodReviewMenu(guildId: string): boolean {
+	return isExperimentEligible(ExperimentKeys.AutomodReviewMenu, guildId);
 }

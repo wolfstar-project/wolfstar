@@ -2,6 +2,8 @@ import { usesComponentsLayout } from '#utils/experiments';
 import { readSettings } from '#lib/database/settings/functions';
 import { toComponentsLog } from '#lib/moderation/logs/layout';
 import { canSendThroughWebhook, getLogWebhookTarget, isWebhookLogKey, sendThroughLogWebhook } from '#lib/moderation/logs/webhooks';
+import { withoutAutomodReviewMenu } from '#lib/moderation/automod/review';
+import { DiscordAPIError } from '@discordjs/rest';
 import { container } from '@wolfstar/http-framework';
 import type { AnyChannel, MessageCreateOptions } from '@wolfstar/plugin-gateway';
 
@@ -49,8 +51,32 @@ export async function sendLogMessage(channel: LogChannel, key: string, message: 
 		}
 	}
 
-	await channel.send(message);
+	await sendWithoutRefusedMenu(channel, message);
 	container.logger.debug(`[Logs] ${key} of the guild ${channel.guildId}: sent to ${channel.id} by the bot`);
+}
+
+/**
+ * Sends a message, and sends it again without the review menu of the auto-moderation logs when Discord refuses it with a
+ * client error: its components are still marked unstable, and a log that is lost is worse than a log with no menu.
+ */
+async function sendWithoutRefusedMenu(channel: LogChannel, message: MessageCreateOptions): Promise<void> {
+	try {
+		await channel.send(message);
+	} catch (error) {
+		if (!(error instanceof DiscordAPIError) || error.status !== 400) {
+			throw error;
+		}
+
+		const plain = withoutAutomodReviewMenu(message);
+		if (plain === null) {
+			throw error;
+		}
+
+		container.logger.warn(
+			`[Logs] ${channel.id} of the guild ${channel.guildId}: Discord refused the review menu (${error.code}), sent without it`
+		);
+		await channel.send(plain);
+	}
 }
 
 /**

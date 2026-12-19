@@ -14,15 +14,14 @@ allowBuilds:
 
 overrides:
     ansi-regex: ^5.0.1
-    discord-api-types: ^0.38.56
+    discord-api-types: ^0.38.64
+    '@wolfstar/http-framework': 7.2.0-next-20261218150725
     minimist: ^1.2.8
     vite: ^8.4.2
     # prisma-orm-extension-typed-json is only published for rc.5: run it on the rc.13 packs the contract needs.
     prisma-orm-extension-typed-json>@prisma/orm-family-sql: 8.0.0-rc.13
     prisma-orm-extension-typed-json>@prisma/orm-framework: 8.0.0-rc.13
     '@prisma/orm-target-postgres': 8.0.0-rc.13
-    # Spike only: the unbundled Vite build (stars-components#471) is not released yet.
-    '@wolfstar/vite-server': 0.6.0-next-20261218155209
 
 dedupePeers: true
 
