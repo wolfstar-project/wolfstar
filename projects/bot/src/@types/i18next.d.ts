@@ -3223,6 +3223,8 @@ declare module "i18next" {
         nativeAutoModTimeout: "Member timed out";
         nativeAutoModOther: "Action {{type}}";
         nativeAutoModContent: "Content";
+        reviewSectionTitle: "Review this log";
+        reviewSectionDescription: "Act on the message or its author from the menu.";
         reviewGroupMessage: "Message";
         reviewGroupMember: "Member";
         reviewGroupContext: "Context";

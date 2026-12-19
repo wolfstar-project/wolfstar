@@ -46,7 +46,11 @@ describe('the review menu under the log of a rule', () => {
 		isMenuActionItem: () => true,
 		user: { id: '1' },
 		member: { user: { id: '1' }, roles: [], permissions: '0' },
-		message: withAutomodReviewMenu({ components: [logContainer] }, getAutomodReviewMenu(((key: string) => key) as never, { guildId, ...target })),
+		message: withAutomodReviewMenu(
+			{ components: [logContainer] },
+			getAutomodReviewMenu(((key: string) => key) as never, { guildId, ...target }),
+			'Review this log'
+		),
 		reply,
 		defer,
 		deferUpdate,
@@ -396,7 +400,7 @@ describe('the review menu under the log of a rule', () => {
 
 			expect(defer).not.toHaveBeenCalled();
 			expect(update).toHaveBeenCalledWith({
-				components: [logContainer, { type: ComponentType.TextDisplay, content: '-# events/moderation:reviewDismissed' }],
+				components: [{ ...logContainer, components: [{ type: ComponentType.TextDisplay, content: '-# events/moderation:reviewDismissed' }] }],
 				flags: MessageFlags.IsComponentsV2,
 				allowed_mentions: { parse: [] }
 			});
