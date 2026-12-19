@@ -18,7 +18,7 @@ jobs:
         if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         permissions:
             contents: read
-        uses: wolfstar-project/.github/.github/workflows/reusable-tolgee-sync.yml@b8b53a25425e3551c1f0678210229fc937d643e5
+        uses: wolfstar-project/.github/.github/workflows/reusable-tolgee-sync.yml@8744c98686f0834e81c5a551b12f9d4546f7eb80
         with:
             app-client-id: ${{ vars.APP_CLIENT_ID }}
             branch: i18n-app
@@ -38,6 +38,10 @@ jobs:
                 pnpm --filter wolfstar-database prisma:generate
                 pnpm --filter wolfstar-bot exec stars prepare
                 pnpm vitest run tests/languages
+            # Kodiak merges only labelled pull requests here
+            labels: automerge
+            # Format like the repository, so a format-only pull opens no pull request
+            format-command: pnpm exec oxfmt projects/bot/src/locales
             paths: projects/bot/src/locales
         secrets:
             TOLGEE_API_KEY: ${{ secrets.TOLGEE_API_KEY }}
