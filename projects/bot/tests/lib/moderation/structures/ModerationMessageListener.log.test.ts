@@ -59,19 +59,26 @@ describe('the log of an infringement of a rule', () => {
 		expect(isEligible).toHaveBeenCalledWith(ExperimentKeys.AutomodReviewMenu, 'guild', message.guildId);
 	});
 
-	test('GIVEN a rule that logs an embed THEN it is sent as components, with the review menu under them', async () => {
+	/**
+	 * The section at the bottom of the container of a log, whose accessory is the review menu.
+	 */
+	const reviewSection = (log: { components: Array<{ type: ComponentType }> }) => {
+		const container = log.components[0] as { components: Array<{ type: ComponentType; accessory?: { type: ComponentType } }> };
+		return container.components.at(-1);
+	};
+
+	test('GIVEN a rule that logs an embed THEN it is sent as components, with the review menu at the bottom of them', async () => {
 		const embed = new EmbedBuilder().setColor(0xff_00_00).setDescription('bad words').setFooter({ text: '#general | Words' });
 
 		const log = await makeListener(embed).makeLogMessage(message, t, undefined);
 
 		expect(log.flags).toBe(MessageFlags.IsComponentsV2);
-		expect(log.components.map((component) => component.type)).toEqual([ComponentType.Container, ComponentType.ActionRow]);
-		const row = log.components[1] as { components: Array<{ type: ComponentType }> };
-		expect(row.components.map((component) => component.type)).toEqual([ComponentType.OverflowMenu]);
+		expect(log.components.map((component) => component.type)).toEqual([ComponentType.Container]);
+		expect(reviewSection(log)).toMatchObject({ type: ComponentType.Section, accessory: { type: ComponentType.OverflowMenu } });
 		expect(JSON.stringify(log.components[0])).toContain('bad words');
 	});
 
-	test('GIVEN a rule that logs components THEN they are kept, with the review menu under them', async () => {
+	test('GIVEN a rule that logs components THEN they are kept, with the review menu at the bottom of them', async () => {
 		const made = createLogMessage({
 			color: 0xff_00_00,
 			author: message.author.toJSON(),
@@ -81,8 +88,8 @@ describe('the log of an infringement of a rule', () => {
 
 		const log = (await makeListener(made).makeLogMessage(message, t, undefined)) as typeof made;
 
-		expect(log.components[0]).toBe(made.components[0]);
-		expect(log.components).toHaveLength(2);
-		expect(log.components[1]).toMatchObject({ type: ComponentType.ActionRow });
+		expect(log.components).toHaveLength(1);
+		expect(JSON.stringify(log.components[0])).toContain('bad words');
+		expect(reviewSection(log)).toMatchObject({ type: ComponentType.Section, accessory: { type: ComponentType.OverflowMenu } });
 	});
 });
