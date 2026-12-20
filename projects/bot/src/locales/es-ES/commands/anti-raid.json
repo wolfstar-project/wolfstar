@@ -16,7 +16,7 @@
 	"notEnabled": "El sistema antirraids está desactivado. Actívalo primero con `/antiraid enable`.",
 	"notRaidMode": "El servidor no está en modo raid.",
 	"showAlertRole": "**Rol de alerta**: {{role}}",
-	"showDescription": "Muestra la configuración, el modo de incursión y qué impide actuar.",
+	"showDescription": "Mostrar cómo está configurado el sistema antirráfagas, el modo de incursión cuando lo haya y qué impide que actúe.",
 	"showDuration": "**El modo incursión dura**: {{duration}}",
 	"showLogChannel": "**Canal de registro**: {{channel}}",
 	"showName": "mostrar",

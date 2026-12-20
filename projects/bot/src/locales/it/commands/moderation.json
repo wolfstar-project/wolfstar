@@ -183,7 +183,7 @@
 	"slowmodeOptionsDurationName": "durata",
 	"slowmodeReset": "Il ritardo per questo canale è stato reimpostato.",
 	"slowmodeSet": "Il ritardo per questo canale è stato impostato su {{cooldown, duration}}.",
-	"softBanDescription": "Banna l'utente, elimina i suoi messaggi recenti e poi rimuovi il ban.",
+	"softBanDescription": "Colpisci qualcuno con il martello del ban, eliminando tutti i suoi messaggi per alcuni giorni, e poi rimuovi il ban.",
 	"softBanOptionsDeleteDaysDescription": "Il numero di giorni di messaggi da eliminare, da 0 a 7.",
 	"softBanOptionsDeleteDaysName": "elimina-giorni",
 	"timeAborted": "Pianificazione per {{title}} interrotta correttamente",
