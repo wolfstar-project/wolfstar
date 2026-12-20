@@ -19,8 +19,13 @@ export type ReportModerationVerb = (typeof ReportModerationVerbs)[number];
  * - `action`: the button that opens the modal of a moderation action, and that modal, which picks the action.
  * - `dismiss`: the button that closes the report without an action, and the modal it opens when there is more to do.
  * - `history`: the button that lists the cases of the reported member.
+ * - `claim`: the button that claims the report, or releases it for who holds the claim.
+ * - `takeOver`: the button of the prompt that takes the claim over from another moderator.
+ * - `note`: the item of the menu that opens the modal of a new note, and that modal.
+ * - `notes`: the item of the menu that lists the notes.
+ * - `reopen`: the item of the menu that opens a dismissed report again.
  */
-export type ReportVerb = 'new' | 'action' | 'dismiss' | 'history';
+export type ReportVerb = 'new' | 'action' | 'dismiss' | 'history' | 'claim' | 'takeOver' | 'note' | 'notes' | 'reopen';
 
 export interface ReportAction {
 	verb: ReportVerb;
@@ -31,7 +36,8 @@ export interface ReportAction {
 	id: string;
 
 	/**
-	 * The message that is reported, only for `new` and when a message is reported.
+	 * The message that is reported, only for `new` and when a message is reported. For `takeOver`, the moderator who
+	 * held the claim when the prompt was shown, so the claim is not taken from somebody else who claimed it meanwhile.
 	 */
 	messageId: Snowflake | null;
 
@@ -51,7 +57,7 @@ export function encodeReportId(action: ReportAction) {
 	return encodeCustomId(ReportHandlerName, action.id, `${action.verb}:${action.messageId ?? 0}:${action.submit ? 1 : 0}`);
 }
 
-const Verbs = new Set<string>(['new', 'action', 'dismiss', 'history']);
+const Verbs = new Set<string>(['new', 'action', 'dismiss', 'history', 'claim', 'takeOver', 'note', 'notes', 'reopen']);
 const IdRegExp = /^\d{1,20}$/;
 const SnowflakeRegExp = /^\d{17,20}$/;
 

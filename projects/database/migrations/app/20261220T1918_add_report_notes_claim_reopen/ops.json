@@ -1,0 +1,242 @@
+[
+	{
+		"id": "table.ReportNote",
+		"label": "Create table \"ReportNote\"",
+		"summary": "Creates table \"ReportNote\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "ReportNote"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"ReportNote\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"ReportNote\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"ReportNote\"",
+				"sql": "CREATE TABLE \"public\".\"ReportNote\" (\n  \"author_id\" int8 NOT NULL,\n  \"content\" text NOT NULL,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"guild_id\" int8 NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"report_id\" int8 NOT NULL,\n  CONSTRAINT \"ReportNote_pkey\" PRIMARY KEY (\"id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"ReportNote\" exists",
+				"sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+				"params": ["\"public\".\"ReportNote\""]
+			}
+		]
+	},
+	{
+		"id": "column.public.Report.claimed_at",
+		"label": "Add column \"claimed_at\" to \"Report\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "column",
+				"name": "claimed_at",
+				"table": "Report"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure column \"claimed_at\" is missing",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "Report", "claimed_at"]
+			}
+		],
+		"execute": [
+			{
+				"description": "add column \"claimed_at\"",
+				"sql": "ALTER TABLE \"public\".\"Report\" ADD COLUMN \"claimed_at\" timestamp(3)"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"claimed_at\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "Report", "claimed_at"]
+			}
+		]
+	},
+	{
+		"id": "column.public.Report.claimed_by",
+		"label": "Add column \"claimed_by\" to \"Report\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "column",
+				"name": "claimed_by",
+				"table": "Report"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure column \"claimed_by\" is missing",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "Report", "claimed_by"]
+			}
+		],
+		"execute": [
+			{
+				"description": "add column \"claimed_by\"",
+				"sql": "ALTER TABLE \"public\".\"Report\" ADD COLUMN \"claimed_by\" int8"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"claimed_by\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "Report", "claimed_by"]
+			}
+		]
+	},
+	{
+		"id": "column.public.Report.reopened_at",
+		"label": "Add column \"reopened_at\" to \"Report\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "column",
+				"name": "reopened_at",
+				"table": "Report"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure column \"reopened_at\" is missing",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "Report", "reopened_at"]
+			}
+		],
+		"execute": [
+			{
+				"description": "add column \"reopened_at\"",
+				"sql": "ALTER TABLE \"public\".\"Report\" ADD COLUMN \"reopened_at\" timestamp(3)"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"reopened_at\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "Report", "reopened_at"]
+			}
+		]
+	},
+	{
+		"id": "column.public.Report.reopened_by",
+		"label": "Add column \"reopened_by\" to \"Report\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "column",
+				"name": "reopened_by",
+				"table": "Report"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure column \"reopened_by\" is missing",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "Report", "reopened_by"]
+			}
+		],
+		"execute": [
+			{
+				"description": "add column \"reopened_by\"",
+				"sql": "ALTER TABLE \"public\".\"Report\" ADD COLUMN \"reopened_by\" int8"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify column \"reopened_by\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+				"params": ["public", "Report", "reopened_by"]
+			}
+		]
+	},
+	{
+		"id": "index.ReportNote.ReportNote_guild_id_report_id_idx",
+		"label": "Create index \"ReportNote_guild_id_report_id_idx\" on \"ReportNote\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "ReportNote_guild_id_report_id_idx",
+				"table": "ReportNote"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"ReportNote_guild_id_report_id_idx\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"ReportNote_guild_id_report_id_idx\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"ReportNote_guild_id_report_id_idx\"",
+				"sql": "CREATE INDEX \"ReportNote_guild_id_report_id_idx\" ON \"public\".\"ReportNote\" (\"guild_id\", \"report_id\")",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"ReportNote_guild_id_report_id_idx\" exists",
+				"sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+				"params": ["\"public\".\"ReportNote_guild_id_report_id_idx\""]
+			}
+		]
+	},
+	{
+		"id": "foreignKey.ReportNote.ReportNote_report_id_fkey",
+		"label": "Add foreign key \"ReportNote_report_id_fkey\" on \"ReportNote\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "foreignKey",
+				"name": "ReportNote_report_id_fkey",
+				"table": "ReportNote"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure FK \"ReportNote_report_id_fkey\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["ReportNote_report_id_fkey", "public", "\"public\".\"ReportNote\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "add FK \"ReportNote_report_id_fkey\"",
+				"sql": "ALTER TABLE \"public\".\"ReportNote\"\nADD CONSTRAINT \"ReportNote_report_id_fkey\"\nFOREIGN KEY (\"report_id\")\nREFERENCES \"public\".\"Report\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify FK \"ReportNote_report_id_fkey\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["ReportNote_report_id_fkey", "public", "\"public\".\"ReportNote\""]
+			}
+		]
+	}
+]

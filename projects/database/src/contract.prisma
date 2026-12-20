@@ -733,10 +733,29 @@ namespace public {
     // The message of the report in `reports.channel`, which is closed when the dashboard acts on the report.
     logChannelId BigInt?              @map("log_channel_id")
     logMessageId BigInt?              @map("log_message_id")
+    // Who claimed the report to handle it, and when. Closing a report leaves them, as a record of who handled it.
+    claimedBy   BigInt?               @map("claimed_by")
+    claimedAt   TimestampString(3)?   @map("claimed_at")
+    // The last moderator who opened a dismissed report again, and when.
+    reopenedBy  BigInt?               @map("reopened_by")
+    reopenedAt  TimestampString(3)?   @map("reopened_at")
     guild       Guild                 @relation(fields:[guildId], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "Report_guild_id_fkey", index: false)
 
     @@index([guildId, id], map: "Report_guild_id_id_idx")
     @@index([guildId, targetId], map: "Report_guild_id_target_id_idx")
+  }
+
+  // A note the moderators keep on a report, which neither the reported member nor who reported ever see.
+  model ReportNote {
+    id        BigInt             @id(map: "ReportNote_pkey") @default(autoincrement())
+    reportId  BigInt             @map("report_id")
+    guildId   BigInt             @map("guild_id")
+    authorId  BigInt             @map("author_id")
+    content   String
+    createdAt TimestampString(3) @default(now()) @map("created_at")
+    report    Report             @relation(fields:[reportId], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "ReportNote_report_id_fkey", index: false)
+
+    @@index([guildId, reportId], map: "ReportNote_guild_id_report_id_idx")
   }
 
   model GuildRoles {

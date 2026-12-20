@@ -11,9 +11,14 @@ import {
 	ReportDurationInputId,
 	ReportOptions,
 	ReportOptionsInputId,
+	ReportNoteContentInputId,
 	ReportReasonInputId,
-	ReportStaffNoteInputId
+	ReportStaffNoteInputId,
+	renderReportNoteModal,
+	renderReportNotes,
+	renderReportTakeOverPrompt
 } from '#lib/moderation/reports/render';
+import { addReportNote, claimReportFor, describeReportToolFailure, releaseReportFor, reopenReportFor } from '#lib/moderation/reports/tools';
 import { dismissReport, takeReportAction, type ReportReviewOutcome } from '#lib/moderation/reports/review';
 import { submitReportOutcome } from '#lib/moderation/reports/submit';
 import { renderCaseList } from '#lib/structures/case-menu';
@@ -21,15 +26,20 @@ import { CommandPermissionLevel, hasCommandPermissionLevel } from '#lib/structur
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { getModalValue, getModalValues } from 'wolfstar-shared';
 import { getModeration, readTimeFormat } from '#utils/functions';
-import { renderStatus } from '#utils/status';
+import { renderStatus, renderStatusUpdate } from '#utils/status';
 import { InteractionHandler, ModalSubmitInteraction, container } from '@wolfstar/http-framework';
 import { getDefaultExpiredReply } from '@wolfstar/http-framework-utilities';
 import { getSupportedUserLanguageT, type AnyNamespace, type TFunction } from '@wolfstar/plugin-i18next';
 import { PermissionFlagsBits, type APIMessageTopLevelComponent, type Snowflake } from 'discord-api-types/v10';
-import { fetchReport, type Report } from 'wolfstar-database';
+import { fetchReport, fetchReportNotes, MaximumReportNoteLength, type Report } from 'wolfstar-database';
 
 type ModalInteraction = InteractionHandler.ModalInteraction;
 type ComponentInteraction = Exclude<InteractionHandler.Interaction, ModalInteraction>;
+
+/**
+ * The verbs of the components of a report that are its tools, see {@linkcode UserInteractionHandler.tool}.
+ */
+const ReportToolVerbs = new Set<ReportAction['verb']>(['claim', 'takeOver', 'note', 'notes', 'reopen']);
 
 /**
  * Handles the modal a member writes the reason of a report in, and the buttons and the modals the moderators act on a
@@ -75,6 +85,10 @@ export class UserInteractionHandler extends InteractionHandler {
 
 		const report = await fetchReport(container.prisma.orm, guildId, action.id);
 		if (report === null) return fail(getDefaultExpiredReply());
+
+		// The notes and opening a dismissed report again are for a closed report too:
+		if (isModal && action.verb === 'note') return this.note(interaction as ModalInteraction, report, t);
+		if (!isModal && ReportToolVerbs.has(action.verb)) return this.tool(interaction as ComponentInteraction, report, action, t);
 		if (report.status !== 'Open') return interaction.reply(renderStatus('info', t('commands/report:alreadyClosed')));
 
 		if (isModal) {
@@ -98,6 +112,82 @@ export class UserInteractionHandler extends InteractionHandler {
 			default:
 				return fail(getDefaultExpiredReply());
 		}
+	}
+
+	/**
+	 * Runs a tool of a report: claiming it or releasing it, taking the claim over, opening the modal of a note, listing
+	 * the notes, and opening a dismissed report again. The tools of `lib/moderation/reports/tools.ts` write what changes
+	 * in the message of the report, and the moderator is told the outcome.
+	 */
+	private async tool(interaction: ComponentInteraction, report: Report, action: ReportAction, t: Translator) {
+		switch (action.verb) {
+			case 'note':
+				return interaction.showModal(renderReportNoteModal(t, report));
+			case 'notes': {
+				const notes = await fetchReportNotes(container.prisma.orm, report.guildId, report.id);
+				return interaction.reply(renderReportNotes(t, report, notes, await readTimeFormat(report.guildId)));
+			}
+			case 'claim': {
+				const moderatorId = interaction.user.id;
+				// Who holds the claim releases it, and another moderator is asked before taking it over:
+				if (report.status === 'Open' && report.claimedBy !== null && report.claimedBy !== moderatorId) {
+					return interaction.reply(renderReportTakeOverPrompt(t, report, await readTimeFormat(report.guildId)));
+				}
+
+				await interaction.deferUpdate();
+				const release = report.claimedBy === moderatorId;
+				const outcome = release
+					? await releaseReportFor({ report, moderatorId, isAdministrator: async () => false })
+					: await claimReportFor({ report, moderatorId, takeOver: false });
+				return interaction.followup(
+					outcome.kind === 'done'
+						? renderStatus('success', t(release ? 'commands/report:released' : 'commands/report:claimed', { id: report.id }))
+						: renderStatus('error', describeReportToolFailure(t, outcome.failure))
+				);
+			}
+			case 'takeOver': {
+				// The prompt is the message of this button, so it is replaced with the outcome:
+				const deferred = await interaction.deferUpdate();
+				const outcome = await claimReportFor({
+					report,
+					moderatorId: interaction.user.id,
+					takeOver: true,
+					expected: action.messageId ?? undefined
+				});
+				return deferred.update(
+					outcome.kind === 'done'
+						? renderStatusUpdate('success', t('commands/report:claimed', { id: report.id }))
+						: renderStatusUpdate('error', describeReportToolFailure(t, outcome.failure))
+				);
+			}
+			case 'reopen': {
+				await interaction.deferUpdate();
+				const outcome = await reopenReportFor({ report, moderatorId: interaction.user.id });
+				return interaction.followup(
+					outcome.kind === 'done'
+						? renderStatus('success', t('commands/report:reopened', { id: report.id }))
+						: renderStatus('error', describeReportToolFailure(t, outcome.failure))
+				);
+			}
+			default:
+				return interaction.reply(renderStatus('error', getDefaultExpiredReply()));
+		}
+	}
+
+	/**
+	 * Writes the note a moderator wrote in the modal of `Add note`.
+	 */
+	private async note(interaction: ModalInteraction, report: Report, t: Translator) {
+		const content = (getModalValue(interaction.data.components, ReportNoteContentInputId) ?? '').trim();
+		if (content.length === 0) return interaction.reply(renderStatus('error', t('commands/report:noteEmpty')));
+
+		await interaction.deferUpdate();
+		const outcome = await addReportNote({ report, authorId: interaction.user.id, content: content.slice(0, MaximumReportNoteLength) });
+		return interaction.followup(
+			outcome.kind === 'done'
+				? renderStatus('success', t('commands/report:noteAdded', { id: report.id }))
+				: renderStatus('error', describeReportToolFailure(t, outcome.failure))
+		);
 	}
 
 	/**
@@ -188,7 +278,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		if (outcome.kind === 'closed') return interaction.followup(renderStatus('info', t('commands/report:alreadyClosed')));
 		if (outcome.kind === 'refused') return interaction.followup(renderStatus('error', outcome.message));
 
-		await deferred.update({ components: closeReport(components, outcome.status), allowed_mentions: { parse: [] } });
+		await deferred.update({ components: closeReport(components, outcome.status, outcome.menu), allowed_mentions: { parse: [] } });
 		const done = outcome.caseId === null ? null : t('commands/report:actionDone', { case: outcome.caseId });
 		if (outcome.warnings.length > 0) {
 			const text = quoteLines(outcome.warnings.join('\n'));

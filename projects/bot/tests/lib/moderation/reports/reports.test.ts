@@ -3,13 +3,21 @@ import type { ReportSubject } from '#lib/moderation/reports/pending';
 import {
 	closeReport,
 	getReportDismissOptions,
+	getReportMenu,
+	readReportMessageParts,
 	renderReport,
+	renderReportNoteModal,
+	renderReportNotes,
+	renderReportTakeOverPrompt,
+	renderReportTracking,
+	ReportFooterComponentId,
+	updateReportTracking,
 	renderReportActionModal,
 	renderReportDismissModal,
 	renderReportModal
 } from '#lib/moderation/reports/render';
 import { getReporterNotificationKey } from '#lib/moderation/reports/submit';
-import { ButtonStyle, ComponentType, MessageFlags, type APIMessageTopLevelComponent } from 'discord-api-types/v10';
+import { ButtonStyle, ComponentType, MessageFlags, type APIMessageTopLevelComponent, type APIOverflowMenuComponent } from 'discord-api-types/v10';
 import type { Report } from 'wolfstar-database';
 
 const guildId = '254360814063058944';
@@ -49,6 +57,10 @@ function createReport(overrides: Partial<Report> = {}): Report {
 		closedAt: null,
 		logChannelId: null,
 		logMessageId: null,
+		claimedBy: null,
+		claimedAt: null,
+		reopenedBy: null,
+		reopenedAt: null,
 		...overrides
 	};
 }
@@ -133,14 +145,15 @@ describe('reports', () => {
 			const buttons = getButtons(message.components!) as unknown as { style: ButtonStyle; url?: string }[];
 
 			expect(message.flags).toBe(MessageFlags.IsComponentsV2);
-			expect(getVerbs(message.components!)).toEqual(['action', 'dismiss', 'history']);
+			expect(getVerbs(message.components!)).toEqual(['action', 'dismiss', 'claim', 'history']);
 			expect(buttons.map((button) => button.style)).toEqual([
 				ButtonStyle.Danger,
 				ButtonStyle.Secondary,
 				ButtonStyle.Secondary,
+				ButtonStyle.Secondary,
 				ButtonStyle.Link
 			]);
-			expect(buttons[3].url).toBe(`https://discord.com/channels/${guildId}/${channelId}/${messageId}`);
+			expect(buttons[4].url).toBe(`https://discord.com/channels/${guildId}/${channelId}/${messageId}`);
 			expect(getText(message.components!)).toContain(`commands/report:title {"id":"${reportId}"}`);
 		});
 
@@ -166,8 +179,8 @@ describe('reports', () => {
 		test('GIVEN a user report THEN there is no message to link nor to quote', () => {
 			const message = renderReport(t, createReport(userReport), null);
 
-			expect(getVerbs(message.components!)).toEqual(['action', 'dismiss', 'history']);
-			expect(getButtons(message.components!)).toHaveLength(3);
+			expect(getVerbs(message.components!)).toEqual(['action', 'dismiss', 'claim', 'history']);
+			expect(getButtons(message.components!)).toHaveLength(4);
 			expect(getText(message.components!)).not.toContain('commands/report:fieldContent');
 			expect(getText(message.components!)).not.toContain('commands/report:fieldMessage');
 		});
@@ -305,6 +318,124 @@ describe('reports', () => {
 				required: false,
 				min_values: 0,
 				max_values: 2
+			});
+		});
+	});
+	describe('tools', () => {
+		const moderatorId = '242043489611808770';
+		const otherId = '242043489611808771';
+		const getMenuVerbs = (menu: APIOverflowMenuComponent) =>
+			menu.groups
+				.flatMap((group) => group.components)
+				.map((item) => ('custom_id' in item ? decodeReportId(item.custom_id.split('.').slice(1))!.verb : null));
+		const getFooter = (components: readonly unknown[]) =>
+			flatten(components).find((component) => (component as { id?: number }).id === ReportFooterComponentId) as AnyComponent & {
+				accessory: APIOverflowMenuComponent;
+			};
+
+		test('GIVEN the take over of a claim THEN its button carries who held the claim', () => {
+			const action: ReportAction = { verb: 'takeOver', id: reportId, messageId: moderatorId, submit: false };
+
+			expect(decodeReportId(encodeReportId(action).split('.').slice(1))).toEqual(action);
+		});
+
+		test('GIVEN an open report THEN its footer has the menu that adds and lists notes, and no reopen', () => {
+			const footer = getFooter(renderReport(t, createReport(), null).components!);
+
+			expect(footer.type).toBe(ComponentType.Section);
+			expect(footer.accessory.type).toBe(ComponentType.OverflowMenu);
+			expect(getMenuVerbs(footer.accessory)).toEqual(['note', 'notes']);
+		});
+
+		test('GIVEN a dismissed report THEN only it is offered to be reopened, since an actioned one has a case', () => {
+			expect(getMenuVerbs(getReportMenu(t, { id: reportId, status: 'Dismissed' }))).toEqual(['note', 'notes', 'reopen']);
+			expect(getMenuVerbs(getReportMenu(t, { id: reportId, status: 'Actioned' }))).toEqual(['note', 'notes']);
+		});
+
+		test('GIVEN a claimed report THEN the button says it is claimed and the footer says by whom, with the note count', () => {
+			const report = createReport({ claimedBy: moderatorId, claimedAt: 1_700_000_100_000 });
+			const message = renderReport(t, report, null, { noteCount: 2 });
+			const claim = getButtons(message.components!).find((button) => button.custom_id?.endsWith('.claim:0:0'));
+
+			expect((claim as unknown as { label: string }).label).toBe('commands/report:buttonClaimed');
+			expect(getText([getFooter(message.components!)])).toContain(`commands/report:trackingClaimed {"moderator":"<@${moderatorId}>"`);
+			expect(getText([getFooter(message.components!)])).toContain('commands/report:trackingNotes {"count":2}');
+		});
+
+		test('GIVEN nothing to track THEN there is no tracking line', () => {
+			expect(renderReportTracking(t, createReport(), 0)).toBeNull();
+			expect(getText([getFooter(renderReport(t, createReport(), null).components!)])).not.toContain('tracking');
+		});
+
+		test('GIVEN a report that is closed THEN the claim stays as a record and the menu becomes the one of the closed report', () => {
+			const components = renderReport(t, createReport({ claimedBy: moderatorId, claimedAt: 1 }), null)
+				.components as APIMessageTopLevelComponent[];
+			const closed = closeReport(components, 'status line', getReportMenu(t, { id: reportId, status: 'Dismissed' }));
+
+			expect(getButtons(closed)).toEqual([]);
+			expect(getMenuVerbs(getFooter(closed).accessory)).toEqual(['note', 'notes', 'reopen']);
+			expect(getText(closed)).toContain('trackingClaimed');
+			expect(getText(closed).endsWith('status line')).toBe(true);
+		});
+
+		test('GIVEN a closed report that gets a note THEN its tracking line changes and its status stays', () => {
+			const components = renderReport(t, createReport(), null).components as APIMessageTopLevelComponent[];
+			const closed = closeReport(components, 'status line', getReportMenu(t, { id: reportId, status: 'Actioned' }));
+			const updated = updateReportTracking(closed, renderReportTracking(t, createReport(), 1));
+
+			expect(getText(updated)).toContain('commands/report:trackingNotes {"count":1}');
+			expect(getText(updated).endsWith('status line')).toBe(true);
+			// Written again, the line is replaced and not added twice:
+			expect(getText(updateReportTracking(updated, renderReportTracking(t, createReport(), 3))).match(/trackingNotes/g)).toHaveLength(1);
+			expect(getText(updateReportTracking(updated, null))).not.toContain('trackingNotes');
+		});
+
+		test('GIVEN the message of a report THEN the role and the avatar it was sent with are read back', () => {
+			const roleId = '254360814063058947';
+			const avatarUrl = 'https://cdn.discordapp.com/avatars/1/a.png';
+			const components = renderReport(t, createReport(), roleId, { avatarUrl }).components as APIMessageTopLevelComponent[];
+
+			expect(readReportMessageParts(components)).toEqual({ roleId, avatarUrl });
+			expect(readReportMessageParts(renderReport(t, createReport(), null).components as APIMessageTopLevelComponent[])).toEqual({
+				roleId: null,
+				avatarUrl: null
+			});
+		});
+
+		test('GIVEN the modal of a note THEN it carries the report and takes 1000 characters at most', () => {
+			const modal = renderReportNoteModal(t, createReport());
+
+			expect(decodeReportId(modal.custom_id.split('.').slice(1))).toEqual({ verb: 'note', id: reportId, messageId: null, submit: true });
+			expect(getInput(modal.components, 'content')).toMatchObject({ required: true, max_length: 1000 });
+		});
+
+		test('GIVEN the notes of a report THEN the newest come first, only to who asked, and what does not fit is counted', () => {
+			const note = (id: number, content: string) => ({ id: String(id), reportId, guildId, authorId: otherId, content, createdAt: id * 1000 });
+			const few = renderReportNotes(t, createReport(), [note(1, 'first'), note(2, 'second')]);
+
+			expect(few.flags! & MessageFlags.Ephemeral).toBe(MessageFlags.Ephemeral);
+			expect(few.allowed_mentions).toEqual({ parse: [] });
+			expect(getText(few.components!).indexOf('second')).toBeLessThan(getText(few.components!).indexOf('first'));
+
+			const many = renderReportNotes(
+				t,
+				createReport(),
+				Array.from({ length: 50 }, (_, index) => note(index + 1, 'x'.repeat(1000)))
+			);
+			expect(getText(many.components!).length).toBeLessThan(4000);
+			expect(getText(many.components!)).toMatch(/commands\/report:notesHidden \{"count":4[0-9]\}/);
+		});
+
+		test('GIVEN a report another moderator claimed THEN the prompt names them and takes the claim over from them only', () => {
+			const prompt = renderReportTakeOverPrompt(t, createReport({ claimedBy: otherId, claimedAt: 1 }));
+			const button = getButtons(prompt.components!)[0];
+
+			expect(getText(prompt.components!)).toContain(`<@${otherId}>`);
+			expect(decodeReportId(button.custom_id!.split('.').slice(1))).toEqual({
+				verb: 'takeOver',
+				id: reportId,
+				messageId: otherId,
+				submit: false
 			});
 		});
 	});
