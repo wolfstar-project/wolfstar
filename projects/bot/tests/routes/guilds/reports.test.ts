@@ -148,7 +148,7 @@ describe('POST /guilds/:guild/reports/:report/claim', () => {
 
 		const response = await run(ClaimPostRoute, { body: null });
 
-		expect(claimReportFor).toHaveBeenCalledWith({ report, moderatorId, takeOver: false });
+		expect(claimReportFor).toHaveBeenCalledWith({ report, moderatorId, takeOverFrom: null });
 		expect(response.statusCode).toBe(200);
 		expect(response.body).toEqual({
 			id: reportId,
@@ -163,18 +163,18 @@ describe('POST /guilds/:guild/reports/:report/claim', () => {
 	test('GIVEN a report another moderator holds THEN 409 says who, and a confirmed take over is passed on', async () => {
 		vi.mocked(claimReportFor).mockResolvedValue({ kind: 'refused', failure: { code: 'claimed', claimedBy: otherId } });
 
-		const response = await run(ClaimPostRoute, { body: { takeOver: true } });
+		const response = await run(ClaimPostRoute, { body: { takeOverFrom: otherId } });
 
-		expect(claimReportFor).toHaveBeenCalledWith({ report, moderatorId, takeOver: true });
+		expect(claimReportFor).toHaveBeenCalledWith({ report, moderatorId, takeOverFrom: otherId });
 		expect(response.statusCode).toBe(409);
 		expect(response.body).toEqual({ code: 'claimed', claimedBy: otherId });
 	});
 
 	test('GIVEN a body that cannot be read THEN 400 lists what is wrong and nothing is claimed', async () => {
-		const response = await run(ClaimPostRoute, { body: { takeOver: 'yes' } });
+		const response = await run(ClaimPostRoute, { body: { takeOverFrom: true } });
 
 		expect(response.statusCode).toBe(400);
-		expect(response.body).toEqual({ code: 'invalidBody', errors: [expect.stringMatching(/^takeOver: /)] });
+		expect(response.body).toEqual({ code: 'invalidBody', errors: [expect.stringMatching(/^takeOverFrom: /)] });
 		expect(claimReportFor).not.toHaveBeenCalled();
 	});
 });

@@ -75,15 +75,17 @@ describe('parseReportNoteBody', () => {
 
 describe('parseReportClaimBody', () => {
 	it('reads no body as a claim that takes nothing over', () => {
-		expect(parseReportClaimBody(null)).toEqual({ data: { takeOver: false } });
-		expect(parseReportClaimBody({})).toEqual({ data: { takeOver: false } });
+		expect(parseReportClaimBody(null)).toEqual({ data: { takeOverFrom: null } });
+		expect(parseReportClaimBody({})).toEqual({ data: { takeOverFrom: null } });
 	});
 
-	it('reads a confirmed take over', () => {
-		expect(parseReportClaimBody({ takeOver: true })).toEqual({ data: { takeOver: true } });
+	it('reads who a take over is confirmed from', () => {
+		expect(parseReportClaimBody({ takeOverFrom: '242043489611808769' })).toEqual({ data: { takeOverFrom: '242043489611808769' } });
 	});
 
-	it('refuses a take over that is not a switch', () => {
-		expect(parseReportClaimBody({ takeOver: 'yes' }).errors).toEqual([expect.stringMatching(/^takeOver: /)]);
+	it('refuses a take over that does not name a user', () => {
+		for (const takeOverFrom of [true, 'yes', 42, '12']) {
+			expect(parseReportClaimBody({ takeOverFrom }).errors).toEqual([expect.stringMatching(/^takeOverFrom: /)]);
+		}
 	});
 });

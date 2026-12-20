@@ -1,7 +1,12 @@
+import { getReportMenu, renderReport } from '#lib/moderation/reports/render';
+import { closeReportLogMessage } from '#lib/moderation/reports/review';
 import { addReportNote, claimReportFor, releaseReportFor, removeReportNote, reopenReportFor } from '#lib/moderation/reports/tools';
 import { container } from '@wolfstar/http-framework';
+import type { APIMessageTopLevelComponent } from 'discord-api-types/v10';
+import { setTimeout as sleep } from 'node:timers/promises';
 import {
 	claimReport,
+	countReportNotes,
 	createReportNote,
 	deleteReportNote,
 	fetchReport,
@@ -10,10 +15,23 @@ import {
 	reopenDismissedReport
 } from 'wolfstar-database';
 import type { Report, ReportNote } from 'wolfstar-database';
+import { fetchGuildTranslator } from '#lib/moderation/reports/submit';
+import { readTimeFormat } from '#utils/functions';
+
+vi.mock('#lib/moderation/reports/submit', async (original) => ({
+	...(await original<object>()),
+	fetchGuildTranslator: vi.fn()
+}));
+
+vi.mock('#utils/functions', async (original) => ({
+	...(await original<object>()),
+	readTimeFormat: vi.fn()
+}));
 
 vi.mock('wolfstar-database', async (original) => ({
 	...(await original<object>()),
 	claimReport: vi.fn(),
+	countReportNotes: vi.fn(),
 	createReportNote: vi.fn(),
 	deleteReportNote: vi.fn(),
 	fetchReport: vi.fn(),
@@ -72,7 +90,7 @@ describe('claimReportFor', () => {
 		vi.mocked(claimReport).mockResolvedValue(true);
 		vi.mocked(fetchReport).mockResolvedValue(createReport({ claimedBy: moderatorId, claimedAt: 2 }));
 
-		const outcome = await claimReportFor({ report: createReport(), moderatorId, takeOver: false });
+		const outcome = await claimReportFor({ report: createReport(), moderatorId, takeOverFrom: null });
 
 		expect(outcome).toEqual({ kind: 'done', value: expect.objectContaining({ claimedBy: moderatorId }) });
 		expect(claimReport).toHaveBeenCalledWith(container.prisma, guildId, reportId, moderatorId, null);
@@ -81,7 +99,7 @@ describe('claimReportFor', () => {
 	test('GIVEN a report another moderator holds THEN it is only taken over when the take over is confirmed', async () => {
 		const report = createReport({ claimedBy: otherId, claimedAt: 1 });
 
-		expect(await claimReportFor({ report, moderatorId, takeOver: false })).toEqual({
+		expect(await claimReportFor({ report, moderatorId, takeOverFrom: null })).toEqual({
 			kind: 'refused',
 			failure: { code: 'claimed', claimedBy: otherId }
 		});
@@ -89,17 +107,18 @@ describe('claimReportFor', () => {
 
 		vi.mocked(claimReport).mockResolvedValue(true);
 		vi.mocked(fetchReport).mockResolvedValue(createReport({ claimedBy: moderatorId }));
-		expect((await claimReportFor({ report, moderatorId, takeOver: true })).kind).toBe('done');
+		expect((await claimReportFor({ report, moderatorId, takeOverFrom: otherId })).kind).toBe('done');
 		expect(claimReport).toHaveBeenCalledWith(container.prisma, guildId, reportId, moderatorId, otherId);
 	});
 
 	test('GIVEN a take over confirmed from somebody who no longer holds the claim THEN it is refused as changed', async () => {
-		const report = createReport({ claimedBy: otherId, claimedAt: 1 });
+		const changed = { kind: 'refused', failure: { code: 'changed' } };
 
-		expect(await claimReportFor({ report, moderatorId, takeOver: true, expected: '242043489611808772' })).toEqual({
-			kind: 'refused',
-			failure: { code: 'changed' }
-		});
+		// Another moderator took it meanwhile:
+		const held = createReport({ claimedBy: otherId, claimedAt: 1 });
+		expect(await claimReportFor({ report: held, moderatorId, takeOverFrom: '242043489611808772' })).toEqual(changed);
+		// It was released meanwhile:
+		expect(await claimReportFor({ report: createReport(), moderatorId, takeOverFrom: otherId })).toEqual(changed);
 		expect(claimReport).not.toHaveBeenCalled();
 	});
 
@@ -107,14 +126,14 @@ describe('claimReportFor', () => {
 		vi.mocked(claimReport).mockResolvedValue(false);
 		vi.mocked(fetchReport).mockResolvedValue(createReport({ claimedBy: otherId }));
 
-		expect(await claimReportFor({ report: createReport(), moderatorId, takeOver: false })).toEqual({
+		expect(await claimReportFor({ report: createReport(), moderatorId, takeOverFrom: null })).toEqual({
 			kind: 'refused',
 			failure: { code: 'changed' }
 		});
 	});
 
 	test('GIVEN a closed report THEN it cannot be claimed', async () => {
-		expect(await claimReportFor({ report: createReport({ status: 'Dismissed' }), moderatorId, takeOver: true })).toEqual({
+		expect(await claimReportFor({ report: createReport({ status: 'Dismissed' }), moderatorId, takeOverFrom: otherId })).toEqual({
 			kind: 'refused',
 			failure: { code: 'closed' }
 		});
@@ -123,7 +142,7 @@ describe('claimReportFor', () => {
 	test('GIVEN a report the moderator holds already THEN nothing is written', async () => {
 		const report = createReport({ claimedBy: moderatorId, claimedAt: 1 });
 
-		expect(await claimReportFor({ report, moderatorId, takeOver: false })).toEqual({ kind: 'done', value: report });
+		expect(await claimReportFor({ report, moderatorId, takeOverFrom: null })).toEqual({ kind: 'done', value: report });
 		expect(claimReport).not.toHaveBeenCalled();
 	});
 });
@@ -250,5 +269,60 @@ describe('notes', () => {
 			kind: 'refused',
 			failure: { code: 'noteNotFound' }
 		});
+	});
+});
+
+describe('the message of a report', () => {
+	const t = ((key: string) => key) as never;
+	const logged = { logChannelId: '254360814063058945', logMessageId: '254360814063058946' };
+	const original = { redis: container.redis, gatewayClient: container.gatewayClient };
+
+	/** A Redis that only knows what the locks use of it, as in the tests of the locks. */
+	function createRedis() {
+		const store = new Map<string, string>();
+		return {
+			status: 'ready',
+			set: (key: string, value: string) => Promise.resolve(store.has(key) ? null : (store.set(key, value), 'OK')),
+			eval: (_script: string, _keys: number, key: string, token: string) =>
+				Promise.resolve(store.get(key) === token && store.delete(key) ? 1 : 0)
+		};
+	}
+
+	afterAll(() => {
+		Object.assign(container, original);
+	});
+
+	test('GIVEN a close while a note renders the post from an open report THEN the post keeps its status', async () => {
+		const open = createReport(logged);
+		let components: ReadonlyArray<APIMessageTopLevelComponent> = renderReport(t, open, null).components!;
+		Object.assign(container, {
+			redis: createRedis(),
+			gatewayClient: {
+				api: {
+					channels: {
+						getMessage: async () => ({ components }),
+						editMessage: async (_channel: string, _message: string, body: { components: ReadonlyArray<APIMessageTopLevelComponent> }) => {
+							components = body.components;
+						}
+					}
+				}
+			}
+		});
+		vi.mocked(fetchGuildTranslator).mockResolvedValue(t);
+		vi.mocked(readTimeFormat).mockResolvedValue('ShortDateTime');
+		vi.mocked(countReportNotes).mockResolvedValue(1);
+		vi.mocked(createReportNote).mockResolvedValue({ kind: 'created', note: note(moderatorId) });
+		// The render reads the report while it is open, and is slow to edit the post:
+		vi.mocked(fetchReport).mockImplementation(async () => {
+			await sleep(100);
+			return open;
+		});
+
+		const noted = addReportNote({ report: open, authorId: moderatorId, content: 'Seen before' });
+		await sleep(20);
+		await closeReportLogMessage(open, 'Dismissed by a moderator', getReportMenu(t, { id: reportId, status: 'Dismissed' }));
+		await noted;
+
+		expect(JSON.stringify(components)).toContain('Dismissed by a moderator');
 	});
 });

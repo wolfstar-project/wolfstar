@@ -13,6 +13,7 @@ import type { TranslationKey, Translator } from '#lib/structures/commands/utils'
 import { resolveOnErrorCodes } from '#common';
 import { TypeVariation } from '#utils/moderationConstants';
 import { resolveTimeSpan } from '#utils/resolvers';
+import { withSharedLock } from '#utils/locks';
 import { getWebsiteUrl } from '#utils/website';
 import { hyperlink, userMention } from '@discordjs/formatters';
 import { isNullishOrEmpty } from '@sapphire/utilities';
@@ -183,21 +184,33 @@ export async function dismissReport(input: ReportDismissInput): Promise<ReportRe
  * closed in the database either way, and a click on a button left behind is told it is closed.
  */
 export async function closeReportLogMessage(report: Report, status: string, menu: APIOverflowMenuComponent): Promise<void> {
-	if (report.logChannelId === null || report.logMessageId === null) {
+	const { logChannelId, logMessageId } = report;
+	if (logChannelId === null || logMessageId === null) {
 		return;
 	}
 
-	const { api } = container.gatewayClient;
-	try {
-		const message = await api.channels.getMessage(report.logChannelId, report.logMessageId);
-		const components = (message.components ?? []) as Array<APIMessageTopLevelComponent>;
-		await api.channels.editMessage(report.logChannelId, report.logMessageId, {
-			components: closeReportMessage(components, status, menu),
-			allowed_mentions: { parse: [] }
-		});
-	} catch (error) {
-		container.logger.debug(`[REPORTS] Could not close the message of the report ${report.id}:`, error);
-	}
+	await withReportMessageLock(report, async () => {
+		const { api } = container.gatewayClient;
+		try {
+			const message = await api.channels.getMessage(logChannelId, logMessageId);
+			const components = (message.components ?? []) as Array<APIMessageTopLevelComponent>;
+			await api.channels.editMessage(logChannelId, logMessageId, {
+				components: closeReportMessage(components, status, menu),
+				allowed_mentions: { parse: [] }
+			});
+		} catch (error) {
+			container.logger.debug(`[REPORTS] Could not close the message of the report ${report.id}:`, error);
+		}
+	});
+}
+
+/**
+ * Runs what edits the message of a report in `reports.channel` under one lock every process respects, so a close and
+ * a render of its tools never interleave. Each reads the message, and the report, inside it: an edit made from a read
+ * of an open report cannot land after the close and take its status line away.
+ */
+export function withReportMessageLock<T>(report: Pick<Report, 'guildId' | 'id'>, callback: () => Promise<T>): Promise<T> {
+	return withSharedLock(`report-message:${report.guildId}:${report.id}`, callback);
 }
 
 /**

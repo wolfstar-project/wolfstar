@@ -8,7 +8,8 @@ import { Route } from '@wolfstar/plugin-api';
 /**
  * `POST /guilds/:guild/reports/:report/claim`: claims an open report for the member, as the `Claim` button of the report
  * does. A report another moderator holds is answered `409 { code: 'claimed', claimedBy }`, unless the body confirms the
- * take over with `{ takeOver: true }`. Answers the claim, `{ id, status, claimedBy, claimedAt, reopenedBy, reopenedAt }`.
+ * take over by naming who it takes the claim from, `{ takeOverFrom: '<userId>' }`: a claim that changed hands meanwhile
+ * is answered `409 { code: 'changed' }`. Answers the claim, `{ id, status, claimedBy, claimedAt, reopenedBy, reopenedAt }`.
  */
 export class UserRoute extends Route {
 	@authenticated()
@@ -26,7 +27,7 @@ export class UserRoute extends Route {
 			return answerInvalidReportBody(response, errors);
 		}
 
-		const outcome = await claimReportFor({ report: resolved.report, moderatorId: resolved.actor.moderatorId, takeOver: data.takeOver });
+		const outcome = await claimReportFor({ report: resolved.report, moderatorId: resolved.actor.moderatorId, takeOverFrom: data.takeOverFrom });
 		return outcome.kind === 'done' ? response.json(serializeReportTracking(outcome.value)) : answerReportToolFailure(response, outcome.failure);
 	}
 }

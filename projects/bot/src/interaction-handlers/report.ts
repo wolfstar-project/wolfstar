@@ -19,7 +19,7 @@ import {
 	renderReportTakeOverPrompt
 } from '#lib/moderation/reports/render';
 import { addReportNote, claimReportFor, describeReportToolFailure, releaseReportFor, reopenReportFor } from '#lib/moderation/reports/tools';
-import { dismissReport, takeReportAction, type ReportReviewOutcome } from '#lib/moderation/reports/review';
+import { dismissReport, takeReportAction, withReportMessageLock, type ReportReviewOutcome } from '#lib/moderation/reports/review';
 import { submitReportOutcome } from '#lib/moderation/reports/submit';
 import { renderCaseList } from '#lib/structures/case-menu';
 import { CommandPermissionLevel, hasCommandPermissionLevel } from '#lib/structures/commands/permissions';
@@ -30,7 +30,7 @@ import { renderStatus, renderStatusUpdate } from '#utils/status';
 import { InteractionHandler, ModalSubmitInteraction, container } from '@wolfstar/http-framework';
 import { getDefaultExpiredReply } from '@wolfstar/http-framework-utilities';
 import { getSupportedUserLanguageT, type AnyNamespace, type TFunction } from '@wolfstar/plugin-i18next';
-import { PermissionFlagsBits, type APIMessageTopLevelComponent, type Snowflake } from 'discord-api-types/v10';
+import { PermissionFlagsBits, type APIMessage, type APIMessageTopLevelComponent, type Snowflake } from 'discord-api-types/v10';
 import { fetchReport, fetchReportNotes, MaximumReportNoteLength, type Report } from 'wolfstar-database';
 
 type ModalInteraction = InteractionHandler.ModalInteraction;
@@ -138,7 +138,7 @@ export class UserInteractionHandler extends InteractionHandler {
 				const release = report.claimedBy === moderatorId;
 				const outcome = release
 					? await releaseReportFor({ report, moderatorId, isAdministrator: async () => false })
-					: await claimReportFor({ report, moderatorId, takeOver: false });
+					: await claimReportFor({ report, moderatorId, takeOverFrom: null });
 				return interaction.followup(
 					outcome.kind === 'done'
 						? renderStatus('success', t(release ? 'commands/report:released' : 'commands/report:claimed', { id: report.id }))
@@ -151,8 +151,7 @@ export class UserInteractionHandler extends InteractionHandler {
 				const outcome = await claimReportFor({
 					report,
 					moderatorId: interaction.user.id,
-					takeOver: true,
-					expected: action.messageId ?? undefined
+					takeOverFrom: action.messageId
 				});
 				return deferred.update(
 					outcome.kind === 'done'
@@ -234,7 +233,7 @@ export class UserInteractionHandler extends InteractionHandler {
 		if (!isReportModerationVerb(verb)) return interaction.reply(renderStatus('error', t('commands/report:actionMissing')));
 
 		const options = getModalValues(components, ReportOptionsInputId);
-		return this.review(interaction, t, () =>
+		return this.review(interaction, report, t, () =>
 			takeReportAction({
 				report,
 				moderatorId: interaction.user.id,
@@ -253,7 +252,7 @@ export class UserInteractionHandler extends InteractionHandler {
 	 * Closes the report without an action, and does what the moderator ticked.
 	 */
 	private dismiss(interaction: ComponentInteraction | ModalInteraction, report: Report, t: Translator, options: readonly string[]) {
-		return this.review(interaction, t, () =>
+		return this.review(interaction, report, t, () =>
 			dismissReport({
 				report,
 				moderatorId: interaction.user.id,
@@ -268,9 +267,14 @@ export class UserInteractionHandler extends InteractionHandler {
 	 * Runs what closes a report and shows its outcome: the message of the report gets its status, and the moderator is
 	 * told what went wrong, or what they should know.
 	 */
-	private async review(interaction: ComponentInteraction | ModalInteraction, t: Translator, run: () => Promise<ReportReviewOutcome>) {
-		const components: readonly APIMessageTopLevelComponent[] | undefined = interaction.message?.components;
-		if (components === undefined) return interaction.reply(renderStatus('error', getDefaultExpiredReply()));
+	private async review(
+		interaction: ComponentInteraction | ModalInteraction,
+		report: Report,
+		t: Translator,
+		run: () => Promise<ReportReviewOutcome>
+	) {
+		const { message } = interaction;
+		if (message === undefined) return interaction.reply(renderStatus('error', getDefaultExpiredReply()));
 
 		// The action may take longer than Discord waits for an answer:
 		const deferred = await interaction.deferUpdate();
@@ -278,12 +282,28 @@ export class UserInteractionHandler extends InteractionHandler {
 		if (outcome.kind === 'closed') return interaction.followup(renderStatus('info', t('commands/report:alreadyClosed')));
 		if (outcome.kind === 'refused') return interaction.followup(renderStatus('error', outcome.message));
 
-		await deferred.update({ components: closeReport(components, outcome.status, outcome.menu), allowed_mentions: { parse: [] } });
+		// The message is read again under its lock: a note or a claim may have rendered it since the click.
+		await withReportMessageLock(report, async () => {
+			const components = await this.readMessageComponents(message);
+			await deferred.update({ components: closeReport(components, outcome.status, outcome.menu), allowed_mentions: { parse: [] } });
+		});
 		const done = outcome.caseId === null ? null : t('commands/report:actionDone', { case: outcome.caseId });
 		if (outcome.warnings.length > 0) {
 			const text = quoteLines(outcome.warnings.join('\n'));
 			return interaction.followup(renderStatus('warning', done === null ? text : `${done}\n${text}`));
 		}
 		return done === null ? undefined : interaction.followup(renderStatus('success', done));
+	}
+
+	/**
+	 * The components of the message of a report as Discord has them now, or as the interaction carried them when it
+	 * cannot be read.
+	 */
+	private async readMessageComponents(message: APIMessage): Promise<ReadonlyArray<APIMessageTopLevelComponent>> {
+		const current = await container.gatewayClient.api.channels.getMessage(message.channel_id, message.id).catch((error: unknown) => {
+			container.logger.debug(`[REPORTS] Could not read the message ${message.id} again, closing it as it was clicked:`, error);
+			return message;
+		});
+		return (current.components ?? []) as ReadonlyArray<APIMessageTopLevelComponent>;
 	}
 }

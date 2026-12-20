@@ -1,4 +1,5 @@
 import { readReportMessageParts, renderReport, renderReportTracking, updateReportTracking } from '#lib/moderation/reports/render';
+import { withReportMessageLock } from '#lib/moderation/reports/review';
 import { fetchGuildTranslator } from '#lib/moderation/reports/submit';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
 import { readTimeFormat } from '#utils/functions';
@@ -64,29 +65,28 @@ const refused = <T>(failure: ReportToolFailure): ReportToolOutcome<T> => ({ kind
 
 /**
  * Claims an open report for a moderator. A report another moderator holds is only taken over when the caller confirms
- * it, and from the moderator the caller saw holding it: a claim that changed meanwhile is refused as `changed`.
+ * it, by naming the moderator it saw holding it: a claim that changed meanwhile is refused as `changed`, so a take over
+ * confirmed from one moderator never takes the claim from another.
  *
- * @param input.takeOver - Whether the moderator confirmed taking the claim over.
- * @param input.expected - Who the caller saw holding the claim, when it confirmed a take over from them; the report as
- * it was read is the reference without it.
+ * @param input.takeOverFrom - Who the caller confirmed taking the claim over from, or `null` to claim a report nobody
+ * holds.
  */
 export async function claimReportFor(input: {
 	report: Report;
 	moderatorId: Snowflake;
-	takeOver: boolean;
-	expected?: Snowflake;
+	takeOverFrom: Snowflake | null;
 }): Promise<ReportToolOutcome<Report>> {
-	const { report, moderatorId } = input;
+	const { report, moderatorId, takeOverFrom } = input;
 	if (report.status !== 'Open') {
 		return refused({ code: 'closed' });
 	}
 	if (report.claimedBy === moderatorId) {
 		return done(report);
 	}
-	if (report.claimedBy !== null && !input.takeOver) {
+	if (takeOverFrom === null && report.claimedBy !== null) {
 		return refused({ code: 'claimed', claimedBy: report.claimedBy });
 	}
-	if (input.expected !== undefined && input.expected !== report.claimedBy) {
+	if (takeOverFrom !== report.claimedBy) {
 		return refused({ code: 'changed' });
 	}
 
@@ -194,9 +194,14 @@ export async function removeReportNote(input: { report: Report; noteId: string }
  * only its message holds, and gets the line of who claimed it and how many notes it has again.
  *
  * @remarks A report sent before its message was kept has none, and a message that is gone is left alone: the change is
- * in the database either way, and the dashboard reads it there.
+ * in the database either way, and the dashboard reads it there. The report and the message are read under the lock of
+ * the message, which a close takes too, so a render from a report that was open never lands after its close.
  */
-async function refreshReportMessage(guildId: Snowflake, reportId: string): Promise<void> {
+function refreshReportMessage(guildId: Snowflake, reportId: string): Promise<void> {
+	return withReportMessageLock({ guildId, id: reportId }, () => renderReportMessageAgain(guildId, reportId));
+}
+
+async function renderReportMessageAgain(guildId: Snowflake, reportId: string): Promise<void> {
 	const report = await fetchReport(container.prisma.orm, guildId, reportId);
 	if (report === null || report.logChannelId === null || report.logMessageId === null) {
 		return;

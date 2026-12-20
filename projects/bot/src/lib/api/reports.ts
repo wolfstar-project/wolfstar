@@ -12,6 +12,7 @@ import { container } from '@wolfstar/http-framework';
 import { HttpCodes } from '@wolfstar/plugin-api';
 import type { Route } from '@wolfstar/plugin-api';
 import { PermissionFlagsBits } from 'discord-api-types/v10';
+import type { Snowflake } from 'discord-api-types/v10';
 import { fetchReport, MaximumReportNoteLength } from 'wolfstar-database';
 import type { Report, ReportNote } from 'wolfstar-database';
 
@@ -157,8 +158,11 @@ export interface ReportNoteBody {
  * The body of `POST /guilds/:guild/reports/:report/claim`.
  */
 export interface ReportClaimBody {
-	/** Whether the moderator confirmed taking the claim over from another moderator. */
-	takeOver: boolean;
+	/**
+	 * The moderator the caller confirmed taking the claim over from, or `null` to claim a report nobody holds. A take
+	 * over names who it takes the claim from, so a claim that changed hands meanwhile is not taken from somebody else.
+	 */
+	takeOverFrom: Snowflake | null;
 }
 
 /**
@@ -185,15 +189,15 @@ export function parseReportNoteBody(body: unknown): ParsedReportBody<ReportNoteB
  */
 export function parseReportClaimBody(body: unknown): ParsedReportBody<ReportClaimBody> {
 	if (body === null || body === undefined) {
-		return { data: { takeOver: false } };
+		return { data: { takeOverFrom: null } };
 	}
 	if (!isRecord(body)) {
 		return { errors: ['body: The body must be an object.'] };
 	}
 
 	const errors: Array<string> = [];
-	const takeOver = readBoolean(body.takeOver, 'takeOver', errors);
-	return errors.length > 0 ? { errors } : { data: { takeOver } };
+	const takeOverFrom = readSnowflake(body.takeOverFrom, 'takeOverFrom', errors);
+	return errors.length > 0 ? { errors } : { data: { takeOverFrom } };
 }
 /**
  * Answers a route of a report with what became of it, and closes its message in Discord once it is done.
@@ -298,6 +302,22 @@ function readText(value: unknown, maximum: number, key: string, errors: Array<st
 	}
 	return text.length === 0 ? null : text;
 }
+
+/**
+ * Reads an optional ID of Discord, `null` when it is missing.
+ */
+function readSnowflake(value: unknown, key: string, errors: Array<string>): Snowflake | null {
+	if (value === undefined || value === null) {
+		return null;
+	}
+	if (typeof value === 'string' && SnowflakePattern.test(value)) {
+		return value;
+	}
+	errors.push(`${key}: Must be the ID of a user.`);
+	return null;
+}
+
+const SnowflakePattern = /^\d{17,20}$/;
 
 /**
  * Reads an optional switch, `false` when it is missing.
