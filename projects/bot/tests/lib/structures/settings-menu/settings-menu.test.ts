@@ -32,9 +32,15 @@ import {
 import { UserSerializer as NumberSerializer } from '#root/serializers/number';
 import { UserSerializer as SnowflakeSerializer } from '#root/serializers/snowflake';
 import { UserSerializer as StringSerializer } from '#root/serializers/string';
+import { getLanguageCoverages } from '#lib/i18n/coverage';
 import { container } from '@wolfstar/http-framework';
 import type { Guild } from '@wolfstar/plugin-gateway';
 import { ComponentType, MessageFlags } from 'discord-api-types/v10';
+
+vi.mock('#lib/i18n/coverage', async (original) => ({
+	...(await original<object>()),
+	getLanguageCoverages: vi.fn(() => new Map())
+}));
 
 /**
  * The label of a modal that holds a select menu, as the language, the time format and the choices have it.
@@ -585,15 +591,26 @@ describe('settings menu', () => {
 					['en-US', {}],
 					['it', {}],
 					['pt-BR', {}],
-					['eo', {}]
+					['eo', {}],
+					['de', {}]
 				])
 			} as never;
+			vi.mocked(getLanguageCoverages).mockReturnValue(
+				new Map([
+					['en-US', 1],
+					['it', 0.77],
+					['eo', 0.2],
+					['pt-BR', 0.05],
+					// Exactly the minimum is not more than it:
+					['de', 0.1]
+				])
+			);
 		});
 		afterAll(() => {
 			container.i18n = original;
 		});
 
-		test('GIVEN the language key THEN it is picked in a modal with a flag on each language and the current one selected', () => {
+		test('GIVEN the language key THEN it is picked in a modal with a flag on each language translated enough and the current one selected', () => {
 			const key = getConfigurableKeys().get('language')!;
 			const modal = renderSettingsModal(createContext({ language: 'it' }), key, 0);
 			const [label] = modal.components as unknown as ChoiceLabel[];
@@ -604,10 +621,22 @@ describe('settings menu', () => {
 			expect(label.component.options.slice(1).map((option) => [option.value, option.emoji?.name, option.default])).toEqual([
 				['en-US', '🇺🇸', false],
 				['eo', '🌐', false],
-				['it', '🇮🇹', true],
-				['pt-BR', '🇧🇷', false]
+				['it', '🇮🇹', true]
 			]);
 			expect(label.component.options.slice(1).every((option) => option.description === option.value)).toBe(true);
+		});
+
+		test('GIVEN a server whose language is translated too little THEN the menu still offers it, selected', () => {
+			const key = getConfigurableKeys().get('language')!;
+			const modal = renderSettingsModal(createContext({ language: 'pt-BR' }), key, 0);
+			const [label] = modal.components as unknown as ChoiceLabel[];
+
+			expect(label.component.options.slice(1).map((option) => [option.value, option.default])).toEqual([
+				['en-US', false],
+				['eo', false],
+				['it', false],
+				['pt-BR', true]
+			]);
 		});
 
 		test('GIVEN a language THEN its flag is the one of the country it is mostly spoken in', () => {

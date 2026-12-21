@@ -9,7 +9,7 @@ import { encodeSettingsMenuId, getSettingsMenuExpiry, SettingsMenuLifetime, type
 import { encodeAutoModerationMenuId } from '#lib/structures/automod-menu/ids';
 import {
 	displaySettingValue,
-	getAvailableLanguages,
+	getSelectableLanguages,
 	getLanguageFlag,
 	getLanguageName,
 	getSettingChannelTypes,
@@ -456,10 +456,11 @@ function getChoiceDescriptionKey(key: SchemaKey): TranslationKey {
 }
 
 /**
- * The options of the select menu of a language: its flag, its name in that language and its code.
+ * The options of the select menu of a language: its flag, its name in that language and its code, for the languages
+ * that are translated enough to be picked.
  */
 function getLanguageOptions(stored: string | null): APISelectMenuOption[] {
-	return getAvailableLanguages()
+	return getSelectableLanguages(stored)
 		.slice(0, MaximumSelectValues)
 		.map((code) => ({
 			label: truncate(getLanguageName(code), 100),

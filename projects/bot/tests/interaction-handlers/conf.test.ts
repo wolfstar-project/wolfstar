@@ -81,7 +81,7 @@ describe('conf interaction handler', () => {
 		vi.mocked(hasCommandPermissionLevel).mockResolvedValue(true);
 		vi.mocked(readSettings).mockResolvedValue({ ...getDefaultGuildSettings(), id: guildId } as ReadonlyGuildData);
 		container.gatewayClient = { guilds: { fetch: async () => ({ id: guildId, name: 'WolfStar' }) } } as never;
-		container.i18n = { languages: new Map([['en-US', {}]]) } as never;
+		container.i18n = { languages: new Map([['en-US', {}]]), namespaces: new Set() } as never;
 
 		const { interaction, modals } = click();
 		const content = encodeSettingsMenuId({ ownerId, verb: 'edit', target, page: 0 }).split('.').slice(1);

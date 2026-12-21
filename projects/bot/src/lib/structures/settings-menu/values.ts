@@ -15,6 +15,7 @@ import { AppealThreadModes, isTimeFormat, MessageUpdateStyles, TimeFormats, type
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
 import { channelMention, inlineCode, roleMention, time, TimestampStyles } from '@discordjs/formatters';
 import { isNullish, isNullishOrEmpty, toTitleCase } from '@sapphire/utilities';
+import { getLanguageCoverages, MinimumLanguageCoverage } from '#lib/i18n/coverage';
 import { container } from '@wolfstar/http-framework';
 import type { ChannelType } from 'discord-api-types/v10';
 
@@ -359,6 +360,18 @@ export function getTimeFormatExample(format: TimeFormat, locale = 'en-US') {
  */
 export function getAvailableLanguages(): string[] {
 	return [...container.i18n.languages.keys()].sort();
+}
+
+/**
+ * The languages the settings menu offers: the ones that translate more than {@linkcode MinimumLanguageCoverage} of
+ * `en-US`, and the one the server has, so the menu still shows it as picked. A language with less can still be set on
+ * the dashboard.
+ *
+ * @param stored - The language the server has.
+ */
+export function getSelectableLanguages(stored: string | null): string[] {
+	const coverages = getLanguageCoverages();
+	return getAvailableLanguages().filter((code) => code === stored || (coverages.get(code) ?? 0) > MinimumLanguageCoverage);
 }
 
 /**
