@@ -2,10 +2,12 @@ import type { Database, Models } from '../../index.js';
 import type { Snowflake } from 'discord-api-types/v10';
 import { isRowId } from '../ids.js';
 import { formatTimestamp, parseTimestamp } from '../time.js';
-import type { Report, ReportCloseData, ReportCreateData } from './types.js';
+import { MaximumReportNotes } from './types.js';
+import type { Report, ReportCloseData, ReportCreateData, ReportNote, ReportNoteCreateOutcome } from './types.js';
 
 type Orm = Database['orm'];
 type Row = Omit<Models.public_Report, 'guild'>;
+type NoteRow = Omit<Models.public_ReportNote, 'report'>;
 
 function toMilliseconds(value: string | null) {
 	return value === null ? null : parseTimestamp(value);
@@ -31,8 +33,27 @@ function toReport(row: Row): Report {
 		createdAt: toMilliseconds(row.createdAt)!,
 		closedAt: toMilliseconds(row.closedAt),
 		logChannelId: row.logChannelId === null ? null : String(row.logChannelId),
-		logMessageId: row.logMessageId === null ? null : String(row.logMessageId)
+		logMessageId: row.logMessageId === null ? null : String(row.logMessageId),
+		claimedBy: row.claimedBy === null ? null : String(row.claimedBy),
+		claimedAt: toMilliseconds(row.claimedAt),
+		reopenedBy: row.reopenedBy === null ? null : String(row.reopenedBy),
+		reopenedAt: toMilliseconds(row.reopenedAt)
 	};
+}
+
+function toReportNote(row: NoteRow): ReportNote {
+	return {
+		id: String(row.id),
+		reportId: String(row.reportId),
+		guildId: String(row.guildId),
+		authorId: String(row.authorId),
+		content: row.content,
+		createdAt: parseTimestamp(row.createdAt)
+	};
+}
+
+function now() {
+	return formatTimestamp(Date.now()) as Row['closedAt'] & string;
 }
 
 /**
@@ -107,7 +128,7 @@ export async function closeReport(db: Database, guildId: Snowflake, reportId: st
 		action: data.action,
 		caseId: data.caseId,
 		moderatorId: BigInt(data.moderatorId),
-		closedAt: formatTimestamp(Date.now()) as Row['closedAt']
+		closedAt: now()
 	});
 	return Number(count) > 0;
 }
@@ -164,5 +185,142 @@ export async function deleteReport(db: Database, guildId: Snowflake, reportId: s
 	if (!isRowId(reportId)) return false;
 
 	const count = await db.orm.public.Report.where({ id: BigInt(reportId), guildId: BigInt(guildId) }).deleteAndCount();
+	return Number(count) > 0;
+}
+
+/**
+ * Claims an open report for a moderator, when it is held by who the caller saw holding it, so two moderators who claim
+ * it at once do not both get it and a take over does not take it from somebody else than the one it confirmed.
+ * @param expected Who held the claim when the caller read the report, `null` when nobody did.
+ * @returns Whether the report was claimed: `false` when it is not open, or its claim changed meanwhile.
+ */
+export async function claimReport(
+	db: Database,
+	guildId: Snowflake,
+	reportId: string,
+	moderatorId: Snowflake,
+	expected: Snowflake | null
+): Promise<boolean> {
+	if (!isRowId(reportId)) return false;
+
+	const count = await db.orm.public.Report.where({
+		id: BigInt(reportId),
+		guildId: BigInt(guildId),
+		status: 'Open',
+		claimedBy: expected === null ? null : BigInt(expected)
+	}).updateAndCount({ claimedBy: BigInt(moderatorId), claimedAt: now() });
+	return Number(count) > 0;
+}
+
+/**
+ * Releases the claim of an open report, when it is still held by who the caller saw holding it.
+ * @returns Whether the claim was released: `false` when the report is not open, or its claim changed meanwhile.
+ */
+export async function releaseReportClaim(db: Database, guildId: Snowflake, reportId: string, expected: Snowflake): Promise<boolean> {
+	if (!isRowId(reportId)) return false;
+
+	const count = await db.orm.public.Report.where({
+		id: BigInt(reportId),
+		guildId: BigInt(guildId),
+		status: 'Open',
+		claimedBy: BigInt(expected)
+	}).updateAndCount({ claimedBy: null, claimedAt: null });
+	return Number(count) > 0;
+}
+
+/**
+ * Opens a dismissed report again for a moderator. An actioned report has a case, which this would not undo, so it is
+ * never opened again. The claim stays, as closing the report left it.
+ * @returns Whether the report was dismissed.
+ */
+export async function reopenDismissedReport(db: Database, guildId: Snowflake, reportId: string, moderatorId: Snowflake): Promise<boolean> {
+	if (!isRowId(reportId)) return false;
+
+	const count = await db.orm.public.Report.where({ id: BigInt(reportId), guildId: BigInt(guildId), status: 'Dismissed' }).updateAndCount({
+		status: 'Open',
+		action: null,
+		moderatorId: null,
+		closedAt: null,
+		reopenedBy: BigInt(moderatorId),
+		reopenedAt: now()
+	});
+	return Number(count) > 0;
+}
+
+/**
+ * Writes a note on a report of a guild, as long as it holds less than {@linkcode MaximumReportNotes}.
+ * @param content The note, which the caller checked against `MaximumReportNoteLength`.
+ */
+export async function createReportNote(
+	db: Database,
+	guildId: Snowflake,
+	reportId: string,
+	authorId: Snowflake,
+	content: string
+): Promise<ReportNoteCreateOutcome> {
+	if (!isRowId(reportId)) return { kind: 'notFound' };
+
+	return db.transaction(async (tx) => {
+		const report = await tx.orm.public.Report.first({ id: BigInt(reportId), guildId: BigInt(guildId) });
+		if (report === null) return { kind: 'notFound' };
+		if ((await countReportNotes(tx.orm, guildId, reportId)) >= MaximumReportNotes) return { kind: 'full' };
+
+		const row = await tx.orm.public.ReportNote.create({
+			reportId: BigInt(reportId),
+			guildId: BigInt(guildId),
+			authorId: BigInt(authorId),
+			content
+		});
+		return { kind: 'created', note: toReportNote(row) };
+	});
+}
+
+/**
+ * Reads the notes of a report of a guild, oldest first.
+ */
+export async function fetchReportNotes(orm: Orm, guildId: Snowflake, reportId: string): Promise<ReportNote[]> {
+	if (!isRowId(reportId)) return [];
+
+	const rows = await orm.public.ReportNote.where({ guildId: BigInt(guildId), reportId: BigInt(reportId) })
+		.orderBy((note) => note.id.asc())
+		.limit(MaximumReportNotes)
+		.all();
+	return rows.map((row) => toReportNote(row));
+}
+
+/**
+ * Reads a note of a report of a guild.
+ */
+export async function fetchReportNote(orm: Orm, guildId: Snowflake, reportId: string, noteId: string): Promise<ReportNote | null> {
+	if (!isRowId(reportId) || !isRowId(noteId)) return null;
+
+	const row = await orm.public.ReportNote.first({ id: BigInt(noteId), guildId: BigInt(guildId), reportId: BigInt(reportId) });
+	return row === null ? null : toReportNote(row);
+}
+
+/**
+ * Counts the notes of a report of a guild.
+ */
+export async function countReportNotes(orm: Orm, guildId: Snowflake, reportId: string): Promise<number> {
+	if (!isRowId(reportId)) return 0;
+
+	const { total } = await orm.public.ReportNote.where({ guildId: BigInt(guildId), reportId: BigInt(reportId) }).aggregate((aggregate) => ({
+		total: aggregate.count()
+	}));
+	return Number(total);
+}
+
+/**
+ * Deletes a note of a report of a guild.
+ * @returns Whether the note existed.
+ */
+export async function deleteReportNote(db: Database, guildId: Snowflake, reportId: string, noteId: string): Promise<boolean> {
+	if (!isRowId(reportId) || !isRowId(noteId)) return false;
+
+	const count = await db.orm.public.ReportNote.where({
+		id: BigInt(noteId),
+		guildId: BigInt(guildId),
+		reportId: BigInt(reportId)
+	}).deleteAndCount();
 	return Number(count) > 0;
 }

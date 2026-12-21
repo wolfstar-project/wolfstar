@@ -7,18 +7,19 @@ import { checkTargetCanBeModerated } from '#lib/moderation/common/checks';
 import { describeDirectMessageFailure } from '#lib/moderation/common/wording';
 import { deleteMarkedMessage } from '#lib/moderation/logs/ownDeletes';
 import type { ReportModerationVerb } from '#lib/moderation/reports/ids';
-import { closeReport as closeReportMessage } from '#lib/moderation/reports/render';
+import { closeReport as closeReportMessage, getReportMenu } from '#lib/moderation/reports/render';
 import { fetchGuildTranslator, notifyReporter } from '#lib/moderation/reports/submit';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
 import { TypeVariation } from '#utils/moderationConstants';
 import { resolveTimeSpan } from '#utils/resolvers';
+import { withSharedLock } from '#utils/locks';
 import { getWebsiteUrl } from '#utils/website';
 import { hyperlink, userMention } from '@discordjs/formatters';
 import { isNullishOrEmpty } from '@sapphire/utilities';
 import { container, UserError } from '@wolfstar/http-framework';
 import { RESTJSONErrorCodes } from 'discord-api-types/v10';
-import type { APIMessageTopLevelComponent, Snowflake } from 'discord-api-types/v10';
+import type { APIMessageTopLevelComponent, APIOverflowMenuComponent, Snowflake } from 'discord-api-types/v10';
 import { closeReport as closeStoredReport, reopenReport, setReportCase } from 'wolfstar-database';
 import type { Report } from 'wolfstar-database';
 
@@ -75,12 +76,12 @@ export interface ReportActionInput {
 /**
  * What became of an action on a report: `closed` when another moderator closed it first, `refused` with why when the
  * action could not be taken (the report is open again), `done` with the case, the status line of the report in the
- * language of the guild, and what the moderator should know.
+ * language of the guild, the menu the closed report keeps, and what the moderator should know.
  */
 export type ReportReviewOutcome =
 	| { kind: 'closed' }
 	| { kind: 'refused'; message: string }
-	| { kind: 'done'; caseId: number | null; status: string; warnings: Array<string> };
+	| { kind: 'done'; caseId: number | null; status: string; menu: APIOverflowMenuComponent; warnings: Array<string> };
 
 /**
  * Takes the action a moderator picked on a report and closes it, as the modal of `Take Action` and the dashboard do.
@@ -128,7 +129,7 @@ export async function takeReportAction(input: ReportActionInput): Promise<Report
 	await deleteReportedMessage(input, lines, warnings, guildT);
 
 	await notifyReporter(report, 'Actioned', verb);
-	return { kind: 'done', caseId: entry.id, status: lines.join('\n'), warnings };
+	return { kind: 'done', caseId: entry.id, status: lines.join('\n'), menu: getReportMenu(guildT, { id: report.id, status: 'Actioned' }), warnings };
 }
 
 /**
@@ -172,7 +173,7 @@ export async function dismissReport(input: ReportDismissInput): Promise<ReportRe
 	}
 
 	await notifyReporter(report, 'Dismissed');
-	return { kind: 'done', caseId: null, status: lines.join('\n'), warnings };
+	return { kind: 'done', caseId: null, status: lines.join('\n'), menu: getReportMenu(guildT, { id: report.id, status: 'Dismissed' }), warnings };
 }
 
 /**
@@ -182,22 +183,34 @@ export async function dismissReport(input: ReportDismissInput): Promise<ReportRe
  * @remarks A report sent before its message was kept has none, and a message that is gone is left alone: the report is
  * closed in the database either way, and a click on a button left behind is told it is closed.
  */
-export async function closeReportLogMessage(report: Report, status: string): Promise<void> {
-	if (report.logChannelId === null || report.logMessageId === null) {
+export async function closeReportLogMessage(report: Report, status: string, menu: APIOverflowMenuComponent): Promise<void> {
+	const { logChannelId, logMessageId } = report;
+	if (logChannelId === null || logMessageId === null) {
 		return;
 	}
 
-	const { api } = container.gatewayClient;
-	try {
-		const message = await api.channels.getMessage(report.logChannelId, report.logMessageId);
-		const components = (message.components ?? []) as Array<APIMessageTopLevelComponent>;
-		await api.channels.editMessage(report.logChannelId, report.logMessageId, {
-			components: closeReportMessage(components, status),
-			allowed_mentions: { parse: [] }
-		});
-	} catch (error) {
-		container.logger.debug(`[REPORTS] Could not close the message of the report ${report.id}:`, error);
-	}
+	await withReportMessageLock(report, async () => {
+		const { api } = container.gatewayClient;
+		try {
+			const message = await api.channels.getMessage(logChannelId, logMessageId);
+			const components = (message.components ?? []) as Array<APIMessageTopLevelComponent>;
+			await api.channels.editMessage(logChannelId, logMessageId, {
+				components: closeReportMessage(components, status, menu),
+				allowed_mentions: { parse: [] }
+			});
+		} catch (error) {
+			container.logger.debug(`[REPORTS] Could not close the message of the report ${report.id}:`, error);
+		}
+	});
+}
+
+/**
+ * Runs what edits the message of a report in `reports.channel` under one lock every process respects, so a close and
+ * a render of its tools never interleave. Each reads the message, and the report, inside it: an edit made from a read
+ * of an open report cannot land after the close and take its status line away.
+ */
+export function withReportMessageLock<T>(report: Pick<Report, 'guildId' | 'id'>, callback: () => Promise<T>): Promise<T> {
+	return withSharedLock(`report-message:${report.guildId}:${report.id}`, callback);
 }
 
 /**

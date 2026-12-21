@@ -6,12 +6,15 @@ import type { ReportModerationVerb } from '#lib/moderation/reports/ids';
 import { ReportReasonMaximumLength } from '#lib/moderation/reports/render';
 import { closeReportLogMessage } from '#lib/moderation/reports/review';
 import type { ReportReviewOutcome } from '#lib/moderation/reports/review';
+import type { ReportToolActor, ReportToolFailure } from '#lib/moderation/reports/tools';
+import { CommandPermissionLevel, hasCommandPermissionLevel } from '#lib/structures/commands/permissions';
 import { container } from '@wolfstar/http-framework';
 import { HttpCodes } from '@wolfstar/plugin-api';
 import type { Route } from '@wolfstar/plugin-api';
 import { PermissionFlagsBits } from 'discord-api-types/v10';
-import { fetchReport } from 'wolfstar-database';
-import type { Report } from 'wolfstar-database';
+import type { Snowflake } from 'discord-api-types/v10';
+import { fetchReport, MaximumReportNoteLength } from 'wolfstar-database';
+import type { Report, ReportNote } from 'wolfstar-database';
 
 /**
  * Checks that who makes a request to a route of a report is a moderator of its guild, with the level the buttons of a
@@ -43,6 +46,160 @@ export async function resolveModeratedReport(
 }
 
 /**
+ * Checks that who makes a request to a tool of a report (its notes, its claim, opening it again) is a moderator of its
+ * guild, as {@linkcode resolveModeratedReport} does, and finds the report, open or closed. The request is answered when
+ * they are not, or with `404 { code: 'notFound' }` when the report is not one of the guild.
+ *
+ * @returns The report and who uses the tool, or `null` when the request was answered.
+ */
+export async function resolveReportTool(
+	request: ApiAuthRequest,
+	response: Route.Response
+): Promise<{ report: Report; actor: ReportToolActor } | null> {
+	const moderator = await resolveModerator(request, response, PermissionFlagsBits.ModerateMembers);
+	if (moderator === null) {
+		return null;
+	}
+
+	const report = await fetchReport(container.prisma.orm, moderator.guildId, request.params.report ?? '');
+	if (report === null) {
+		response.status(HttpCodes.NotFound).json({ code: 'notFound' } satisfies ReportToolFailure);
+		return null;
+	}
+
+	return {
+		report,
+		actor: { moderatorId: moderator.moderatorId, isAdministrator: () => isGuildAdministrator(moderator.guildId, moderator.moderatorId) }
+	};
+}
+
+/**
+ * Whether a member of a guild passes the administrator check of the commands, which lets them delete the note of
+ * another moderator and release a claim they do not hold.
+ */
+async function isGuildAdministrator(guildId: string, userId: string): Promise<boolean> {
+	const member = await container.gatewayClient.members.fetch(guildId, userId).catch(() => null);
+	if (!member) {
+		return false;
+	}
+
+	const permissions = await member.permissions;
+	return hasCommandPermissionLevel(
+		{ guildId, member: { user: { id: userId }, roles: member.roles.ids, permissions: permissions.bitField.toString() } },
+		CommandPermissionLevel.Administrator
+	);
+}
+
+/**
+ * The status each refusal of a tool of a report is answered with.
+ */
+const ReportToolFailureStatuses = {
+	notFound: HttpCodes.NotFound,
+	noteNotFound: HttpCodes.NotFound,
+	notClaimer: HttpCodes.Forbidden,
+	notAuthor: HttpCodes.Forbidden,
+	closed: HttpCodes.Conflict,
+	claimed: HttpCodes.Conflict,
+	notClaimed: HttpCodes.Conflict,
+	changed: HttpCodes.Conflict,
+	notDismissed: HttpCodes.Conflict,
+	tooManyNotes: HttpCodes.Conflict
+} as const satisfies Record<ReportToolFailure['code'], HttpCodes>;
+
+/**
+ * Answers a refused tool of a report with its `{ code }`, and who holds the claim when the code is about them.
+ */
+export function answerReportToolFailure(response: Route.Response, failure: ReportToolFailure) {
+	return response.status(ReportToolFailureStatuses[failure.code]).json(failure);
+}
+
+/**
+ * Answers a body that could not be read, `400 { code: 'invalidBody', errors }`, one `key: message` for each problem.
+ */
+export function answerInvalidReportBody(response: Route.Response, errors: Array<string>) {
+	return response.status(HttpCodes.BadRequest).json({ code: 'invalidBody', errors });
+}
+
+/**
+ * A note as the API answers it.
+ */
+export function serializeReportNote(note: ReportNote) {
+	return {
+		id: note.id,
+		reportId: note.reportId,
+		authorId: note.authorId,
+		content: note.content,
+		createdAt: new Date(note.createdAt).toISOString()
+	};
+}
+
+/**
+ * The claim of a report and who opened it again, as the API answers them.
+ */
+export function serializeReportTracking(report: Report) {
+	return {
+		id: report.id,
+		status: report.status,
+		claimedBy: report.claimedBy,
+		claimedAt: report.claimedAt === null ? null : new Date(report.claimedAt).toISOString(),
+		reopenedBy: report.reopenedBy,
+		reopenedAt: report.reopenedAt === null ? null : new Date(report.reopenedAt).toISOString()
+	};
+}
+
+/**
+ * The body of `POST /guilds/:guild/reports/:report/notes`.
+ */
+export interface ReportNoteBody {
+	content: string;
+}
+
+/**
+ * The body of `POST /guilds/:guild/reports/:report/claim`.
+ */
+export interface ReportClaimBody {
+	/**
+	 * The moderator the caller confirmed taking the claim over from, or `null` to claim a report nobody holds. A take
+	 * over names who it takes the claim from, so a claim that changed hands meanwhile is not taken from somebody else.
+	 */
+	takeOverFrom: Snowflake | null;
+}
+
+/**
+ * Reads the body of a new note: a text of {@linkcode MaximumReportNoteLength} characters at most, which is not blank.
+ */
+export function parseReportNoteBody(body: unknown): ParsedReportBody<ReportNoteBody> {
+	if (!isRecord(body)) {
+		return { errors: ['body: The body must be an object.'] };
+	}
+
+	const errors: Array<string> = [];
+	const content = readText(body.content, MaximumReportNoteLength, 'content', errors);
+	if (errors.length > 0) {
+		return { errors };
+	}
+	if (content === null) {
+		return { errors: ['content: Must not be empty.'] };
+	}
+	return { data: { content } };
+}
+
+/**
+ * Reads the body of a claim, which may be empty.
+ */
+export function parseReportClaimBody(body: unknown): ParsedReportBody<ReportClaimBody> {
+	if (body === null || body === undefined) {
+		return { data: { takeOverFrom: null } };
+	}
+	if (!isRecord(body)) {
+		return { errors: ['body: The body must be an object.'] };
+	}
+
+	const errors: Array<string> = [];
+	const takeOverFrom = readSnowflake(body.takeOverFrom, 'takeOverFrom', errors);
+	return errors.length > 0 ? { errors } : { data: { takeOverFrom } };
+}
+/**
  * Answers a route of a report with what became of it, and closes its message in Discord once it is done.
  *
  * @remarks `200` with `{ caseId, warnings }`, `409` when another moderator closed it first, `422` with `{ error }`, the
@@ -56,7 +213,7 @@ export async function answerReportReview(report: Report, outcome: ReportReviewOu
 		return response.status(HttpCodes.UnprocessableEntity).json({ error: outcome.message });
 	}
 
-	await closeReportLogMessage(report, outcome.status);
+	await closeReportLogMessage(report, outcome.status, outcome.menu);
 	return response.json({ caseId: outcome.caseId, warnings: outcome.warnings });
 }
 
@@ -145,6 +302,22 @@ function readText(value: unknown, maximum: number, key: string, errors: Array<st
 	}
 	return text.length === 0 ? null : text;
 }
+
+/**
+ * Reads an optional ID of Discord, `null` when it is missing.
+ */
+function readSnowflake(value: unknown, key: string, errors: Array<string>): Snowflake | null {
+	if (value === undefined || value === null) {
+		return null;
+	}
+	if (typeof value === 'string' && SnowflakePattern.test(value)) {
+		return value;
+	}
+	errors.push(`${key}: Must be the ID of a user.`);
+	return null;
+}
+
+const SnowflakePattern = /^\d{17,20}$/;
 
 /**
  * Reads an optional switch, `false` when it is missing.

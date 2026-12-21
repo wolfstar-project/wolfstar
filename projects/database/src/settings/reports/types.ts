@@ -58,6 +58,19 @@ export interface Report {
 	 */
 	logChannelId: Snowflake | null;
 	logMessageId: Snowflake | null;
+
+	/**
+	 * The moderator who claimed the report to handle it, and when, in milliseconds. Closing the report leaves them, as
+	 * a record of who handled it; only a release clears them.
+	 */
+	claimedBy: Snowflake | null;
+	claimedAt: number | null;
+
+	/**
+	 * The last moderator who opened the report again after it was dismissed, and when, in milliseconds.
+	 */
+	reopenedBy: Snowflake | null;
+	reopenedAt: number | null;
 }
 
 /**
@@ -77,3 +90,35 @@ export interface ReportCloseData {
 	caseId: number | null;
 	moderatorId: Snowflake;
 }
+
+/**
+ * The longest note a moderator writes on a report.
+ */
+export const MaximumReportNoteLength = 1000;
+
+/**
+ * How many notes a report holds.
+ */
+export const MaximumReportNotes = 50;
+
+/**
+ * A note the moderators keep on a report. Neither the reported member nor who reported ever see it.
+ */
+export interface ReportNote {
+	id: string;
+	reportId: string;
+	guildId: Snowflake;
+	authorId: Snowflake;
+	content: string;
+
+	/**
+	 * When the note was written, in milliseconds.
+	 */
+	createdAt: number;
+}
+
+/**
+ * What became of a new note: `notFound` when the report is not one of the guild, `full` when it holds
+ * {@linkcode MaximumReportNotes} notes already.
+ */
+export type ReportNoteCreateOutcome = { kind: 'created'; note: ReportNote } | { kind: 'notFound' } | { kind: 'full' };
