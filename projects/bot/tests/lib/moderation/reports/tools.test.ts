@@ -11,6 +11,7 @@ import {
 	deleteReportNote,
 	fetchReport,
 	fetchReportNote,
+	MaximumReportNotes,
 	releaseReportClaim,
 	reopenDismissedReport
 } from 'wolfstar-database';
@@ -272,21 +273,20 @@ describe('notes', () => {
 	});
 });
 
+/** A Redis that only knows what the locks use of it, as in the tests of the locks. */
+function createRedis() {
+	const store = new Map<string, string>();
+	return {
+		status: 'ready',
+		set: (key: string, value: string) => Promise.resolve(store.has(key) ? null : (store.set(key, value), 'OK')),
+		eval: (_script: string, _keys: number, key: string, token: string) => Promise.resolve(store.get(key) === token && store.delete(key) ? 1 : 0)
+	};
+}
+
 describe('the message of a report', () => {
 	const t = ((key: string) => key) as never;
 	const logged = { logChannelId: '254360814063058945', logMessageId: '254360814063058946' };
 	const original = { redis: container.redis, gatewayClient: container.gatewayClient };
-
-	/** A Redis that only knows what the locks use of it, as in the tests of the locks. */
-	function createRedis() {
-		const store = new Map<string, string>();
-		return {
-			status: 'ready',
-			set: (key: string, value: string) => Promise.resolve(store.has(key) ? null : (store.set(key, value), 'OK')),
-			eval: (_script: string, _keys: number, key: string, token: string) =>
-				Promise.resolve(store.get(key) === token && store.delete(key) ? 1 : 0)
-		};
-	}
 
 	afterAll(() => {
 		Object.assign(container, original);
@@ -324,5 +324,36 @@ describe('the message of a report', () => {
 		await noted;
 
 		expect(JSON.stringify(components)).toContain('Dismissed by a moderator');
+	});
+});
+
+describe('the notes of a report', () => {
+	const original = container.redis;
+
+	afterAll(() => {
+		container.redis = original;
+	});
+
+	test('GIVEN two notes written at once on a report one note short of full THEN only one is kept', async () => {
+		container.redis = createRedis() as never;
+		let stored = MaximumReportNotes - 1;
+		// Counts, then writes a moment later, as the transaction of the storage does:
+		vi.mocked(createReportNote).mockImplementation(async () => {
+			const count = stored;
+			await sleep(60);
+			if (count >= MaximumReportNotes) {
+				return { kind: 'full' };
+			}
+			stored = count + 1;
+			return { kind: 'created', note: note(moderatorId) };
+		});
+
+		const outcomes = await Promise.all([
+			addReportNote({ report: createReport(), authorId: moderatorId, content: 'First' }),
+			addReportNote({ report: createReport(), authorId: otherId, content: 'Second' })
+		]);
+
+		expect(outcomes.map((outcome) => outcome.kind).sort()).toEqual(['done', 'refused']);
+		expect(stored).toBe(MaximumReportNotes);
 	});
 });

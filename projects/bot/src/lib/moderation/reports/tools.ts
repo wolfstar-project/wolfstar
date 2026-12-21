@@ -3,6 +3,7 @@ import { withReportMessageLock } from '#lib/moderation/reports/review';
 import { fetchGuildTranslator } from '#lib/moderation/reports/submit';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
 import { readTimeFormat } from '#utils/functions';
+import { withSharedLock } from '#utils/locks';
 import { userMention } from '@discordjs/formatters';
 import { container } from '@wolfstar/http-framework';
 import type { APIMessageTopLevelComponent, Snowflake } from 'discord-api-types/v10';
@@ -151,7 +152,10 @@ export async function reopenReportFor(input: { report: Report; moderatorId: Snow
  */
 export async function addReportNote(input: { report: Report; authorId: Snowflake; content: string }): Promise<ReportToolOutcome<ReportNote>> {
 	const { report, authorId } = input;
-	const outcome = await createReportNote(container.prisma, report.guildId, report.id, authorId, input.content);
+	// The cap is counted then written, so two notes written at once on a full report would both pass it without the lock:
+	const outcome = await withSharedLock(`report-notes:${report.guildId}:${report.id}`, () =>
+		createReportNote(container.prisma, report.guildId, report.id, authorId, input.content)
+	);
 	if (outcome.kind === 'notFound') {
 		return refused({ code: 'notFound' });
 	}
