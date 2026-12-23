@@ -59,7 +59,7 @@
 		"@wolfstar/plugin-scheduled-tasks": "^0.6.0",
 		"@wolfstar/plugin-sharder": "0.7.0",
 		"@wolfstar/plugin-subcommands-advanced": "^4.0.0",
-		"@wolfstar/shared-http-pieces": "^3.1.5",
+		"@wolfstar/shared-http-pieces": "^4.0.0",
 		"@wolfstar/shared-influx-pieces": "^2.0.4",
 		"@wolfstar/start-banner": "^2.1.6",
 		"colorette": "^2.0.20",
