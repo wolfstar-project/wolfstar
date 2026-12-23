@@ -37,7 +37,7 @@ export default {
 			// Kept although nothing imports them yet: the barrels of `src/lib`.
 			// `env.d.ts` is written by Varlock and only declares globals, so nothing imports it either.
 			ignore: ['src/lib/**/index.ts', 'src/@types/env.d.ts'],
-			// The Stars CLI injects `import '@wolfstar/plugin-*/register'` into `main.ts` for every plugin in `dependencies`:
+			// The Stars CLI imports the plugins of `dependencies` by itself (`/register`), or through `modules` of `stars.config.ts`:
 			ignoreDependencies: ['@wolfstar/plugin-.+']
 		},
 		'projects/shared': {

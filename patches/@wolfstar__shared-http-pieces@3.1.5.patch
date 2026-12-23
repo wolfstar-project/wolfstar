@@ -1,0 +1,12 @@
+diff --git a/dist/pieces.js b/dist/pieces.js
+index 4005e5324e832e4a3f7eecde8a8bf00a99fc61d4..d75a7b6bbf8e6c9f252bfcea4ee3fa10d16cd5fb 100644
+--- a/dist/pieces.js
++++ b/dist/pieces.js
+@@ -2,7 +2,6 @@ import { definePlugin } from "@wolfstar/http-framework";
+ import "./_load-e52e64ce.js";
+ 
+ // src/pieces.ts
+-await import("@wolfstar/plugin-i18next/register");
+ /**
+ * The runtime half of {@link ./module.ts}. Importing this file registers the shared commands and listeners with the
+ * stores, the way `./register.ts` does, so the plugin itself has no hooks: it only gives the registration a name.
