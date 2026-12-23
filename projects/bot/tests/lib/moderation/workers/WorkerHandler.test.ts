@@ -10,18 +10,15 @@ import {
 } from '#lib/moderation/workers';
 
 describe('WorkerHandler', () => {
-	let handler = new WorkerHandler();
+	// Each test spawns its own worker: one spawned while the file is collected may be online before the test runs.
+	let handler: WorkerHandler;
 
 	afterEach(async () => {
-		await handler.destroy();
-		handler = new WorkerHandler();
-	});
-
-	afterAll(async () => {
 		await handler.destroy();
 	});
 
 	test('GIVEN new instance THEN has initial data', async () => {
+		handler = new WorkerHandler();
 		expect(handler.remaining).toBe(0);
 		expect(handler.lastHeartBeat).toBe(0);
 		expect(handler['id']).toBe(0);
@@ -63,6 +60,7 @@ describe('WorkerHandler', () => {
 	});
 
 	test('GIVEN matching RunRegExp payload THEN resolves with a RegExpMatch payload', async () => {
+		handler = new WorkerHandler();
 		await handler.start();
 
 		const handleMessage = vi.spyOn(handler, 'handleMessage' as any);
@@ -81,6 +79,7 @@ describe('WorkerHandler', () => {
 	});
 
 	test('GIVEN non-matching RunRegExp payload THEN resolves with a RegExpMatch payload', async () => {
+		handler = new WorkerHandler();
 		await handler.start();
 
 		const handleMessage = vi.spyOn(handler, 'handleMessage' as any);
@@ -97,6 +96,7 @@ describe('WorkerHandler', () => {
 	});
 
 	test('GIVEN ReDoS payload THEN rejects with a TimeoutError', async () => {
+		handler = new WorkerHandler();
 		await handler.start();
 
 		const handleMessage = vi.spyOn(handler, 'handleMessage' as any);

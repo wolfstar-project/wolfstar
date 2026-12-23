@@ -21,7 +21,7 @@ overrides:
     # the `/register` entrypoint that 5 removed, the module of the plugin in `stars.config.ts` takes its place.
     '@wolfstar/plugin-i18next': ^5.0.0
     minimist: ^1.2.8
-    vite: ^8.4.2
+    vite: ^8.4.4
     # prisma-orm-extension-typed-json is only published for rc.5: run it on the rc.13 packs the contract needs.
     prisma-orm-extension-typed-json>@prisma/orm-family-sql: 8.0.0-rc.13
     prisma-orm-extension-typed-json>@prisma/orm-framework: 8.0.0-rc.13

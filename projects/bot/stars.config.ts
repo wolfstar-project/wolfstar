@@ -19,6 +19,9 @@ export default defineConfig({
 		exclude: ['Events']
 	},
 	modules: [
+		// The broker has no `/register` entrypoint for the CLI to import: this registers it, with the options of
+		// `createClient()`. Cache, gateway, sharder and scheduled tasks need no entry, `createClient()` constructs them.
+		'@wolfstar/plugin-broker/module',
 		[
 			// Takes the place of the `/register` import the CLI injects for `@wolfstar/plugin-logger`. evlog prints the logs
 			// itself and delivers them to the drain of `src/evlog-drain.ts` (Sentry logs), batched and retried by the
