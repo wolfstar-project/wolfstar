@@ -4,7 +4,14 @@ import { DiscordAPIError } from '@discordjs/rest';
 import { container } from '@wolfstar/http-framework';
 import { RESTJSONErrorCodes } from 'discord-api-types/v10';
 import type { Snowflake } from 'discord-api-types/v10';
-import { deleteGuildData, fetchGuildRemovals, fetchStoredGuildIds, forgetGuildRemoval, recordMissedGuildRemoval } from 'wolfstar-database';
+import {
+	deleteGuildData,
+	fetchGuildData,
+	fetchGuildRemovals,
+	fetchStoredGuildIds,
+	forgetGuildRemoval,
+	recordMissedGuildRemoval
+} from 'wolfstar-database';
 
 // Adapted from `src/tasks/guildCleanup.ts` of Skyra (https://github.com/skyra-project/skyra), Copyright 2019 Skyra
 // Project, licensed under the Apache License, Version 2.0. Changed for the gateway, the tasks and the database of WolfStar.
@@ -76,6 +83,7 @@ async function cleanGuild(guildId: Snowflake, before: number): Promise<void> {
 		return;
 	}
 
+	const settings = await fetchGuildData(prisma.orm, guildId);
 	const deleted = await deleteGuildData(prisma, guildId, before);
 	if (deleted === null) {
 		logger.info(`${header} Kept the data of the guild ${guildId}: its removal is no longer recorded, or started over`);
@@ -84,7 +92,7 @@ async function cleanGuild(guildId: Snowflake, before: number): Promise<void> {
 
 	logger.info(`${header} Deleted the data of the guild ${guildId}`);
 	// The data is gone whatever happens here, and no later run comes back to this guild:
-	await forgetGuild(guildId, deleted).catch((error: unknown) =>
+	await forgetGuild(guildId, deleted, settings).catch((error: unknown) =>
 		logger.error(`${header} Could not forget what is kept of the guild ${guildId} out of the database:`, error)
 	);
 }

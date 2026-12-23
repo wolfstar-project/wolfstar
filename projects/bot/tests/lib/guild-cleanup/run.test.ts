@@ -19,6 +19,7 @@ vi.mock('wolfstar-database', async (importOriginal) => ({
 	forgetGuildRemoval: async (_orm: unknown, guildId: string) => store.removals.delete(guildId),
 	fetchGuildRemovals: async (): Promise<Array<GuildRemoval>> => [...store.removals].map(([guildId, removedAt]) => ({ guildId, removedAt })),
 	fetchStoredGuildIds: async () => [...store.stored],
+	fetchGuildData: async () => null,
 	deleteGuildData: async (_db: unknown, guildId: string, before: number) => {
 		if (!((store.removals.get(guildId) ?? Infinity) < before)) {
 			return null;
@@ -95,7 +96,7 @@ describe('runGuildCleanup', () => {
 		await runGuildCleanup(Now);
 		expect(getGuild).toHaveBeenCalledExactlyOnceWith(guildId);
 		expect(store.stored).toEqual(new Set());
-		expect(forgetGuild).toHaveBeenCalledExactlyOnceWith(guildId, { temporaryCaseIds: [] });
+		expect(forgetGuild).toHaveBeenCalledExactlyOnceWith(guildId, { temporaryCaseIds: [] }, null);
 	});
 
 	test('GIVEN a guild removed 29 days ago THEN its data stays, and so does its date', async () => {
