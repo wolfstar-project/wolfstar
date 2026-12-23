@@ -17,6 +17,9 @@ overrides:
     discord-api-types: ^0.38.64
     # One copy for the bot and the plugins: a second one has its own container and piece stores.
     '@wolfstar/http-framework': ^7.3.1
+    # shared-http-pieces pins plugin-i18next 4: two copies install the translations twice. Its patch drops the import of
+    # the `/register` entrypoint that 5 removed, the module of the plugin in `stars.config.ts` takes its place.
+    '@wolfstar/plugin-i18next': ^5.0.0
     minimist: ^1.2.8
     vite: ^8.4.4
     # prisma-orm-extension-typed-json is only published for rc.5: run it on the rc.13 packs the contract needs.
@@ -49,6 +52,7 @@ minimumReleaseAgeExclude:
 shamefullyHoist: true
 ignoreWorkspaceRootCheck: true
 patchedDependencies:
+    '@wolfstar/shared-http-pieces@3.1.5': patches/@wolfstar__shared-http-pieces@3.1.5.patch
     prisma-orm-extension-typed-json: patches/prisma-orm-extension-typed-json.patch
 permissions:
     '@cloudflare/oxlint-config':
