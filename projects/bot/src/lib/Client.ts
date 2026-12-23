@@ -1,5 +1,5 @@
-// Loads the `broker` client option and `container.broker` types, the Stars CLI injects the runtime import:
-/// <reference types="@wolfstar/plugin-broker/register" />
+// Loads the `broker` client option and `container.broker` types, the module of `stars.config.ts` adds the plugin:
+/// <reference types="@wolfstar/plugin-broker/plugin" />
 
 import { runLegacyMigration } from '#lib/database/legacy';
 import { loadApplicationEmojis } from '#utils/emojis';

@@ -5,7 +5,7 @@ import { defineConfig } from 'oxlint';
 export default defineConfig({
 	extends: [cloudflare],
 	// Keep type-aware lint opt-in; generated application types need preparation.
-	options: { typeAware: false, reportUnusedDisableDirectives: 'off' },
+	options: { typeAware: false, typeCheck: false, reportUnusedDisableDirectives: 'off' },
 	env: cloudflare.env,
 	plugins: [...(cloudflare.plugins ?? []), 'node'],
 	ignorePatterns: [
