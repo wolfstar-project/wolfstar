@@ -7,14 +7,18 @@ type FakeShard = Pick<ShardClient, 'shards' | 'ready' | 'fetchGatewayInformation
 
 function createShard(shards: Array<number>) {
 	const ready = vi.fn<ShardClient['ready']>();
-	const shard: FakeShard = { shards, ready, fetchGatewayInformation: vi.fn(), setCloseHandler: vi.fn() };
-	return { shard: shard as ShardClient, ready };
+	const setCloseHandler = vi.fn<ShardClient['setCloseHandler']>();
+	const shard: FakeShard = { shards, ready, fetchGatewayInformation: vi.fn(), setCloseHandler };
+	// What the manager runs when it closes the shard, which exits once it resolves:
+	const close = async () => setCloseHandler.mock.lastCall?.[0]?.();
+	return { shard: shard as ShardClient, ready, close };
 }
 
 function createGatewayClient() {
 	const emitter = new EventEmitter();
-	const client = Object.assign(emitter, { gateway: {} });
-	return { client: client as GatewayClient, emitter };
+	const destroy = vi.fn<GatewayClient['destroy']>().mockResolvedValue();
+	const client: object = Object.assign(emitter, { gateway: {}, destroy });
+	return { client: client as GatewayClient, emitter, destroy };
 }
 
 describe('bindShardClient', () => {
@@ -38,5 +42,14 @@ describe('bindShardClient', () => {
 		emitter.emit('shardResume', 0);
 		emitter.emit('shardReady', 1);
 		expect(ready).toHaveBeenCalledOnce();
+	});
+
+	test('GIVEN the manager closes the shard THEN its sessions stay resumable for the next process', async () => {
+		const { shard, close } = createShard([0]);
+		const { client, destroy } = createGatewayClient();
+		bindShardClient(shard, client);
+
+		await expect(close()).resolves.toBeUndefined();
+		expect(destroy).toHaveBeenCalledExactlyOnceWith({ resumable: true });
 	});
 });
