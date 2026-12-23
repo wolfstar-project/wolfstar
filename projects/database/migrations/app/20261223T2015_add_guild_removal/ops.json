@@ -1,0 +1,37 @@
+[
+	{
+		"id": "table.GuildRemoval",
+		"label": "Create table \"GuildRemoval\"",
+		"summary": "Creates table \"GuildRemoval\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "GuildRemoval"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"GuildRemoval\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"GuildRemoval\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"GuildRemoval\"",
+				"sql": "CREATE TABLE \"public\".\"GuildRemoval\" (\n  \"guild_id\" int8 NOT NULL,\n  \"removed_at\" timestamp(3) NOT NULL,\n  CONSTRAINT \"GuildRemoval_pkey\" PRIMARY KEY (\"guild_id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"GuildRemoval\" exists",
+				"sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+				"params": ["\"public\".\"GuildRemoval\""]
+			}
+		]
+	}
+]

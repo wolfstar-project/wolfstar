@@ -65,6 +65,7 @@ export * from './settings/onboarding/requests.js';
 export * from './settings/onboarding/storage.js';
 export * from './settings/onboarding/types.js';
 export * from './settings/onboarding/validation.js';
+export * from './settings/removals/storage.js';
 export * from './settings/reports/storage.js';
 export * from './settings/reports/types.js';
 export * from './settings/storage.js';

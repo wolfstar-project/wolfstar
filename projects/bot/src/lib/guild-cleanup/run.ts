@@ -1,0 +1,137 @@
+import { forgetGuild } from '#lib/guild-cleanup/forget';
+import { assertConfirmed, GuildCleanupConfirmationKey, GuildDataRetention, parseConfirmedBefore, planGuildCleanup } from '#lib/guild-cleanup/plan';
+import { DiscordAPIError } from '@discordjs/rest';
+import { container } from '@wolfstar/http-framework';
+import { RESTJSONErrorCodes } from 'discord-api-types/v10';
+import type { Snowflake } from 'discord-api-types/v10';
+import { deleteGuildData, fetchGuildRemovals, fetchStoredGuildIds, forgetGuildRemoval, recordMissedGuildRemoval } from 'wolfstar-database';
+
+// Adapted from `src/tasks/guildCleanup.ts` of Skyra (https://github.com/skyra-project/skyra), Copyright 2019 Skyra
+// Project, licensed under the Apache License, Version 2.0. Changed for the gateway, the tasks and the database of WolfStar.
+
+const header = '[GuildCleanup]';
+
+/**
+ * How many guilds Discord returns at most in a page of the guilds of the bot.
+ */
+const GuildPageSize = 200;
+
+/**
+ * How many guilds can fail in a run before it stops. When everything fails, asking for every other guild helps nobody,
+ * and Discord blocks who makes too many invalid requests.
+ */
+const FailureLimit = 100;
+
+/**
+ * Deletes the data of the guilds the bot was removed from at least 30 days ago.
+ *
+ * @remarks
+ *
+ * The removals are recorded by the `guildDelete` listener. This also records the ones nobody saw, whose 30 days start
+ * here, and forgets the ones of the guilds the bot is in again. A guild counts as removed only when it is missing from
+ * both the list Discord returns and the gateway cache, which keeps the guilds that are unavailable. Discord is asked
+ * about each guild once more right before its data is deleted.
+ *
+ * @throws When Discord does not return the guilds of the bot, when too many guilds are due and nobody confirmed them, or
+ * when too many fail. Nothing is deleted in the first two cases.
+ */
+export async function runGuildCleanup(now = Date.now()): Promise<void> {
+	const { logger, prisma } = container;
+
+	// The database is read first: a guild that joins meanwhile is in the list and not among the stored ones.
+	const removals = await fetchGuildRemovals(prisma.orm);
+	const storedGuildIds = await fetchStoredGuildIds(prisma);
+	const presentGuildIds = await fetchPresentGuildIds([...storedGuildIds, ...removals.map((removal) => removal.guildId)]);
+	const { returned, missed, due } = planGuildCleanup({ removals, storedGuildIds, presentGuildIds }, now);
+
+	for (const guildId of returned) {
+		await forgetGuildRemoval(prisma.orm, guildId);
+	}
+	for (const guildId of missed) {
+		await recordMissedGuildRemoval(prisma.orm, guildId, now);
+	}
+	logger.info(`${header} ${returned.length} guilds are back, ${missed.length} removals were found out, the data of ${due.length} guilds is due`);
+
+	assertConfirmed(due, parseConfirmedBefore(process.env[GuildCleanupConfirmationKey], now));
+
+	let failed = 0;
+	for (const { guildId } of due) {
+		try {
+			await cleanGuild(guildId, now - GuildDataRetention);
+		} catch (error) {
+			logger.error(`${header} Could not delete the data of the guild ${guildId}, the next run tries again:`, error);
+			if (++failed === FailureLimit) {
+				throw new Error(`The cleanup of the guilds stopped after ${failed} failures.`, { cause: error });
+			}
+		}
+	}
+}
+
+async function cleanGuild(guildId: Snowflake, before: number): Promise<void> {
+	const { logger, prisma } = container;
+
+	if (!(await isRemovedFromGuild(guildId))) {
+		await forgetGuildRemoval(prisma.orm, guildId);
+		logger.info(`${header} Kept the data of the guild ${guildId}: the bot is in it`);
+		return;
+	}
+
+	const deleted = await deleteGuildData(prisma, guildId, before);
+	if (deleted === null) {
+		logger.info(`${header} Kept the data of the guild ${guildId}: its removal is no longer recorded, or started over`);
+		return;
+	}
+
+	logger.info(`${header} Deleted the data of the guild ${guildId}`);
+	// The data is gone whatever happens here, and no later run comes back to this guild:
+	await forgetGuild(guildId, deleted).catch((error: unknown) =>
+		logger.error(`${header} Could not forget what is kept of the guild ${guildId} out of the database:`, error)
+	);
+}
+
+/**
+ * Asks Discord whether the bot is no longer in a guild.
+ *
+ * @throws For any answer but the guild or `Unknown Guild`, since it does not say.
+ */
+async function isRemovedFromGuild(guildId: Snowflake): Promise<boolean> {
+	try {
+		await container.gatewayClient.api.guilds.get(guildId);
+		return false;
+	} catch (error) {
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownGuild) {
+			return true;
+		}
+		throw error;
+	}
+}
+
+/**
+ * Reads the guilds the bot is in from Discord, and which of the candidates it does not list the gateway still knows.
+ */
+async function fetchPresentGuildIds(candidates: ReadonlyArray<Snowflake>): Promise<Set<Snowflake>> {
+	const { gatewayClient } = container;
+	const present = new Set<Snowflake>();
+
+	let after: Snowflake | undefined;
+	while (true) {
+		const page = await gatewayClient.api.users.getGuilds({ limit: GuildPageSize, after });
+		for (const guild of page) {
+			present.add(guild.id);
+		}
+		// A short page is not taken for the last one, an empty one is:
+		const last = page.at(-1);
+		if (last === undefined) {
+			break;
+		}
+		after = last.id;
+	}
+
+	for (const guildId of candidates) {
+		if (!present.has(guildId) && (await gatewayClient.guilds.cache.has(guildId))) {
+			present.add(guildId);
+		}
+	}
+
+	return present;
+}
