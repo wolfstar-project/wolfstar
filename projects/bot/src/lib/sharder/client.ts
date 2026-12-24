@@ -43,7 +43,9 @@ export function bindShardClient(shard: ShardClient, client: GatewayClient) {
 	client.on('shardResume', onConnected);
 
 	shard.setCloseHandler(async () => {
-		await client.destroy();
+		// The manager closes a shard to start it again (a deploy, a restart). Closed as resumable, the sessions stay in Redis
+		// and Discord keeps them, so the next process gets the events of the meantime instead of losing them:
+		await client.destroy({ resumable: true });
 		await closeTelemetry();
 	});
 }
