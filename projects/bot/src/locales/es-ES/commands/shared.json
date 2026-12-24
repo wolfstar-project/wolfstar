@@ -15,7 +15,7 @@
 	"optionsDurationName": "duración",
 	"optionsEmojiDescription": "El emoji que se usará.",
 	"optionsEmojiName": "emoji",
-	"optionsMessageDescription": "Mensaje del caso, mediante enlace o ID. Se vincula y reenvía en el registro.",
+	"optionsMessageDescription": "El mensaje sobre el que trata el caso, como enlace o como ID. Se enlaza y se reenvía en el registro.",
 	"optionsMessageName": "mensaje",
 	"optionsNoteDescription": "Una nota que solo leen los moderadores, guardada junto con el caso.",
 	"optionsNoteName": "nota",

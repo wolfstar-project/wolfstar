@@ -69,7 +69,7 @@
 	"optionsBotsName": "bot",
 	"optionsChannelDescription": "Il canale.",
 	"optionsChannelName": "canale",
-	"optionsDelayDescription": "Quanto resta un messaggio (es. 30 s o 10 min). Se omesso, subito; massimo 24 ore.",
+	"optionsDelayDescription": "Per quanto tempo rimane un messaggio, ad esempio 30s o 10m. Immediatamente se omesso, al massimo 24 ore.",
 	"optionsDelayName": "ritardo",
 	"optionsFilterDescription": "Quali messaggi vengono eliminati, tutti i messaggi se omesso.",
 	"optionsFilterName": "filtro",

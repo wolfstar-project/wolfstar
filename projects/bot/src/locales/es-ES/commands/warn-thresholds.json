@@ -4,7 +4,7 @@
 	"actionMute": "Silenciar",
 	"actionSoftban": "Baneo Suave",
 	"actionVoiceKick": "Expulsar del canal de voz",
-	"addDescription": "Define la acción al alcanzar un número de advertencias.",
+	"addDescription": "Establece la acción que se llevará a cabo cuando un miembro alcance un número determinado de advertencias.",
 	"added": "Hecho: {{threshold}}.",
 	"addName": "añadir",
 	"limit": "El servidor ya tiene {{maximum}} umbrales, el máximo permitido.",

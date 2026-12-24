@@ -247,7 +247,7 @@
 	"slowmodeOptionsDurationName": "duración",
 	"slowmodeReset": "Se ha restablecido el tiempo de espera de este canal.",
 	"slowmodeSet": "El tiempo de espera de este canal se ha establecido en {{cooldown, duration}}.",
-	"softBanDescription": "Banea, borra sus mensajes recientes y después retira el baneo.",
+	"softBanDescription": "Golpea a alguien con el martillo de baneo, elimina todos sus mensajes durante unos días y después desbanéalo.",
 	"softBanOptionsDeleteDaysDescription": "La cantidad de días de mensajes que se eliminarán, de 0 a 7.",
 	"softBanOptionsDeleteDaysName": "días-a-borrar",
 	"timeAborted": "Programación de {{title}} anulada correctamente",
