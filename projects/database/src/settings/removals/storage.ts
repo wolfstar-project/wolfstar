@@ -86,6 +86,9 @@ export async function fetchStoredGuildIds(db: Database): Promise<Array<Snowflake
  * The order matters. The cases and the sticky roles refuse the deletion of the `Guild` row they reference, so they go
  * before it. The command logs reference nothing. Every other table goes with the `Guild` row, by cascade.
  *
+ * What is kept out of the database is cleaned up by `beforeCommit`. When that fails everything is rolled back, the
+ * removal included, so a later run finds the guild again and nothing is left behind.
+ *
  * What stays: `AuditEvent`, one hash chain for every guild, which a missing row would break; `JoinGuardSharedBan`, which
  * the join guard of the other guilds reads; and `LegacyMigratedGuild`, without which the next start of the bot would
  * import the guild again from the legacy tables.
@@ -93,9 +96,15 @@ export async function fetchStoredGuildIds(db: Database): Promise<Array<Snowflake
  * @param db The database to write through.
  * @param guildId The guild's ID.
  * @param before The date the removal has to be recorded before, in milliseconds.
- * @returns What was deleted, `null` when there was no such removal.
+ * @param beforeCommit Cleans up out of the database, once everything is deleted and before that is final.
+ * @returns Whether the data was deleted, `false` when there was no such removal.
  */
-export async function deleteGuildData(db: Database, guildId: Snowflake, before: number): Promise<DeletedGuildData | null> {
+export async function deleteGuildData(
+	db: Database,
+	guildId: Snowflake,
+	before: number,
+	beforeCommit: (data: DeletedGuildData) => Promise<void>
+): Promise<boolean> {
 	const id = BigInt(guildId);
 	return db.transaction(async (tx) => {
 		const { GuildRemoval, ModerationAction, StickyRole, CommandLog, Guild } = tx.orm.public;
@@ -104,7 +113,7 @@ export async function deleteGuildData(db: Database, guildId: Snowflake, before: 
 			.where((row) => row.removedAt.lt(toTimestamp(before)))
 			.deleteAndCount();
 		if (Number(claimed) === 0) {
-			return null;
+			return false;
 		}
 
 		const cases = await ModerationAction.where({ guildId: id })
@@ -117,6 +126,7 @@ export async function deleteGuildData(db: Database, guildId: Snowflake, before: 
 		await CommandLog.where({ guildId: id }).deleteAndCount();
 		await Guild.where({ id }).deleteAndCount();
 
-		return { temporaryCaseIds: cases.map((entry) => entry.id) };
+		await beforeCommit({ temporaryCaseIds: cases.map((entry) => entry.id) });
+		return true;
 	});
 }

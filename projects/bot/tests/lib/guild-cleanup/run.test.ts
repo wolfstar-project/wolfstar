@@ -1,15 +1,19 @@
-import { forgetGuild } from '#lib/guild-cleanup/forget';
+import { dropGuildCaches, forgetGuild, forgetGuildLogWebhooks } from '#lib/guild-cleanup/forget';
 import { runGuildCleanup } from '#lib/guild-cleanup/run';
 import { UserListener as GuildCreateListener } from '#root/listeners/guilds/guildCreateKeepData';
 import { UserListener as GuildDeleteListener } from '#root/listeners/guilds/rawGuildDelete';
 import { DiscordAPIError, HTTPError } from '@discordjs/rest';
 import { container } from '@wolfstar/http-framework';
 import type { Guild } from '@wolfstar/plugin-gateway';
-import type { GuildRemoval } from 'wolfstar-database';
+import type { DeletedGuildData, GuildRemoval } from 'wolfstar-database';
 
 const store = vi.hoisted(() => ({ removals: new Map<string, number>(), stored: new Set<string>() }));
 
-vi.mock('#lib/guild-cleanup/forget', () => ({ forgetGuild: vi.fn(async () => undefined) }));
+vi.mock('#lib/guild-cleanup/forget', () => ({
+	dropGuildCaches: vi.fn(),
+	forgetGuild: vi.fn(async () => undefined),
+	forgetGuildLogWebhooks: vi.fn(async () => undefined)
+}));
 // The storage has its own tests, this one keeps the removals and the guilds with data in memory:
 vi.mock('wolfstar-database', async (importOriginal) => ({
 	...(await importOriginal<object>()),
@@ -20,13 +24,14 @@ vi.mock('wolfstar-database', async (importOriginal) => ({
 	fetchGuildRemovals: async (): Promise<Array<GuildRemoval>> => [...store.removals].map(([guildId, removedAt]) => ({ guildId, removedAt })),
 	fetchStoredGuildIds: async () => [...store.stored],
 	fetchGuildData: async () => null,
-	deleteGuildData: async (_db: unknown, guildId: string, before: number) => {
+	deleteGuildData: async (_db: unknown, guildId: string, before: number, beforeCommit: (data: DeletedGuildData) => Promise<void>) => {
 		if (!((store.removals.get(guildId) ?? Infinity) < before)) {
-			return null;
+			return false;
 		}
+		await beforeCommit({ temporaryCaseIds: [] });
 		store.removals.delete(guildId);
 		store.stored.delete(guildId);
-		return { temporaryCaseIds: [] };
+		return true;
 	}
 }));
 
@@ -96,7 +101,28 @@ describe('runGuildCleanup', () => {
 		await runGuildCleanup(Now);
 		expect(getGuild).toHaveBeenCalledExactlyOnceWith(guildId);
 		expect(store.stored).toEqual(new Set());
-		expect(forgetGuild).toHaveBeenCalledExactlyOnceWith(guildId, { temporaryCaseIds: [] }, null);
+		expect(forgetGuildLogWebhooks).toHaveBeenCalledExactlyOnceWith(guildId, null);
+		expect(forgetGuild).toHaveBeenCalledExactlyOnceWith(guildId, { temporaryCaseIds: [] });
+		expect(dropGuildCaches).toHaveBeenCalledExactlyOnceWith(guildId);
+	});
+
+	test.each([
+		['the webhooks', forgetGuildLogWebhooks],
+		['the jobs and what Redis keeps', forgetGuild]
+	])('GIVEN %s of a guild cannot be forgotten THEN its data stays, and the next run finishes both', async (_, forget) => {
+		addGuild(guildId, 31);
+		vi.mocked(forget).mockRejectedValueOnce(new Error('Connection is closed.'));
+
+		await runGuildCleanup(Now);
+		expect(store.stored).toEqual(new Set([guildId]));
+		expect(store.removals.get(guildId)).toBe(Now - 31 * Day);
+		expect(dropGuildCaches).not.toHaveBeenCalled();
+		expect(container.logger.error).toHaveBeenCalledOnce();
+
+		await runGuildCleanup(Now + Day);
+		expect(forget).toHaveBeenCalledTimes(2);
+		expect(store.stored).toEqual(new Set());
+		expect(dropGuildCaches).toHaveBeenCalledExactlyOnceWith(guildId);
 	});
 
 	test('GIVEN a guild removed 29 days ago THEN its data stays, and so does its date', async () => {

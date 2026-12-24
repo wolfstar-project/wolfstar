@@ -1,4 +1,4 @@
-import { forgetGuild } from '#lib/guild-cleanup/forget';
+import { dropGuildCaches, forgetGuild, forgetGuildLogWebhooks } from '#lib/guild-cleanup/forget';
 import { assertConfirmed, GuildCleanupConfirmationKey, GuildDataRetention, parseConfirmedBefore, planGuildCleanup } from '#lib/guild-cleanup/plan';
 import { DiscordAPIError } from '@discordjs/rest';
 import { container } from '@wolfstar/http-framework';
@@ -83,18 +83,19 @@ async function cleanGuild(guildId: Snowflake, before: number): Promise<void> {
 		return;
 	}
 
+	// What is kept out of the database goes before the deletion is final: when it fails the data and the removal stay, and
+	// the next run finds everything it needs to finish. The webhooks ask Discord, so they are not deleted while the
+	// transaction waits; the bot makes them again if the guild turns out to be kept.
 	const settings = await fetchGuildData(prisma.orm, guildId);
-	const deleted = await deleteGuildData(prisma, guildId, before);
-	if (deleted === null) {
+	await forgetGuildLogWebhooks(guildId, settings);
+	const deleted = await deleteGuildData(prisma, guildId, before, async (data) => forgetGuild(guildId, data));
+	if (!deleted) {
 		logger.info(`${header} Kept the data of the guild ${guildId}: its removal is no longer recorded, or started over`);
 		return;
 	}
 
 	logger.info(`${header} Deleted the data of the guild ${guildId}`);
-	// The data is gone whatever happens here, and no later run comes back to this guild:
-	await forgetGuild(guildId, deleted, settings).catch((error: unknown) =>
-		logger.error(`${header} Could not forget what is kept of the guild ${guildId} out of the database:`, error)
-	);
+	dropGuildCaches(guildId);
 }
 
 /**

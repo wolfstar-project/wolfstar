@@ -91,8 +91,10 @@ describe('deleteGuildData', () => {
 
 	test('GIVEN a removal that is old enough THEN only the data of that guild goes, with the cases that may have a job', async () => {
 		const state = createState(before - 1);
+		const beforeCommit = vi.fn(async () => undefined);
 
-		await expect(deleteGuildData(createDatabase(state), Guild, before)).resolves.toEqual({ temporaryCaseIds: [2] });
+		await expect(deleteGuildData(createDatabase(state), Guild, before, beforeCommit)).resolves.toBe(true);
+		expect(beforeCommit).toHaveBeenCalledExactlyOnceWith({ temporaryCaseIds: [2] });
 		expect(state.GuildRemoval).toEqual([]);
 		expect(state.Guild).toEqual([{ id: BigInt(OtherGuild) }]);
 		for (const name of ['ModerationAction', 'StickyRole', 'CommandLog'] as const) {
@@ -105,9 +107,23 @@ describe('deleteGuildData', () => {
 		['the removal started over', before + 1]
 	])('GIVEN %s THEN nothing is deleted', async (_, removedAt) => {
 		const state = createState(removedAt);
+		const beforeCommit = vi.fn(async () => undefined);
 
-		await expect(deleteGuildData(createDatabase(state), Guild, before)).resolves.toBeNull();
+		await expect(deleteGuildData(createDatabase(state), Guild, before, beforeCommit)).resolves.toBe(false);
+		expect(beforeCommit).not.toHaveBeenCalled();
 		expect(state).toEqual(createState(removedAt));
+	});
+
+	test('GIVEN what is kept out of the database cannot be cleaned up THEN nothing is deleted, the removal included', async () => {
+		const state = createState(before - 1);
+		const error = new Error('Connection is closed.');
+
+		const beforeCommit = async () => {
+			throw error;
+		};
+
+		await expect(deleteGuildData(createDatabase(state), Guild, before, beforeCommit)).rejects.toBe(error);
+		expect(state).toEqual(createState(before - 1));
 	});
 });
 
