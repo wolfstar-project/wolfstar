@@ -30,6 +30,11 @@ const GuildPageSize = 200;
 const FailureLimit = 100;
 
 /**
+ * The codes Discord answers with for a guild the bot is not in.
+ */
+const RemovedCodes: ReadonlyArray<number | string> = [RESTJSONErrorCodes.UnknownGuild, RESTJSONErrorCodes.MissingAccess];
+
+/**
  * Deletes the data of the guilds the bot was removed from at least 30 days ago.
  *
  * @remarks
@@ -101,14 +106,17 @@ async function cleanGuild(guildId: Snowflake, before: number): Promise<void> {
 /**
  * Asks Discord whether the bot is no longer in a guild.
  *
- * @throws For any answer but the guild or `Unknown Guild`, since it does not say.
+ * @remarks Reading a guild takes no permission, only being in it, so `Missing Access` says the bot is not. The guilds that
+ * are asked about are already missing from the list of Discord and from the gateway cache.
+ *
+ * @throws For any answer but the guild or one of {@link RemovedCodes}, since it does not say.
  */
 async function isRemovedFromGuild(guildId: Snowflake): Promise<boolean> {
 	try {
 		await container.gatewayClient.api.guilds.get(guildId);
 		return false;
 	} catch (error) {
-		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownGuild) {
+		if (error instanceof DiscordAPIError && RemovedCodes.includes(error.code)) {
 			return true;
 		}
 		throw error;

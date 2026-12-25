@@ -41,6 +41,7 @@ const guildId = '254360814063058944';
 
 const unknownGuild = new DiscordAPIError({ code: 10_004, message: 'Unknown Guild' }, 10_004, 404, 'GET', '', {});
 const missingAccess = new DiscordAPIError({ code: 50_001, message: 'Missing Access' }, 50_001, 403, 'GET', '', {});
+const unauthorized = new DiscordAPIError({ code: 0, message: '401: Unauthorized' }, 0, 401, 'GET', '', {});
 const outage = new HTTPError(503, 'Service Unavailable', 'GET', '', {});
 
 /** The guilds the bot is in, as Discord lists them and as the gateway cached them. */
@@ -104,6 +105,25 @@ describe('runGuildCleanup', () => {
 		expect(forgetGuildLogWebhooks).toHaveBeenCalledExactlyOnceWith(guildId, null);
 		expect(forgetGuild).toHaveBeenCalledExactlyOnceWith(guildId, { temporaryCaseIds: [] });
 		expect(dropGuildCaches).toHaveBeenCalledExactlyOnceWith(guildId);
+	});
+
+	test('GIVEN Discord answers Missing Access for a guild the bot left THEN its data is deleted', async () => {
+		addGuild(guildId, 31);
+		getGuild.mockRejectedValueOnce(missingAccess);
+
+		await runGuildCleanup(Now);
+		expect(store.stored).toEqual(new Set());
+		expect(dropGuildCaches).toHaveBeenCalledExactlyOnceWith(guildId);
+	});
+
+	test('GIVEN Missing Access for a guild the gateway still knows THEN its data stays', async () => {
+		addGuild(guildId, 31);
+		cached = [guildId];
+		getGuild.mockRejectedValue(missingAccess);
+
+		await runGuildCleanup(Now);
+		expect(store.stored).toEqual(new Set([guildId]));
+		expect(forgetGuild).not.toHaveBeenCalled();
 	});
 
 	test.each([
@@ -173,7 +193,7 @@ describe('runGuildCleanup', () => {
 
 	test.each([
 		['an outage', outage],
-		['an answer that does not say', missingAccess],
+		['an answer that does not say', unauthorized],
 		['no answer', new Error('ECONNRESET')]
 	])('GIVEN %s to the last check THEN the data stays, the next guild goes on and the next run tries again', async (_, error) => {
 		const other = '254360814063058945';
@@ -238,7 +258,7 @@ describe('runGuildCleanup', () => {
 	test('GIVEN Discord refuses every guild THEN the run stops after 100 failures', async () => {
 		addDueGuilds(150);
 		vi.stubEnv('GUILD_CLEANUP_CONFIRM_RECORDED_BEFORE', new Date(Now - 30 * Day).toISOString());
-		getGuild.mockRejectedValue(missingAccess);
+		getGuild.mockRejectedValue(unauthorized);
 
 		await expect(runGuildCleanup(Now)).rejects.toThrow('stopped after 100 failures');
 		expect(getGuild).toHaveBeenCalledTimes(100);
