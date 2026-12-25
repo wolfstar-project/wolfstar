@@ -94,3 +94,14 @@ export async function readHoneypotStats(guildId: Snowflake, now = new Date()): P
 		recent: days.reduce((sum, day) => sum + (localDays.get(`${guildId}:${day}`) ?? 0), 0)
 	};
 }
+
+/**
+ * Forgets the total of the catches of a guild. The catches of each day expire on their own.
+ */
+export async function forgetHoneypotStats(guildId: Snowflake): Promise<void> {
+	localTotals.delete(guildId);
+	const { redis } = container;
+	if (redis?.status === 'ready') {
+		await redis.hdel(CatchesHash, guildId);
+	}
+}
