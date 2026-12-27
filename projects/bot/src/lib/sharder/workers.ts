@@ -23,7 +23,8 @@ const RelayedTypes: ReadonlySet<ShardMessageType> = new Set<ShardMessageType>([
 	'joinGuardUpdate',
 	'onboardingUpdate',
 	'antiNukeUpdate',
-	'antiRaidUpdate'
+	'antiRaidUpdate',
+	'guildDataDeleted'
 ]);
 
 /**

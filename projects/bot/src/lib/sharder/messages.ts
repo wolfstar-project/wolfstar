@@ -67,6 +67,11 @@ export interface ShardMessages {
 	antiRaidUpdate: { guildId: string };
 
 	/**
+	 * The data of a guild the bot was removed from was deleted, the others drop everything they cached of it.
+	 */
+	guildDataDeleted: { guildId: string };
+
+	/**
 	 * The website asked the join guard for something, which the shard manager hears and hands to the first shard.
 	 */
 	joinGuardRequest: { requestId: string };

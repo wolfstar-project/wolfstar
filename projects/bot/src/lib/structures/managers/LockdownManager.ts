@@ -285,6 +285,19 @@ export class LockdownManager {
 	}
 
 	/**
+	 * Forgets every lockdown of a guild, and their scheduled releases, without releasing them.
+	 *
+	 * @param guildId - The guild, which the bot is no longer in.
+	 */
+	public async removeGuild(guildId: Snowflake) {
+		const values = await container.redis.hvals(LockdownsHash);
+		for (const value of values) {
+			const data = deserialize(value);
+			if (data.guildId === guildId) await this.remove(data);
+		}
+	}
+
+	/**
 	 * Releases a lockdown: restores what it changed and forgets it.
 	 *
 	 * @remarks

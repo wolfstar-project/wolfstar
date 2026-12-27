@@ -41,7 +41,7 @@ export function parseDashboardSettingsUpdate(payload: string): DashboardSettings
  * automatic deletions, the reasons, the thresholds of warnings, the role rules, the join guard, the onboarding, the Anti-Nuke). The payload names
  * the keys of the settings only, so a write of the dashboard drops them all for its guild.
  */
-const DerivedCacheMessages = [
+export const DerivedCacheMessages = [
 	'automodRulesUpdate',
 	'cleanupUpdate',
 	'moderationReasonsUpdate',

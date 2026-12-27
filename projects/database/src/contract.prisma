@@ -814,6 +814,14 @@ namespace public {
     followedUpAt TimestampString(3)? @map("followed_up_at")
   }
 
+  // When the bot was removed from a guild, whose data is deleted 30 days later (`settings/removals`). The row goes when
+  // the bot is invited back, or with the data. It has no relation to the guild: a guild that never wrote a setting has no
+  // `Guild` row, and may still have command logs.
+  model GuildRemoval {
+    guildId   BigInt             @id(map: "GuildRemoval_pkey") @map("guild_id")
+    removedAt TimestampString(3) @map("removed_at")
+  }
+
   model ModerationCaseData {
     caseId    Int     @map("case_id")
     guildId   BigInt  @map("guild_id")

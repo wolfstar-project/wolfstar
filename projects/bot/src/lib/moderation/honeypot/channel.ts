@@ -333,6 +333,17 @@ async function writeHoneypotNotice(guildId: Snowflake, notice: HoneypotNotice | 
 	else await redis.hset(NoticesHash, guildId, `${notice.channelId}:${notice.messageId}:${notice.action ?? ''}`);
 }
 
+/**
+ * Forgets the warnings of the honeypots of a guild, without deleting them: the bot is no longer in it.
+ */
+export async function forgetHoneypotNotices(guildId: Snowflake): Promise<void> {
+	const notices = await readHoneypotNotices();
+	for (const key of notices.keys()) {
+		// The warning of another honeypot of the guild has its channel in the key:
+		if (key === guildId || key.startsWith(`${guildId}:`)) await writeHoneypotNotice(key, null);
+	}
+}
+
 function deleteHoneypotNoticeMessage(notice: HoneypotNotice) {
 	return resolveOnErrorCodes(container.gatewayClient.messages.delete(notice.channelId, notice.messageId, 'Honeypot'), ...IgnoredDeleteCodes);
 }
