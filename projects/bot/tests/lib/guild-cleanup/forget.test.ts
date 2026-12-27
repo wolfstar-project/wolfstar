@@ -1,10 +1,18 @@
 import { dropGuildCaches, forgetGuild, forgetGuildLogWebhooks } from '#lib/guild-cleanup/forget';
-import { onShardMessage } from '#lib/sharder/messages';
+import { readHoneypotNotices, refreshHoneypotNotice } from '#lib/moderation/honeypot/channel';
+import { countHoneypotCatch, readHoneypotStats } from '#lib/moderation/honeypot/stats';
+import { dispatchShardMessage, onShardMessage } from '#lib/sharder/messages';
 import { LockdownManager, LockdownType } from '#lib/structures/managers/LockdownManager';
 import type { LockdownData } from '#lib/structures/managers/LockdownManager';
 import { container } from '@wolfstar/http-framework';
 import { getDefaultGuildSettings } from 'wolfstar-database';
 import type { ReadonlyGuildData } from 'wolfstar-database';
+
+// The texts of the warning are not what is tested here:
+vi.mock('#lib/moderation/common', async (importOriginal) => ({
+	...(await importOriginal<object>()),
+	fetchGuildT: async () => (key: string) => key
+}));
 
 const guildId = '254360814063058944';
 const otherGuildId = '254360814063058945';
@@ -82,6 +90,19 @@ describe('what is kept of a guild out of the database', () => {
 		await expect(forgetGuild(guildId, { temporaryCaseIds: [2] })).rejects.toBe(error);
 	});
 
+	test('GIVEN the job of a lockdown that cannot be removed THEN it throws, and the next run finds the lockdown again', async () => {
+		const error = new Error('Job could not be removed because it is locked');
+		const key = LockdownManager.keyOf(createLockdown(guildId));
+		deleteTask.mockRejectedValueOnce(error);
+
+		await expect(forgetGuild(guildId, { temporaryCaseIds: [] })).rejects.toBe(error);
+		expect(hashes.get('wolfstar:lockdowns')!.has(key)).toBe(true);
+
+		await forgetGuild(guildId, { temporaryCaseIds: [] });
+		expect(deleteTask.mock.calls).toEqual([[key], [key]]);
+		expect(hashes.get('wolfstar:lockdowns')!.has(key)).toBe(false);
+	});
+
 	test('GIVEN no connection to Redis THEN it throws instead of leaving everything there in silence', async () => {
 		Object.assign(container.redis, { status: 'reconnecting' });
 
@@ -100,5 +121,21 @@ describe('what is kept of a guild out of the database', () => {
 			{ type: 'settingsUpdate', guildId },
 			{ type: 'automodRulesUpdate', guildId }
 		]);
+	});
+
+	test('GIVEN another process deleted the data THEN this one forgets the honeypot it remembered without Redis', async () => {
+		const createMessage = vi.fn(async () => ({ id: '20' }));
+		Object.assign(container.redis, { status: 'reconnecting' });
+		Object.assign(container.gatewayClient, { api: { channels: { createMessage } } });
+		for (const id of [guildId, otherGuildId]) {
+			await countHoneypotCatch(id);
+			await refreshHoneypotNotice(id, '7', { warning: true, action: 'Kick' });
+			await refreshHoneypotNotice(id, '9', { warning: true, action: 'Kick', independent: true });
+		}
+
+		dispatchShardMessage({ type: 'guildDataDeleted', guildId });
+		expect(await readHoneypotStats(guildId)).toEqual({ total: 0, recent: 0 });
+		expect(await readHoneypotStats(otherGuildId)).toEqual({ total: 1, recent: 1 });
+		expect([...(await readHoneypotNotices()).keys()]).toEqual([otherGuildId, `${otherGuildId}:9`]);
 	});
 });

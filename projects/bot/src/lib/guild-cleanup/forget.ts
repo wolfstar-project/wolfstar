@@ -1,7 +1,7 @@
 import { DerivedCacheMessages } from '#lib/database/settings/dashboard';
 import { getUndoTaskId } from '#lib/moderation/common';
-import { forgetHoneypotNotices } from '#lib/moderation/honeypot/channel';
-import { forgetHoneypotStats } from '#lib/moderation/honeypot/stats';
+import { forgetHoneypotNotices, forgetLocalHoneypotNotices } from '#lib/moderation/honeypot/channel';
+import { forgetHoneypotStats, forgetLocalHoneypotStats } from '#lib/moderation/honeypot/stats';
 import { deleteLogWebhooks, getLogWebhookChannels, readLogWebhook } from '#lib/moderation/logs/webhooks';
 import { broadcastShardMessage, dispatchShardMessage, onShardMessage } from '#lib/sharder/messages';
 import { lockdowns } from '#lib/structures/managers/LockdownManager';
@@ -10,12 +10,14 @@ import { container } from '@wolfstar/http-framework';
 import type { Snowflake } from 'discord-api-types/v10';
 import type { DeletedGuildData, ReadonlyGuildData } from 'wolfstar-database';
 
-// A guild that comes back starts from nothing, so no process may keep the settings or the cases it had:
+// A guild that comes back starts from nothing, so no process may keep the settings, the cases or the honeypot it had:
 onShardMessage('guildDataDeleted', ({ guildId }) => {
 	for (const type of ['settingsUpdate', ...DerivedCacheMessages] as const) {
 		dispatchShardMessage({ type, guildId });
 	}
 	removeGuildUtilities(guildId);
+	forgetLocalHoneypotNotices(guildId);
+	forgetLocalHoneypotStats(guildId);
 });
 
 /**

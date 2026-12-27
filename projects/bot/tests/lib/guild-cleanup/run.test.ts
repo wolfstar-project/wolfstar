@@ -100,7 +100,7 @@ describe('runGuildCleanup', () => {
 		addGuild(guildId, 31);
 
 		await runGuildCleanup(Now);
-		expect(getGuild).toHaveBeenCalledExactlyOnceWith(guildId);
+		expect(new Set(getGuild.mock.calls.flat())).toEqual(new Set([guildId]));
 		expect(store.stored).toEqual(new Set());
 		expect(forgetGuildLogWebhooks).toHaveBeenCalledExactlyOnceWith(guildId, null);
 		expect(forgetGuild).toHaveBeenCalledExactlyOnceWith(guildId, { temporaryCaseIds: [] });
@@ -189,6 +189,38 @@ describe('runGuildCleanup', () => {
 		await runGuildCleanup(Now);
 		expect(store.stored).toEqual(new Set([guildId]));
 		expect(store.removals.size).toBe(0);
+	});
+
+	test('GIVEN the bot is invited back while the webhooks go THEN its data and what Redis keeps of it stay', async () => {
+		addGuild(guildId, 31);
+		vi.mocked(forgetGuildLogWebhooks).mockImplementationOnce(async () => void listed.push(guildId));
+
+		await runGuildCleanup(Now);
+		expect(store.stored).toEqual(new Set([guildId]));
+		expect(store.removals.size).toBe(0);
+		expect(forgetGuild).not.toHaveBeenCalled();
+		expect(dropGuildCaches).not.toHaveBeenCalled();
+		expect(container.logger.error).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN the bot is invited back while Redis is cleaned up THEN its data stays', async () => {
+		addGuild(guildId, 31);
+		vi.mocked(forgetGuild).mockImplementationOnce(async () => void listed.push(guildId));
+
+		await runGuildCleanup(Now);
+		expect(store.stored).toEqual(new Set([guildId]));
+		expect(store.removals.size).toBe(0);
+		expect(dropGuildCaches).not.toHaveBeenCalled();
+		expect(container.logger.error).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN Discord does not answer right before the deletion is final THEN the data and the removal stay', async () => {
+		addGuild(guildId, 31);
+		vi.mocked(forgetGuild).mockImplementationOnce(async () => void getGuild.mockRejectedValueOnce(outage));
+
+		await runGuildCleanup(Now);
+		expect(store.stored).toEqual(new Set([guildId]));
+		expect(store.removals.get(guildId)).toBe(Now - 31 * Day);
 	});
 
 	test.each([

@@ -339,9 +339,24 @@ async function writeHoneypotNotice(guildId: Snowflake, notice: HoneypotNotice | 
 export async function forgetHoneypotNotices(guildId: Snowflake): Promise<void> {
 	const notices = await readHoneypotNotices();
 	for (const key of notices.keys()) {
-		// The warning of another honeypot of the guild has its channel in the key:
-		if (key === guildId || key.startsWith(`${guildId}:`)) await writeHoneypotNotice(key, null);
+		if (isNoticeOfGuild(key, guildId)) await writeHoneypotNotice(key, null);
 	}
+}
+
+/**
+ * Forgets the warnings of the honeypots of a guild this process sent while Redis could not be asked.
+ */
+export function forgetLocalHoneypotNotices(guildId: Snowflake): void {
+	for (const key of localNotices.keys()) {
+		if (isNoticeOfGuild(key, guildId)) localNotices.delete(key);
+	}
+}
+
+/**
+ * Whether a warning is of a guild: the one of another honeypot of the guild has its channel in the key.
+ */
+function isNoticeOfGuild(key: string, guildId: Snowflake): boolean {
+	return key === guildId || key.startsWith(`${guildId}:`);
 }
 
 function deleteHoneypotNoticeMessage(notice: HoneypotNotice) {
