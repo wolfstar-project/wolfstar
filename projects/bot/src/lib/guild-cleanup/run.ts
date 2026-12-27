@@ -113,11 +113,9 @@ async function deleteRemovedGuild(guildId: Snowflake, before: number): Promise<v
 	await forgetGuildLogWebhooks(guildId, settings);
 	const deleted = await deleteGuildData(prisma, guildId, before, async (data) => {
 		// The `guildCreate` listener waits for this transaction to forget the removal, so a bot that is invited back
-		// meanwhile is only found out here. The first check is before Redis is touched, so nothing of the guild is lost, and
-		// the second one is for the time the jobs take:
+		// meanwhile is only found out here: before Redis is touched, and again once it is cleaned up, which takes a while.
 		await assertRemovedFromGuild(guildId);
-		await forgetGuild(guildId, data);
-		await assertRemovedFromGuild(guildId);
+		await forgetGuild(guildId, data, () => assertRemovedFromGuild(guildId));
 	});
 	if (!deleted) {
 		logger.info(`${header} Kept the data of the guild ${guildId}: its removal is no longer recorded, or started over`);

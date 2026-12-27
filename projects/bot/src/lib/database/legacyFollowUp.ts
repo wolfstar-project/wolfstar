@@ -1,10 +1,8 @@
 import { resolveOnErrorCodes } from '#common';
-import { fromModerationRow } from '#lib/moderation/managers/ModerationRecord';
-import { isCaseInCourse, scheduleUndoTask } from '#lib/moderation/common/undoTasks';
+import { scheduleGuildUndoTasks } from '#lib/moderation/common/undoTasks';
 import { convertGuildCommandRules } from '#lib/structures/commands-menu/convertGuild';
 import { container } from '@wolfstar/http-framework';
 import { RESTJSONErrorCodes, type Snowflake } from 'discord-api-types/v10';
-import { fetchModerationCasesData } from 'wolfstar-database';
 
 /**
  * Does for a guild the conversion imported what needs the loaded commands, Discord or the queue: turns its legacy
@@ -24,20 +22,5 @@ export async function followUpLegacyGuild(guildId: Snowflake, actorId: Snowflake
 		await resolveOnErrorCodes(convertGuildCommandRules(guildId, actorId), RESTJSONErrorCodes.MissingAccess, RESTJSONErrorCodes.UnknownGuild);
 	}
 
-	const rows = await orm.public.ModerationAction.where({ guildId: id }).all();
-	const cases = rows.map(fromModerationRow).filter((entry) => entry.duration !== null && isCaseInCourse(entry.metadata));
-	if (cases.length === 0) return;
-
-	const data = await fetchModerationCasesData(orm, guildId);
-	for (const entry of cases) {
-		await scheduleUndoTask({
-			type: entry.type,
-			id: entry.id,
-			userId: entry.userId,
-			guildId,
-			duration: entry.duration!,
-			extraData: data.get(entry.id)?.extraData ?? null,
-			expiresAt: entry.createdAt + entry.duration!
-		});
-	}
+	await scheduleGuildUndoTasks(guildId);
 }

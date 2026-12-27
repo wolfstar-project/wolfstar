@@ -11,7 +11,7 @@ const store = vi.hoisted(() => ({ removals: new Map<string, number>(), stored: n
 
 vi.mock('#lib/guild-cleanup/forget', () => ({
 	dropGuildCaches: vi.fn(),
-	forgetGuild: vi.fn(async () => undefined),
+	forgetGuild: vi.fn(async (_guildId: string, _data: DeletedGuildData, assertRemoved: () => Promise<void>) => assertRemoved()),
 	forgetGuildLogWebhooks: vi.fn(async () => undefined)
 }));
 // The storage has its own tests, this one keeps the removals and the guilds with data in memory:
@@ -103,7 +103,7 @@ describe('runGuildCleanup', () => {
 		expect(new Set(getGuild.mock.calls.flat())).toEqual(new Set([guildId]));
 		expect(store.stored).toEqual(new Set());
 		expect(forgetGuildLogWebhooks).toHaveBeenCalledExactlyOnceWith(guildId, null);
-		expect(forgetGuild).toHaveBeenCalledExactlyOnceWith(guildId, { temporaryCaseIds: [] });
+		expect(forgetGuild).toHaveBeenCalledExactlyOnceWith(guildId, { temporaryCaseIds: [] }, expect.any(Function));
 		expect(dropGuildCaches).toHaveBeenCalledExactlyOnceWith(guildId);
 	});
 
@@ -205,7 +205,10 @@ describe('runGuildCleanup', () => {
 
 	test('GIVEN the bot is invited back while Redis is cleaned up THEN its data stays', async () => {
 		addGuild(guildId, 31);
-		vi.mocked(forgetGuild).mockImplementationOnce(async () => void listed.push(guildId));
+		vi.mocked(forgetGuild).mockImplementationOnce(async (_guildId, _data, assertRemoved) => {
+			listed.push(guildId);
+			await assertRemoved();
+		});
 
 		await runGuildCleanup(Now);
 		expect(store.stored).toEqual(new Set([guildId]));
@@ -216,7 +219,10 @@ describe('runGuildCleanup', () => {
 
 	test('GIVEN Discord does not answer right before the deletion is final THEN the data and the removal stay', async () => {
 		addGuild(guildId, 31);
-		vi.mocked(forgetGuild).mockImplementationOnce(async () => void getGuild.mockRejectedValueOnce(outage));
+		vi.mocked(forgetGuild).mockImplementationOnce(async (_guildId, _data, assertRemoved) => {
+			getGuild.mockRejectedValueOnce(outage);
+			await assertRemoved();
+		});
 
 		await runGuildCleanup(Now);
 		expect(store.stored).toEqual(new Set([guildId]));

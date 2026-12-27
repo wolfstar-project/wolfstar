@@ -285,21 +285,32 @@ export class LockdownManager {
 	}
 
 	/**
-	 * Forgets every lockdown of a guild, and their scheduled releases, without releasing them.
+	 * Gets what every lockdown of a guild changed.
 	 *
-	 * @param guildId - The guild, which the bot is no longer in.
-	 * @throws When the job of a lockdown cannot be removed. The lockdown is kept, so doing it again finds the job.
+	 * @param guildId - The guild.
 	 */
-	public async removeGuild(guildId: Snowflake) {
+	public async fetchGuild(guildId: Snowflake): Promise<Array<LockdownData>> {
 		const values = await container.redis.hvals(LockdownsHash);
-		for (const value of values) {
-			const data = deserialize(value);
-			if (data.guildId !== guildId) continue;
+		return values.map((value) => deserialize(value)).filter((data) => data.guildId === guildId);
+	}
 
-			const key = LockdownManager.keyOf(data);
-			await container.tasks.delete(key);
-			await container.redis.hdel(LockdownsHash, key);
-		}
+	/**
+	 * Forgets a lockdown, and its scheduled release, without releasing it, so that {@linkcode LockdownManager.add} can
+	 * put it back.
+	 *
+	 * @param data - What the lockdown changed.
+	 * @returns How long the lockdown still had in milliseconds, `null` when it has no scheduled release.
+	 * @throws When its job cannot be removed. The lockdown is kept, so doing it again finds the job.
+	 */
+	public async take(data: LockdownData): Promise<number | null> {
+		const key = LockdownManager.keyOf(data);
+		const job = await container.tasks.get(key);
+		await container.tasks.delete(key);
+		await container.redis.hdel(LockdownsHash, key);
+
+		if (job === undefined) return null;
+		// One that is overdue is released at once, and `0` would keep it until it is released by hand:
+		return Math.max(1, job.timestamp + (job.opts.delay ?? 0) - Date.now());
 	}
 
 	/**

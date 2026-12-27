@@ -1,7 +1,13 @@
 import { DerivedCacheMessages } from '#lib/database/settings/dashboard';
 import { getUndoTaskId } from '#lib/moderation/common';
-import { forgetHoneypotNotices, forgetLocalHoneypotNotices } from '#lib/moderation/honeypot/channel';
-import { forgetHoneypotStats, forgetLocalHoneypotStats } from '#lib/moderation/honeypot/stats';
+import { scheduleGuildUndoTasks } from '#lib/moderation/common/undoTasks';
+import {
+	forgetHoneypotNotices,
+	forgetLocalHoneypotNotices,
+	clearLocalHoneypotNotices,
+	restoreHoneypotNotices
+} from '#lib/moderation/honeypot/channel';
+import { forgetHoneypotStats, forgetLocalHoneypotStats, clearLocalHoneypotStats, restoreHoneypotStats } from '#lib/moderation/honeypot/stats';
 import { deleteLogWebhooks, getLogWebhookChannels, readLogWebhook } from '#lib/moderation/logs/webhooks';
 import { broadcastShardMessage, dispatchShardMessage, onShardMessage } from '#lib/sharder/messages';
 import { lockdowns } from '#lib/structures/managers/LockdownManager';
@@ -20,6 +26,13 @@ onShardMessage('guildDataDeleted', ({ guildId }) => {
 	forgetLocalHoneypotStats(guildId);
 });
 
+// Which guilds a worker was not told about is not known. What it remembers of the honeypots is only read while Redis cannot
+// be asked, and Redis is back, so all of it goes:
+onShardMessage('workerMessagesMissed', () => {
+	clearLocalHoneypotNotices();
+	clearLocalHoneypotStats();
+});
+
 /**
  * Forgets what Redis keeps of a guild whose data is being deleted: its lockdowns, its honeypot and the jobs that undo its
  * cases. Everything else expires on its own, but the webhooks, see {@linkcode forgetGuildLogWebhooks}.
@@ -29,20 +42,52 @@ onShardMessage('guildDataDeleted', ({ guildId }) => {
  * The job of a case has the number of the case in its ID, and the numbers of a guild that comes back start again from
  * one: a job that is left would undo a new case, or keep its own job from being made.
  *
- * The jobs go last, so a failure before them leaves the cases of a guild that is kept with their undo.
+ * It takes a while, so the guild is checked again once everything is gone. When that check or anything before it fails the
+ * data of the guild is kept, and what was forgotten is put back.
  *
  * @param guildId - The guild.
  * @param data - What the deletion left to clean up.
- * @throws When something may be left. Doing it again is safe.
+ * @param assertRemoved - Throws unless the bot is still out of the guild.
+ * @throws When something may be left, or what `assertRemoved` throws. Doing it again is safe.
  */
-export async function forgetGuild(guildId: Snowflake, data: DeletedGuildData): Promise<void> {
+export async function forgetGuild(guildId: Snowflake, data: DeletedGuildData, assertRemoved: () => Promise<void>): Promise<void> {
 	assertRedisReady();
 
-	await lockdowns.removeGuild(guildId);
-	await forgetHoneypotNotices(guildId);
-	await forgetHoneypotStats(guildId);
-	for (const caseId of data.temporaryCaseIds) {
-		await container.tasks.delete(getUndoTaskId(guildId, caseId));
+	const restores: Array<() => Promise<void>> = [];
+	try {
+		for (const lockdown of await lockdowns.fetchGuild(guildId)) {
+			const duration = await lockdowns.take(lockdown);
+			restores.push(() => lockdowns.add(lockdown, duration));
+		}
+
+		const notices = await forgetHoneypotNotices(guildId);
+		restores.push(() => restoreHoneypotNotices(notices));
+		const catches = await forgetHoneypotStats(guildId);
+		restores.push(
+			() => restoreHoneypotStats(guildId, catches),
+			// The transaction that deletes the cases is still open, so they are read as they were. A job that is left stays as it is:
+			() => scheduleGuildUndoTasks(guildId)
+		);
+
+		for (const caseId of data.temporaryCaseIds) {
+			await container.tasks.delete(getUndoTaskId(guildId, caseId));
+		}
+
+		await assertRemoved();
+	} catch (error) {
+		await restoreGuild(guildId, restores);
+		throw error;
+	}
+}
+
+/**
+ * Puts back what was forgotten of a guild whose data is kept. A part that cannot be is logged, the others go on.
+ */
+async function restoreGuild(guildId: Snowflake, restores: ReadonlyArray<() => Promise<void>>): Promise<void> {
+	for (const restore of restores) {
+		await restore().catch((error: unknown) =>
+			container.logger.error(`[GuildCleanup] Could not put back a part of what Redis kept of the guild ${guildId}:`, error)
+		);
 	}
 }
 

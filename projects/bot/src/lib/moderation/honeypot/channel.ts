@@ -335,11 +335,23 @@ async function writeHoneypotNotice(guildId: Snowflake, notice: HoneypotNotice | 
 
 /**
  * Forgets the warnings of the honeypots of a guild, without deleting them: the bot is no longer in it.
+ *
+ * @returns The warnings, which {@linkcode restoreHoneypotNotices} puts back.
  */
-export async function forgetHoneypotNotices(guildId: Snowflake): Promise<void> {
-	const notices = await readHoneypotNotices();
+export async function forgetHoneypotNotices(guildId: Snowflake): Promise<Map<string, HoneypotNotice>> {
+	const notices = new Map([...(await readHoneypotNotices())].filter(([key]) => isNoticeOfGuild(key, guildId)));
 	for (const key of notices.keys()) {
-		if (isNoticeOfGuild(key, guildId)) await writeHoneypotNotice(key, null);
+		await writeHoneypotNotice(key, null);
+	}
+	return notices;
+}
+
+/**
+ * Puts back the warnings {@linkcode forgetHoneypotNotices} forgot.
+ */
+export async function restoreHoneypotNotices(notices: ReadonlyMap<string, HoneypotNotice>): Promise<void> {
+	for (const [key, notice] of notices) {
+		await writeHoneypotNotice(key, notice);
 	}
 }
 
@@ -350,6 +362,13 @@ export function forgetLocalHoneypotNotices(guildId: Snowflake): void {
 	for (const key of localNotices.keys()) {
 		if (isNoticeOfGuild(key, guildId)) localNotices.delete(key);
 	}
+}
+
+/**
+ * Forgets every warning this process sent while Redis could not be asked.
+ */
+export function clearLocalHoneypotNotices(): void {
+	localNotices.clear();
 }
 
 /**
