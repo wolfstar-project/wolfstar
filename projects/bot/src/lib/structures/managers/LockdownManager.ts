@@ -295,22 +295,17 @@ export class LockdownManager {
 	}
 
 	/**
-	 * Forgets a lockdown, and its scheduled release, without releasing it, so that {@linkcode LockdownManager.add} can
-	 * put it back.
+	 * Cancels the scheduled release of a lockdown, which stays until it is released by hand.
 	 *
-	 * @param data - What the lockdown changed.
-	 * @returns How long the lockdown still had in milliseconds, `null` when it has no scheduled release.
-	 * @throws When its job cannot be removed. The lockdown is kept, so doing it again finds the job.
+	 * @param target - What the lockdown is applied to.
+	 * @returns When it was due, in milliseconds, `null` when the lockdown has no scheduled release.
+	 * @throws When its job cannot be removed.
 	 */
-	public async take(data: LockdownData): Promise<number | null> {
-		const key = LockdownManager.keyOf(data);
+	public async cancelRelease(target: LockdownTarget): Promise<number | null> {
+		const key = LockdownManager.keyOf(target);
 		const job = await container.tasks.get(key);
 		await container.tasks.delete(key);
-		await container.redis.hdel(LockdownsHash, key);
-
-		if (job === undefined) return null;
-		// One that is overdue is released at once, and `0` would keep it until it is released by hand:
-		return Math.max(1, job.timestamp + (job.opts.delay ?? 0) - Date.now());
+		return job === undefined ? null : job.timestamp + (job.opts.delay ?? 0);
 	}
 
 	/**

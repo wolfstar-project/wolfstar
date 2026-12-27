@@ -5,6 +5,7 @@ import {
 	forgetHoneypotNotices,
 	forgetLocalHoneypotNotices,
 	clearLocalHoneypotNotices,
+	readGuildHoneypotNotices,
 	restoreHoneypotNotices
 } from '#lib/moderation/honeypot/channel';
 import { forgetHoneypotStats, forgetLocalHoneypotStats, clearLocalHoneypotStats, restoreHoneypotStats } from '#lib/moderation/honeypot/stats';
@@ -53,15 +54,19 @@ onShardMessage('workerMessagesMissed', () => {
 export async function forgetGuild(guildId: Snowflake, data: DeletedGuildData, assertRemoved: () => Promise<void>): Promise<void> {
 	assertRedisReady();
 
+	// Each one is added before the part it puts back is only half gone:
 	const restores: Array<() => Promise<void>> = [];
 	try {
 		for (const lockdown of await lockdowns.fetchGuild(guildId)) {
-			const duration = await lockdowns.take(lockdown);
-			restores.push(() => lockdowns.add(lockdown, duration));
+			const releaseAt = await lockdowns.cancelRelease(lockdown);
+			// One that is overdue is released at once, and `0` would keep it until it is released by hand:
+			restores.push(() => lockdowns.add(lockdown, releaseAt === null ? null : Math.max(1, releaseAt - Date.now())));
+			await lockdowns.remove(lockdown);
 		}
 
-		const notices = await forgetHoneypotNotices(guildId);
+		const notices = await readGuildHoneypotNotices(guildId);
 		restores.push(() => restoreHoneypotNotices(notices));
+		await forgetHoneypotNotices(notices);
 		const catches = await forgetHoneypotStats(guildId);
 		restores.push(
 			() => restoreHoneypotStats(guildId, catches),

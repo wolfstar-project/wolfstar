@@ -334,16 +334,19 @@ async function writeHoneypotNotice(guildId: Snowflake, notice: HoneypotNotice | 
 }
 
 /**
- * Forgets the warnings of the honeypots of a guild, without deleting them: the bot is no longer in it.
- *
- * @returns The warnings, which {@linkcode restoreHoneypotNotices} puts back.
+ * Reads the warnings of the honeypots of a guild, see {@linkcode readHoneypotNotices}.
  */
-export async function forgetHoneypotNotices(guildId: Snowflake): Promise<Map<string, HoneypotNotice>> {
-	const notices = new Map([...(await readHoneypotNotices())].filter(([key]) => isNoticeOfGuild(key, guildId)));
+export async function readGuildHoneypotNotices(guildId: Snowflake): Promise<Map<string, HoneypotNotice>> {
+	return new Map([...(await readHoneypotNotices())].filter(([key]) => isNoticeOfGuild(key, guildId)));
+}
+
+/**
+ * Forgets the warnings of the honeypots of a guild, without deleting them: the bot is no longer in it.
+ */
+export async function forgetHoneypotNotices(notices: ReadonlyMap<string, HoneypotNotice>): Promise<void> {
 	for (const key of notices.keys()) {
 		await writeHoneypotNotice(key, null);
 	}
-	return notices;
 }
 
 /**

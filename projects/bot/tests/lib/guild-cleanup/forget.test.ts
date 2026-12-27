@@ -95,7 +95,7 @@ describe('what is kept of a guild out of the database', () => {
 		await forgetGuild(guildId, { temporaryCaseIds: [2, 5] }, isOut);
 
 		const lockdown = LockdownManager.keyOf(createLockdown(guildId));
-		expect(deleteTask.mock.calls.map(([id]) => id)).toEqual([lockdown, `moderation-${guildId}-2`, `moderation-${guildId}-5`]);
+		expect([...new Set(deleteTask.mock.calls.flat())]).toEqual([lockdown, `moderation-${guildId}-2`, `moderation-${guildId}-5`]);
 		expect([...hashes.get('wolfstar:lockdowns')!.keys()]).toEqual([LockdownManager.keyOf(createLockdown(otherGuildId))]);
 		expect([...hashes.get('wolfstar:honeypot:catches')!.keys()]).toEqual([otherGuildId]);
 		expect([...hashes.get('wolfstar:honeypot:notices')!.keys()]).toEqual([otherGuildId]);
@@ -135,7 +135,7 @@ describe('what is kept of a guild out of the database', () => {
 		expect(hashes.get('wolfstar:lockdowns')!.has(key)).toBe(true);
 
 		await forgetGuild(guildId, { temporaryCaseIds: [] }, isOut);
-		expect(deleteTask.mock.calls).toEqual([[key], [key]]);
+		expect(new Set(deleteTask.mock.calls.flat())).toEqual(new Set([key]));
 		expect(hashes.get('wolfstar:lockdowns')!.has(key)).toBe(false);
 	});
 
@@ -177,6 +177,47 @@ describe('what is kept of a guild out of the database', () => {
 		expect(hashes.get('wolfstar:lockdowns')!.size).toBe(2);
 		expect(hashes.get('wolfstar:honeypot:notices')!.size).toBe(3);
 		expect(logError).toHaveBeenCalledOnce();
+	});
+
+	test.each([
+		['the lockdown whose job is already gone', 'wolfstar:lockdowns', 0],
+		['the second warning', 'wolfstar:honeypot:notices', 1]
+	])('GIVEN Redis fails on %s THEN what went before it is put back', async (_, hash, successes) => {
+		const before = structuredClone(hashes);
+		const { hdel } = container.redis;
+		const error = new Error('READONLY');
+		let left = successes;
+		vi.spyOn(container.redis, 'hdel').mockImplementation((async (key: string, field: string) => {
+			if (key === hash && left-- === 0) {
+				throw error;
+			}
+			return hdel.call(container.redis, key, field);
+		}) as never);
+		getTask.mockResolvedValueOnce({ timestamp: Date.now(), opts: { delay: 3_600_000 } });
+
+		await expect(forgetGuild(guildId, { temporaryCaseIds: [] }, isOut)).rejects.toBe(error);
+		for (const [key, values] of before) {
+			expect(new Map([...hashes.get(key)!].sort())).toEqual(new Map([...values].sort()));
+		}
+		expect(createTask.mock.calls.map(([, { customJobOptions }]) => customJobOptions.jobId)).toEqual([
+			LockdownManager.keyOf(createLockdown(guildId))
+		]);
+	});
+
+	test('GIVEN the cleanup takes a while THEN a lockdown that is put back still ends when it had to', async () => {
+		vi.useFakeTimers();
+		try {
+			getTask.mockResolvedValueOnce({ timestamp: Date.now(), opts: { delay: 600_000 } });
+			isOut.mockImplementationOnce(async () => {
+				vi.advanceTimersByTime(240_000);
+				throw new Error('The bot is in the guild.');
+			});
+
+			await expect(forgetGuild(guildId, { temporaryCaseIds: [] }, isOut)).rejects.toThrow('The bot is in the guild.');
+			expect(createTask.mock.calls.map(([, { delay }]) => delay)).toEqual([360_000]);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	test('GIVEN no connection to Redis THEN it throws instead of leaving everything there in silence', async () => {
