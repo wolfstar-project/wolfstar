@@ -23,6 +23,8 @@
  *     since Discord refuses to register a command whose localized name has an uppercase letter
  *     (Tolgee holds `Avviso` where the repository needs `avviso`); a name that cannot be made
  *     valid is rejected and reported;
+ *   - slash command and option descriptions over 100 characters are rejected and reported, since
+ *     the bot does not start with one;
  *   - keys en-US no longer defines are pruned (plural categories such as `_many` that only
  *     exist outside en-US are kept);
  *   - files are rewritten in the repository style (tabs, trailing newline) preserving the
@@ -40,6 +42,7 @@ import {
 	createReport,
 	flattenLocale,
 	isReportEmpty,
+	MaximumCommandDescriptionLength,
 	mergeNamespace,
 	serializeLocale,
 	unflattenArrays,
@@ -318,7 +321,7 @@ function buildSummary(): string {
 			'',
 			`### ⚠️ ${rejected.length} translation${rejected.length === 1 ? '' : 's'} rejected`,
 			'',
-			`The placeholders do not match ${BASE_LOCALE} (or the value is not a valid slash command name), so the value was left untranslated. Fix these on Tolgee:`,
+			`The placeholders do not match ${BASE_LOCALE} (or the value is not a valid slash command name, or is a command description over ${MaximumCommandDescriptionLength} characters), so the value was left untranslated. Fix these on Tolgee:`,
 			'',
 			'| File | Key | Expected | Got |',
 			'| --- | --- | --- | --- |'
