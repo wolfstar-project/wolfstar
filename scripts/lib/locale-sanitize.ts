@@ -49,6 +49,12 @@ const POSITIONAL_PLACEHOLDER = /\{\d+[A-Za-z]*\}/g;
  */
 const COMMAND_NAME = /^[-_\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}$/u;
 
+/**
+ * How long a slash command or option description can be. `setDescriptionLocalizations` throws on a longer one, which keeps
+ * the bot from starting.
+ */
+export const MaximumCommandDescriptionLength = 100;
+
 const ICU_SELECTOR = /^\{\s*[\w.]+\s*,\s*(?:plural|selectordinal|select)\s*,/;
 const ICU_BRANCH = /\{([^{}]*)\}/g;
 
@@ -85,7 +91,26 @@ export function isValidCommandName(value: string): boolean {
  */
 export function isCommandNameKey(path: string): boolean {
 	const key = path.slice(path.lastIndexOf('.') + 1);
-	return key === 'name' || /[a-z]Name$/.test(key);
+	return key === 'name' || /[a-z\d]Name$/.test(key);
+}
+
+/**
+ * Whether a key holds a slash command or option description: `description`, `setDescription`, `optionsValueDescription`.
+ * `applyLocalizedBuilder` reads it next to the name, so the key next to it has to hold a valid command name in the base
+ * locale: `Description` also ends keys that hold the text of a menu or an embed. A key whose base text is too long itself is
+ * not one either.
+ *
+ * @param path The path of the key in its namespace.
+ * @param base The flattened base namespace, see {@link flattenLocale}.
+ */
+export function isCommandDescription(path: string, base: ReadonlyMap<string, JsonValue>): boolean {
+	const description = base.get(path);
+	if (typeof description !== 'string' || description.length > MaximumCommandDescriptionLength) return false;
+
+	const namePath = path.replace(/(^|\.)description$/, '$1name').replace(/Description$/, 'Name');
+	if (namePath === path) return false;
+	const name = base.get(namePath);
+	return typeof name === 'string' && isValidCommandName(name);
 }
 
 /**
@@ -309,8 +334,8 @@ export function unflattenArrays(value: JsonValue, onDrop?: (path: string, reason
 export interface NamespaceReport {
 	/** Paths whose value actually changed. */
 	readonly updated: string[];
-	/** Translations rejected: placeholders that do not match en-US, or an invalid command name. */
-	readonly skipped: { path: string; base: string; translated: string; reason?: 'command-name' }[];
+	/** Translations rejected: placeholders that do not match en-US, an invalid command name, or a command description too long. */
+	readonly skipped: { path: string; base: string; translated: string; reason?: 'command-name' | 'command-description' }[];
 	/** Empty keys removed because en-US no longer defines them. */
 	readonly pruned: string[];
 	/** Keys en-US no longer defines that still hold a translation: kept, and reported. */
@@ -339,6 +364,11 @@ export interface MergeContext {
 	readonly knownFormatters: ReadonlySet<string>;
 }
 
+interface NamespaceContext extends MergeContext {
+	/** The flattened base namespace, empty when en-US does not define it. */
+	readonly flatBase: ReadonlyMap<string, JsonValue>;
+}
+
 function hasBaseKey(base: JsonObject, key: string): boolean {
 	if (key in base) return true;
 	const stem = pluralStem(key);
@@ -360,7 +390,7 @@ function mergeScalar(
 	pulledValue: JsonValue | undefined,
 	base: JsonValue | undefined,
 	path: string,
-	context: MergeContext
+	context: NamespaceContext
 ) {
 	let pulled = pulledValue;
 	// Nothing usable came back: whatever the repository already had wins.
@@ -375,6 +405,10 @@ function mergeScalar(
 		}
 		pulled = name;
 	}
+	if (typeof base === 'string' && pulled.length > MaximumCommandDescriptionLength && isCommandDescription(path, context.flatBase)) {
+		context.report.skipped.push({ path, base, translated: pulled, reason: 'command-description' });
+		return local;
+	}
 	if (hasStrayBraces(pulled)) {
 		context.report.skipped.push({ path, base: typeof base === 'string' ? base : '', translated: pulled });
 		return local;
@@ -388,7 +422,13 @@ function mergeScalar(
 	return pulled;
 }
 
-function mergeArray(local: JsonValue | undefined, pulled: JsonValue | undefined, base: JsonValue | undefined, path: string, context: MergeContext) {
+function mergeArray(
+	local: JsonValue | undefined,
+	pulled: JsonValue | undefined,
+	base: JsonValue | undefined,
+	path: string,
+	context: NamespaceContext
+) {
 	const localArray = Array.isArray(local) ? local : [];
 	const pulledArray = Array.isArray(pulled) ? pulled : [];
 	const baseArray = Array.isArray(base) ? base : undefined;
@@ -404,7 +444,13 @@ function mergeArray(local: JsonValue | undefined, pulled: JsonValue | undefined,
 	return result;
 }
 
-function mergeObject(local: JsonValue | undefined, pulled: JsonValue | undefined, base: JsonValue | undefined, path: string, context: MergeContext) {
+function mergeObject(
+	local: JsonValue | undefined,
+	pulled: JsonValue | undefined,
+	base: JsonValue | undefined,
+	path: string,
+	context: NamespaceContext
+) {
 	const localObject = isPlainObject(local) ? local : {};
 	const pulledObject = isPlainObject(pulled) ? pulled : {};
 	const baseObject = isPlainObject(base) ? base : undefined;
@@ -439,7 +485,7 @@ function mergeValue(
 	pulled: JsonValue | undefined,
 	base: JsonValue | undefined,
 	path: string,
-	context: MergeContext
+	context: NamespaceContext
 ): JsonValue | undefined {
 	if (isPlainObject(pulled) || isPlainObject(local)) return mergeObject(local, pulled, base, path, context);
 	if (Array.isArray(pulled) || Array.isArray(local) || Array.isArray(base)) return mergeArray(local, pulled, base, path, context);
@@ -455,7 +501,7 @@ function mergeValue(
  * which case neither placeholder validation nor orphan pruning can run.
  */
 export function mergeNamespace(local: JsonValue, pulled: JsonValue, base: JsonValue | undefined, context: MergeContext): JsonObject {
-	return mergeObject(local, pulled, base, '', context);
+	return mergeObject(local, pulled, base, '', { ...context, flatBase: base === undefined ? new Map() : flattenLocale(base) });
 }
 
 /** Serialize with the repository's style for locale files: tabs and a trailing newline. */

@@ -18,7 +18,7 @@ jobs:
         if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         permissions:
             contents: read
-        uses: wolfstar-project/.github/.github/workflows/reusable-tolgee-sync.yml@8744c98686f0834e81c5a551b12f9d4546f7eb80
+        uses: wolfstar-project/.github/.github/workflows/reusable-tolgee-sync.yml@05e9ab40a8988276a0bd469b22f8a4f8ea76e163
         with:
             app-client-id: ${{ vars.APP_CLIENT_ID }}
             branch: i18n-app
