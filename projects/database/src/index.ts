@@ -1,27 +1,8 @@
 import 'varlock/auto-load';
-import postgres from '@prisma/orm-postgres/runtime';
-import { contractFromJson } from '@prisma/orm-postgres/static';
+import { createDatabase } from './client.js';
 import type { Contract, Models } from './generated/prisma/contract.js';
-import contractJson from './generated/prisma/contract.json' with { type: 'json' };
-import { typedJsonRuntime } from './typed-json/runtime.js';
 
-const connectionString = process.env.DATABASE_URL ?? '';
-
-/**
- * How long a connection of the pool stays open unused before it is closed.
- *
- * @remarks The default of the runtime (30 seconds) is shorter than the gap between most commands and between the runs
- * of the tasks that poll every minute, so they kept opening new connections: 32ms each at the median and 336ms at the
- * 95th percentile on Railway, where a query on an open one takes 2ms.
- */
-const PoolIdleTimeout = 10 * 60 * 1000;
-
-export const db = postgres({
-	url: connectionString,
-	poolOptions: { idleTimeoutMillis: PoolIdleTimeout },
-	contract: contractFromJson<Contract>(contractJson),
-	extensions: [typedJsonRuntime]
-});
+export const db = createDatabase(process.env.DATABASE_URL ?? '');
 
 export type Database = typeof db;
 

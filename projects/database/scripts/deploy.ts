@@ -65,34 +65,28 @@ async function readSignature(client: Client): Promise<string | null> {
 }
 
 /**
- * Applies `legacy/schema.sql` when the database has no `Guild` table, under a lock, so two processes do not do it twice.
- * The tables of the new schema have other names than the legacy ones, so they live side by side.
+ * Applies `legacy/schema.sql` when the database has no `Guild` table. The tables of the new schema have other names than
+ * the legacy ones, so they live side by side.
  *
  * @returns The hash of the contract the database is signed with.
  */
-async function applySchema(url: string): Promise<string | null> {
-	const client = new Client({ connectionString: url });
-	await client.connect();
+async function applySchema(client: Client): Promise<string | null> {
+	const { rows } = await client.query<{ guild: string | null }>(`SELECT to_regclass('public."Guild"')::text AS "guild"`);
+	const signature = await readSignature(client);
+	if (resolveSchemaStep({ hasGuild: rows[0].guild !== null, hasSignature: signature !== null }) === 'migrate') return signature;
 
+	console.log('[deploy] The database has no schema, applying it.');
+	const schema = await readFile(new URL('../legacy/schema.sql', import.meta.url), 'utf8');
+	await client.query('BEGIN');
 	try {
-		await client.query('BEGIN');
-		await client.query(`SELECT pg_advisory_xact_lock(hashtextextended('deploy:schema', 0))`);
-		const { rows } = await client.query<{ guild: string | null }>(`SELECT to_regclass('public."Guild"')::text AS "guild"`);
-		const signature = await readSignature(client);
-		if (resolveSchemaStep({ hasGuild: rows[0].guild !== null, hasSignature: signature !== null }) === 'apply') {
-			console.log('[deploy] The database has no schema, applying it.');
-			await client.query(await readFile(new URL('../legacy/schema.sql', import.meta.url), 'utf8'));
-		}
-
-		const signed = await readSignature(client);
+		await client.query(schema);
 		await client.query('COMMIT');
-		return signed;
 	} catch (error) {
 		await client.query('ROLLBACK').catch(() => null);
 		throw error;
-	} finally {
-		await client.end();
 	}
+
+	return readSignature(client);
 }
 
 /**
@@ -109,10 +103,20 @@ async function main() {
 
 	const url = resolveMigrationUrl(process.env);
 	const renamed = JSON.parse(await readFile(new URL('../legacy/contract-hashes.json', import.meta.url), 'utf8')) as Record<string, string>;
-	const signature = resolveSignature(await applySchema(url), renamed);
-	// The refs are files of the repository, which a deploy leaves as they are:
-	if (signature !== null) runPrisma(url, ['db', 'sign', '--no-advance-ref', signature]);
-	runPrisma(url, ['db', 'migrate', '--no-advance-ref']);
+	const client = new Client({ connectionString: url });
+	await client.connect();
+
+	try {
+		// Held until the connection ends, so a process that starts at the same time reads the signature after the migrations
+		// of this one: with the one it had before, it would sign the database with a contract it is past.
+		await client.query(`SELECT pg_advisory_lock(hashtextextended('deploy:schema', 0))`);
+		const signature = resolveSignature(await applySchema(client), renamed);
+		// The refs are files of the repository, which a deploy leaves as they are:
+		if (signature !== null) runPrisma(url, ['db', 'sign', '--no-advance-ref', signature]);
+		runPrisma(url, ['db', 'migrate', '--no-advance-ref']);
+	} finally {
+		await client.end();
+	}
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

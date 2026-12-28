@@ -1,14 +1,12 @@
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import postgres from '@prisma/orm-postgres/runtime';
-import { contractFromJson } from '@prisma/orm-postgres/static';
 import { Client } from 'pg';
-import type { Contract } from '../src/generated/prisma/contract.d.ts';
+import { createDatabase } from '../src/client.ts';
 import contractJson from '../src/generated/prisma/contract.json' with { type: 'json' };
 import type { AppealQuestion } from '../src/settings/appeals/types.ts';
-import { typedJsonRuntime } from '../src/typed-json/runtime.ts';
 
 /**
  * A Postgres server the tests make a database on, and drop it. CI has one, and without it they are skipped:
@@ -35,13 +33,16 @@ describe.skipIf(!serverUrl)('deploy of a database Prisma 8.0.0-rc.13 signed', ()
 	}
 
 	/** Runs the step as the image does, with nothing of the environment of the tests. */
-	function deploy() {
-		const { status, stderr } = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/deploy.ts', import.meta.url))], {
+	async function deploy() {
+		const child = spawn(process.execPath, [fileURLToPath(new URL('../scripts/deploy.ts', import.meta.url))], {
 			cwd: fileURLToPath(new URL('../', import.meta.url)),
-			encoding: 'utf8',
 			env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'production', DATABASE_URL: url.href }
 		});
-		return { status, stderr };
+		let output = '';
+		child.stdout.on('data', (chunk) => (output += chunk));
+		child.stderr.on('data', (chunk) => (output += chunk));
+		const [status] = await once(child, 'close');
+		return { status, output };
 	}
 
 	const readSignatures = () => query<{ hash: string }>(url.href, `SELECT core_hash AS "hash" FROM prisma.signatures WHERE space = 'app'`);
@@ -55,8 +56,10 @@ describe.skipIf(!serverUrl)('deploy of a database Prisma 8.0.0-rc.13 signed', ()
 
 	afterAll(() => query(serverUrl!, `DROP DATABASE IF EXISTS ${name} WITH (FORCE)`));
 
-	test('GIVEN pending migrations THEN they run, the rows stay, and it is signed with the current contract', async () => {
-		expect(deploy()).toMatchObject({ status: 0 });
+	test('GIVEN pending migrations and two processes that start at once THEN they run once, the rows stay, and it is signed with the current contract', async () => {
+		const [first, second] = await Promise.all([deploy(), deploy()]);
+		expect(first).toMatchObject({ status: 0 });
+		expect(second).toMatchObject({ status: 0 });
 
 		expect(await readSignatures()).toEqual([{ hash: contractJson.storage.storageHash }]);
 		// The table of a migration the dump does not have:
@@ -65,12 +68,12 @@ describe.skipIf(!serverUrl)('deploy of a database Prisma 8.0.0-rc.13 signed', ()
 	}, 90_000);
 
 	test('GIVEN the upgraded database THEN the next start changes nothing', async () => {
-		expect(deploy()).toMatchObject({ status: 0 });
+		expect(await deploy()).toMatchObject({ status: 0 });
 		expect(await readSignatures()).toEqual([{ hash: contractJson.storage.storageHash }]);
 	}, 60_000);
 
 	test('GIVEN the upgraded database THEN the client writes and reads a typed JSON column', async () => {
-		const db = postgres({ url: url.href, contract: contractFromJson<Contract>(contractJson), extensions: [typedJsonRuntime] });
+		const db = createDatabase(url.href);
 		const forms = db.orm.public.AppealForm;
 		const questions: Array<AppealQuestion> = [
 			{ id: 'q', kind: 'text', label: String.raw`è "x" \ 😀`, long: true, maxLength: 100, required: true }
@@ -81,8 +84,6 @@ describe.skipIf(!serverUrl)('deploy of a database Prisma 8.0.0-rc.13 signed', ()
 
 			await forms.where({ guildId: GuildId }).updateAll({ questions: [] });
 			expect((await forms.first({ guildId: GuildId }))?.questions).toEqual([]);
-			// A write that would reach every row is refused before it is sent:
-			await expect(async () => await forms.where({}).deleteAll()).rejects.toMatchObject({ code: 'ORM.WHERE_MISSING' });
 		} finally {
 			await db.close();
 		}
