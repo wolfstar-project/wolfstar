@@ -1,8 +1,8 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/295271781347df1f08b8b5a61fcd90b1480e79c829859a5024c804060ece6899/contract';
-import endContract from '../../snapshots/295271781347df1f08b8b5a61fcd90b1480e79c829859a5024c804060ece6899/contract.json' with { type: 'json' };
-import type { Contract as Start } from '../../snapshots/8058a0d5a801e52165cffbe3a6a0d05c6a1b67fc6334c8c3ae3cc882821aac52/contract';
-import startContract from '../../snapshots/8058a0d5a801e52165cffbe3a6a0d05c6a1b67fc6334c8c3ae3cc882821aac52/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/54d3e088f3f67da640a8331c17e21253989ca650dd529e7c64baef626fb45cb4/contract';
+import endContract from '../../snapshots/54d3e088f3f67da640a8331c17e21253989ca650dd529e7c64baef626fb45cb4/contract.json' with { type: 'json' };
+import type { Contract as Start } from '../../snapshots/7c475aee396352d45dd2bdc8b64817e75974e8d0a9bb9c32bbd0fcaaf5cf5b5b/contract';
+import startContract from '../../snapshots/7c475aee396352d45dd2bdc8b64817e75974e8d0a9bb9c32bbd0fcaaf5cf5b5b/contract.json' with { type: 'json' };
 import { Migration, MigrationCLI, col, fn, primaryKey, rawSql } from '@prisma/orm-postgres/migration';
 
 const PendingIndex = 'OnboardingRequest_created_at_pending_idx';

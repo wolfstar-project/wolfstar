@@ -36,7 +36,7 @@ export type TableRow<Table extends TableName> = (typeof models)['public'][Table]
  * How a value is converted between a setting and its column:
  * - `value`: stored as-is (strings, numbers, booleans, enums, JSON);
  * - `snowflake`: a nullable `BigInt` column, a `string | null` setting;
- * - `snowflakes`: a `BigInt[]` column, a `string[]` setting;
+ * - `snowflakes`: a `BigInt[]` or `BigInt?[]` column, a `string[]` setting;
  * - `boolean`: a nullable `Boolean` column (`enabled`) read as `false` when unset.
  */
 export type ColumnKind = 'value' | 'snowflake' | 'snowflakes' | 'boolean';
@@ -56,7 +56,7 @@ export type SettingValue<Value, Kind extends ColumnKind> = Kind extends 'snowfla
 		? Snowflake | Extract<Value, null>
 		: never
 	: Kind extends 'snowflakes'
-		? [Value] extends [readonly bigint[]]
+		? [Value] extends [ReadonlyArray<bigint | null>]
 			? Snowflake[]
 			: never
 		: Kind extends 'boolean'
@@ -64,7 +64,7 @@ export type SettingValue<Value, Kind extends ColumnKind> = Kind extends 'snowfla
 				? boolean
 				: never
 			: Value extends ReadonlyArray<infer Element>
-				? Element[]
+				? Array<NonNullable<Element>>
 				: Value;
 
 type ColumnEntries<Table extends TableName> = Record<

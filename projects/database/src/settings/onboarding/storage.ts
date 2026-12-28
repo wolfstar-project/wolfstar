@@ -1,4 +1,5 @@
 import type { Snowflake } from 'discord-api-types/v10';
+import { withoutNulls } from '../lists.js';
 import type { Database, Models } from '../../index.js';
 import { isRowId } from '../ids.js';
 import type { DatabaseTransaction } from '../storage.js';
@@ -52,7 +53,7 @@ function toStage(row: StageRow): OnboardingStage {
 		trigger: row.trigger,
 		challenge: row.challenge,
 		question: row.question,
-		answers: [...row.answers],
+		answers: withoutNulls(row.answers),
 		maxAttempts: row.maxAttempts,
 		timeLimit: row.timeLimit,
 		roleId: toSnowflake(row.roleId),

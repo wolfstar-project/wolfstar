@@ -1,3 +1,4 @@
+import { withoutNulls } from '../lists.js';
 import type { Database } from '../../index.js';
 import type { Snowflake } from 'discord-api-types/v10';
 
@@ -17,7 +18,7 @@ export interface RoleRule {
 	forbiddenRoles: Snowflake[];
 }
 
-const toIds = (values: readonly bigint[]) => values.map((value) => String(value));
+const toIds = (values: ReadonlyArray<bigint | null>) => withoutNulls(values).map((value) => String(value));
 const toBigInts = (values: readonly Snowflake[]) => values.map((value) => BigInt(value));
 
 /**

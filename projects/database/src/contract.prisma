@@ -19,22 +19,13 @@
 //
 // Re-run `pnpm prisma8:infer` against such a database after a migration lands,
 // then re-apply that substitution and `pnpm prisma8:emit`.
-// The `typed.Json` types come from prisma-orm-extension-typed-json and name the
-// `PrismaJson` global namespace declared in `settings/types.ts`; the emitter drops
-// `import(...)` expressions, so they cannot point at the module directly.
-types {
-  PermissionNodeEntries = typed.Json("PrismaJson.PermissionNodeEntries")
-  UniqueRoleSetEntries  = typed.Json("PrismaJson.UniqueRoleSetEntries")
-  AuditEventChanges     = typed.Json("PrismaJson.AuditEventChanges")
-  AutoModerationRuleOptions = typed.Json("PrismaJson.AutoModerationRuleOptions")
-  AutoModerationRuleEscalation = typed.Json("PrismaJson.AutoModerationRuleEscalation")
-  MessageHistoryMessages = typed.Json("PrismaJson.MessageHistoryMessages")
-  ModerationCaseEditChanges = typed.Json("PrismaJson.ModerationCaseEditChanges")
-  AppealFormQuestions = typed.Json("PrismaJson.AppealFormQuestions")
-  AppealAnswers = typed.Json("PrismaJson.AppealAnswers")
-  AntiNukeIncidentEntries = typed.Json("PrismaJson.AntiNukeIncidentEntries")
-}
-
+// A `typed.<Name>` column is a `jsonb` one that holds a `PrismaJson.<Name>`, the
+// global namespace declared in `settings/types.ts`. The names are the ones of
+// `JsonTypes` in `typed-json/pack.ts`: add a new one to both.
+//
+// A list of a table this contract controls is `T?[]`: Postgres does not keep a
+// null out of an array, and `withoutNulls` (`settings/lists.ts`) drops them. The
+// lists of the external tables stay `T[]`.
 namespace public {
   model AuditChainHead {
     id        String       @id(map: "AuditChainHead_pkey") @default("default")
@@ -56,7 +47,7 @@ namespace public {
     tenantId   BigInt?      @map("tenant_id")
     reason     String?
     timestamp  TimestampString(3)
-    changes    AuditEventChanges?
+    changes    typed.AuditEventChanges?
     context    Jsonb?
     prevHash   String?      @map("prev_hash")
     hash       String
@@ -131,9 +122,9 @@ namespace public {
     timeouts      Boolean  @default(true)
     warnings      Boolean  @default(false)
     // Not read since the forms: it stays until wolfstar.rocks takes the contract that has them, its reads select it.
-    questions     String[] @default([]) @noCheck(elementNotNull)
-    managerRoles  BigInt[] @default([]) @noCheck(elementNotNull) @map("manager_roles")
-    pingRoles     BigInt[] @default([]) @noCheck(elementNotNull) @map("ping_roles")
+    questions     String?[] @default([])
+    managerRoles  BigInt?[] @default([]) @map("manager_roles")
+    pingRoles     BigInt?[] @default([]) @map("ping_roles")
     anonymous     Boolean  @default(false)
     thread        String   @default("public")
     cooldownDays  Int      @default(7) @map("cooldown_days")
@@ -151,10 +142,10 @@ namespace public {
     icon            String?
     enabled         Boolean             @default(true)
     lockReason      String?             @map("lock_reason")
-    types           Int[]               @default([]) @noCheck(elementNotNull)
-    requiredRoles   BigInt[]            @default([]) @noCheck(elementNotNull) @map("required_roles")
-    restrictedRoles BigInt[]            @default([]) @noCheck(elementNotNull) @map("restricted_roles")
-    questions       AppealFormQuestions @default(sql`'[]'::jsonb`)
+    types           Int?[]               @default([])
+    requiredRoles   BigInt?[]            @default([]) @map("required_roles")
+    restrictedRoles BigInt?[]            @default([]) @map("restricted_roles")
+    questions       typed.AppealFormQuestions @default(sql`'[]'::jsonb`)
     position        Int                 @default(0)
     createdAt       TimestampString(3)  @default(now()) @map("created_at")
     updatedAt       TimestampString(3)  @default(now()) @map("updated_at")
@@ -200,7 +191,7 @@ namespace public {
     caseId     Int                @map("case_id")
     userId     BigInt             @map("user_id")
     formId     BigInt?            @map("form_id")
-    answers    AppealAnswers      @default(sql`'[]'::jsonb`)
+    answers    typed.AppealAnswers      @default(sql`'[]'::jsonb`)
     status     String             @default("pending")
     reviewerId BigInt?            @map("reviewer_id")
     reason     String?
@@ -228,7 +219,7 @@ namespace public {
     guildId   BigInt   @map("guild_id")
     channelId BigInt   @unique(map: "GuildAutoDelete_channel_id_key") @map("channel_id")
     delay     Int      @default(0)
-    allow     String[] @default([]) @noCheck(elementNotNull)
+    allow     String?[] @default([])
     bots      Boolean  @default(false)
     guild     Guild    @relation(fields:[guildId], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildAutoDelete_guild_id_fkey", index: false)
 
@@ -275,10 +266,10 @@ namespace public {
     hardActionDuration Int?                                   @map("hard_action_duration")
     thresholdMaximum   Int                                    @map("threshold_maximum")
     thresholdDuration  Int                                    @map("threshold_duration")
-    ignoredRoles       BigInt[]                               @default([]) @noCheck(elementNotNull) @map("ignored_roles")
-    ignoredChannels    BigInt[]                               @default([]) @noCheck(elementNotNull) @map("ignored_channels")
-    options            AutoModerationRuleOptions              @default(sql`'{}'::jsonb`)
-    escalation         AutoModerationRuleEscalation           @default(sql`'[]'::jsonb`)
+    ignoredRoles       BigInt?[]                               @default([]) @map("ignored_roles")
+    ignoredChannels    BigInt?[]                               @default([]) @map("ignored_channels")
+    options            typed.AutoModerationRuleOptions              @default(sql`'{}'::jsonb`)
+    escalation         typed.AutoModerationRuleEscalation           @default(sql`'[]'::jsonb`)
     escalationDuration Int                                    @default(86400000) @map("escalation_duration")
     response           String?
     logChannelId       BigInt?                                @map("log_channel_id")
@@ -289,8 +280,8 @@ namespace public {
 
   model GuildCommands {
     id                 BigInt   @id(map: "GuildCommands_pkey")
-    disabled           String[] @default([]) @noCheck(elementNotNull)
-    disabledChannels   BigInt[] @default([]) @noCheck(elementNotNull) @map("disabled_channels")
+    disabled           String[] @default([])
+    disabledChannels   BigInt[] @default([]) @map("disabled_channels")
     disabledInChannels Jsonb    @default(sql`'[]'::jsonb`) @map("disabled_in_channels")
     modules            Modules  @relation(fields:[id], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildCommands_id_fkey")
 
@@ -335,8 +326,8 @@ namespace public {
     captcha              Boolean  @default(true)
     connections          Boolean  @default(true)
     sharedBans           Boolean  @default(true) @map("shared_bans")
-    allowedUsers         BigInt[] @default([]) @noCheck(elementNotNull) @map("allowed_users")
-    allowedRoles         BigInt[] @default([]) @noCheck(elementNotNull) @map("allowed_roles")
+    allowedUsers         BigInt?[] @default([]) @map("allowed_users")
+    allowedRoles         BigInt?[] @default([]) @map("allowed_roles")
     modules              Modules  @relation(fields:[id], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildJoinGuard_id_fkey")
   }
 
@@ -433,8 +424,8 @@ namespace public {
     alertRoleId  BigInt?  @map("alert_role_id")
     notifyOwner  Boolean  @default(true) @map("notify_owner")
     watchBots    Boolean  @default(false) @map("watch_bots")
-    immuneUsers  BigInt[] @default([]) @noCheck(elementNotNull) @map("immune_users")
-    immuneRoles  BigInt[] @default([]) @noCheck(elementNotNull) @map("immune_roles")
+    immuneUsers  BigInt?[] @default([]) @map("immune_users")
+    immuneRoles  BigInt?[] @default([]) @map("immune_roles")
     modules      Modules  @relation(fields:[id], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildAntiNuke_id_fkey")
   }
 
@@ -482,9 +473,9 @@ namespace public {
     punishment       pg.enum(AntiNukePunishment)?
     outcome          pg.enum(AntiNukeOutcome)
     detail           String?
-    entries          AntiNukeIncidentEntries      @default(sql`'[]'::jsonb`)
+    entries          typed.AntiNukeIncidentEntries      @default(sql`'[]'::jsonb`)
     actionCount      Int                          @default(0) @map("action_count")
-    takenRoles       BigInt[]                     @default([]) @noCheck(elementNotNull) @map("taken_roles")
+    takenRoles       BigInt?[]                     @default([]) @map("taken_roles")
     caseId           Int?                         @map("case_id")
     channelId        BigInt?                      @map("channel_id")
     messageId        BigInt?                      @map("message_id")
@@ -521,7 +512,7 @@ namespace public {
     trigger        pg.enum(OnboardingStageTrigger)
     challenge      pg.enum(OnboardingChallenge)
     question       String?
-    answers        String[]                         @default([]) @noCheck(elementNotNull)
+    answers        String?[]                         @default([])
     maxAttempts    Int                              @default(3) @map("max_attempts")
     timeLimit      Int                              @default(600) @map("time_limit")
     roleId         BigInt?                          @map("role_id")
@@ -602,9 +593,9 @@ namespace public {
     boosts                 BigInt?
     command                BigInt?
     settings               BigInt?
-    ignoreAll              BigInt[] @default([]) @noCheck(elementNotNull) @map("ignore_all")
-    ignoreMessages         BigInt[] @default([]) @noCheck(elementNotNull) @map("ignore_messages")
-    ignoreReactions        BigInt[] @default([]) @noCheck(elementNotNull) @map("ignore_reactions")
+    ignoreAll              BigInt[] @default([]) @map("ignore_all")
+    ignoreMessages         BigInt[] @default([]) @map("ignore_messages")
+    ignoreReactions        BigInt[] @default([]) @map("ignore_reactions")
     modules                Modules  @relation(fields:[id], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildLogs_id_fkey")
 
     @@control(external)
@@ -624,7 +615,7 @@ namespace public {
     displayReason Boolean @default(true) @map("display_reason")
     displayMessage Boolean @default(true) @map("display_message")
     displayModerator Boolean @default(true) @map("display_moderator")
-    lockdownChannels BigInt[] @default([]) @noCheck(elementNotNull) @map("lockdown_channels")
+    lockdownChannels BigInt[] @default([]) @map("lockdown_channels")
     defaultWarnThresholds Boolean @default(true) @map("default_warn_thresholds")
     responseBan     String? @map("response_ban")
     responseUnban   String? @map("response_unban")
@@ -663,9 +654,9 @@ namespace public {
     id             BigInt   @id(map: "GuildRoleRule_pkey") @default(autoincrement())
     guildId        BigInt   @map("guild_id")
     roleId         BigInt   @map("role_id")
-    requiredRoles  BigInt[] @default([]) @noCheck(elementNotNull) @map("required_roles")
-    anyRoles       BigInt[] @default([]) @noCheck(elementNotNull) @map("any_roles")
-    forbiddenRoles BigInt[] @default([]) @noCheck(elementNotNull) @map("forbidden_roles")
+    requiredRoles  BigInt?[] @default([]) @map("required_roles")
+    anyRoles       BigInt?[] @default([]) @map("any_roles")
+    forbiddenRoles BigInt?[] @default([]) @map("forbidden_roles")
     guild          Guild    @relation(fields:[guildId], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildRoleRule_guild_id_fkey", index: false)
 
     @@unique([guildId, roleId], map: "GuildRoleRule_guild_id_role_id_key")
@@ -679,7 +670,7 @@ namespace public {
     caseId      Int?                   @map("case_id")
     createdAt   TimestampString(3)     @map("created_at")
     expiresAt   TimestampString(3)     @map("expires_at")
-    messages    MessageHistoryMessages @default(sql`'[]'::jsonb`)
+    messages    typed.MessageHistoryMessages @default(sql`'[]'::jsonb`)
     guild       Guild                  @relation(fields:[guildId], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "MessageHistory_guild_id_fkey", index: false)
 
     @@index([guildId], map: "MessageHistory_guild_id_idx")
@@ -687,8 +678,8 @@ namespace public {
 
   model GuildPermissions {
     id      BigInt  @id(map: "GuildPermissions_pkey")
-    users   PermissionNodeEntries @default(sql`'[]'::jsonb`)
-    roles   PermissionNodeEntries @default(sql`'[]'::jsonb`)
+    users   typed.PermissionNodeEntries @default(sql`'[]'::jsonb`)
+    roles   typed.PermissionNodeEntries @default(sql`'[]'::jsonb`)
     modules Modules @relation(fields:[id], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildPermissions_id_fkey")
 
     @@control(external)
@@ -708,7 +699,7 @@ namespace public {
     roleId       BigInt?  @map("role_id")
     anonymous    Boolean  @default(false)
     notify       Boolean  @default(true)
-    blockedUsers BigInt[] @default([]) @noCheck(elementNotNull) @map("blocked_users")
+    blockedUsers BigInt?[] @default([]) @map("blocked_users")
     modules      Modules  @relation(fields:[id], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildReports_id_fkey")
   }
 
@@ -722,7 +713,7 @@ namespace public {
     messageId   BigInt?               @map("message_id")
     reason      String
     content     String?
-    attachments String[]              @default([]) @noCheck(elementNotNull)
+    attachments String?[]              @default([])
     anonymous   Boolean               @default(false)
     status      pg.enum(ReportStatus)
     action      String?
@@ -760,15 +751,15 @@ namespace public {
 
   model GuildRoles {
     id                   BigInt   @id(map: "GuildRoles_pkey")
-    initial              BigInt[] @default([]) @noCheck(elementNotNull)
-    initialHumans        BigInt[] @default([]) @noCheck(elementNotNull) @map("initial_humans")
-    initialRobots        BigInt[] @default([]) @noCheck(elementNotNull) @map("initial_robots")
-    admin                BigInt[] @default([]) @noCheck(elementNotNull)
-    moderator            BigInt[] @default([]) @noCheck(elementNotNull)
+    initial              BigInt[] @default([])
+    initialHumans        BigInt[] @default([]) @map("initial_humans")
+    initialRobots        BigInt[] @default([]) @map("initial_robots")
+    admin                BigInt[] @default([])
+    moderator            BigInt[] @default([])
     muted                BigInt?
-    public               BigInt[] @default([]) @noCheck(elementNotNull)
+    public               BigInt[] @default([])
     removeInitial        Boolean  @default(false) @map("remove_initial")
-    uniqueRoleSets       UniqueRoleSetEntries @default(sql`'[]'::jsonb`) @map("unique_role_sets")
+    uniqueRoleSets       typed.UniqueRoleSetEntries @default(sql`'[]'::jsonb`) @map("unique_role_sets")
     restrictedReaction   BigInt?  @map("restricted_reaction")
     restrictedEmbed      BigInt?  @map("restricted_embed")
     restrictedEmoji      BigInt?  @map("restricted_emoji")
@@ -842,7 +833,7 @@ namespace public {
     caseId      Int                       @map("case_id")
     moderatorId BigInt                    @map("moderator_id")
     createdAt   TimestampString(3)        @map("created_at")
-    changes     ModerationCaseEditChanges @default(sql`'[]'::jsonb`)
+    changes     typed.ModerationCaseEditChanges @default(sql`'[]'::jsonb`)
     guild       Guild                     @relation(fields:[guildId], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "ModerationCaseEdit_guild_id_fkey", index: false)
 
     @@index([guildId, caseId], map: "ModerationCaseEdit_guild_id_case_id_idx")
@@ -860,7 +851,7 @@ namespace public {
   model StickyRole {
     userId  BigInt   @map("user_id")
     guildId BigInt   @map("guild_id")
-    roleIds BigInt[] @noCheck(elementNotNull) @map("role_ids")
+    roleIds BigInt[] @map("role_ids")
     guild   Guild    @relation(fields:[guildId], references:[id], onDelete: Restrict, onUpdate: Cascade, map: "StickyRole_guild_id_fkey", index: false)
 
     @@id([userId, guildId], map: "StickyRole_pkey")
