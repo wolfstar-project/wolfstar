@@ -7,7 +7,7 @@ import { PostgresCodecDescriptor, definePostgresCodecs } from '@prisma/orm-targe
 import { pgJsonb } from '@prisma/orm-target-postgres/target/data-types';
 
 /**
- * Adapted from `prisma-orm-extension-typed-json`, MIT License, Copyright (c) 2026 Omar Dulaimi. The package stopped at
+ * Adapted from `prisma-orm-extension-typed-json`, MIT License, Copyright (c) 2026 Omar Dulaimi (see `LICENSE`). The package stopped at
  * the release candidate 5 of Prisma 8, so the part the contract uses lives here.
  */
 

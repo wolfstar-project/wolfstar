@@ -37,7 +37,7 @@ export function resolveSchemaStep({ hasGuild, hasSignature }: { hasGuild: boolea
 /**
  * The contract to sign a database with before its migrations, or `null` when it needs none.
  *
- * @remarks Prisma 8.0.0-rc.29 computes the hash of a contract in another way than 8.0.0-rc.13 did, so the hash in a
+ * @remarks Prisma 8.0 computes the hash of a contract in another way than 8.0.0-rc.13 did, so the hash in a
  * database that version signed is of no migration anymore. The database is signed with the new hash of the same
  * contract, never with the latest one: the migrations it still lacks would count as applied.
  *
@@ -49,7 +49,7 @@ export function resolveSignature(signed: string | null, renamed: Readonly<Record
 }
 
 /**
- * Reads the hash of the contract the database is signed with. Prisma 8.0.0-rc.26 moved it from `prisma_contract.marker`
+ * Reads the hash of the contract the database is signed with. Prisma 8.0 moved it from `prisma_contract.marker`
  * to `prisma.signatures`, which its first command on a database does, before the command itself may fail.
  */
 async function readSignature(client: Client): Promise<string | null> {

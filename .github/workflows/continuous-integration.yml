@@ -101,6 +101,20 @@ jobs:
         name: 🧪 Unit tests
         runs-on: ubuntu-26.04-arm
 
+        # The deploy of a database an older Prisma signed is tested on a real one, which the test makes and drops:
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env:
+                    POSTGRES_PASSWORD: postgres
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 2s
+                    --health-timeout 5s
+                    --health-retries 15
+
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -128,6 +142,8 @@ jobs:
 
             - name: 🧪 Unit tests
               run: pnpm test --coverage --reporter=default --reporter=junit --outputFile=test-report.junit.xml
+              env:
+                  MIGRATION_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
 
             - name: ⬆︎ Upload test results to Codecov
               if: ${{ !cancelled() }}

@@ -1,5 +1,4 @@
 import 'varlock/auto-load';
-import { lints } from '@prisma/orm-postgres/family-runtime';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
 import type { Contract, Models } from './generated/prisma/contract.js';
@@ -17,30 +16,11 @@ const connectionString = process.env.DATABASE_URL ?? '';
  */
 const PoolIdleTimeout = 10 * 60 * 1000;
 
-/**
- * The lints that warn about a query and let it run: a read with no `LIMIT`, or of every column. The storage does both on
- * purpose, and the runtime would print one for each read of the settings.
- */
-const SilentLints: ReadonlySet<unknown> = new Set(['LINT.NO_LIMIT', 'LINT.SELECT_STAR']);
-
-const isSilentLint = (event: unknown) => typeof event === 'object' && event !== null && 'code' in event && SilentLints.has(event.code);
-
 export const db = postgres({
 	url: connectionString,
 	poolOptions: { idleTimeoutMillis: PoolIdleTimeout },
 	contract: contractFromJson<Contract>(contractJson),
-	extensions: [typedJsonRuntime],
-	// Refuses a `DELETE` or an `UPDATE` without a `WHERE` before it reaches the database:
-	middleware: [lints()],
-	log: {
-		info: (event) => console.info(event),
-		warn: (event) => {
-			if (!isSilentLint(event)) {
-				console.warn(event);
-			}
-		},
-		error: (event) => console.error(event)
-	}
+	extensions: [typedJsonRuntime]
 });
 
 export type Database = typeof db;

@@ -16,7 +16,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 export type StorageHash = StorageHashBase<'283d7400d531ffe291f349d9efbf92a77ec95a36a6aab9edb94ac7cbd34e846b'>;
 export type ExecutionHash = ExecutionHashBase<string>;
-export type ProfileHash = ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
+export type ProfileHash = ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 export type CodecTypes = PgTypes & TypedJsonTypes;
 export type LaneCodecTypes = CodecTypes;
 export type QueryOperationTypes = PgTargetQueryOps<CodecTypes>;
@@ -8971,6 +8971,8 @@ type ContractBase = Omit<
 		| 'db.forNoKeyUpdate'
 		| 'db.forShare'
 		| 'db.forUpdate'
+		| 'db.fullJoin'
+		| 'db.indexNullsOrder'
 		| 'db.insertOnConflictSkip'
 		| 'db.insertOnConflictTarget'
 		| 'db.insertOnConflictWithoutTarget'
@@ -8982,6 +8984,7 @@ type ContractBase = Omit<
 		| 'db.lockSkipLocked'
 		| 'db.outerReferencesInDerivedTables'
 		| 'db.returning'
+		| 'db.rightJoin'
 		| 'db.scalarList'
 	)[];
 	readonly extensions: {
