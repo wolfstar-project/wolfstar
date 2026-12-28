@@ -334,14 +334,51 @@ async function writeHoneypotNotice(guildId: Snowflake, notice: HoneypotNotice | 
 }
 
 /**
+ * Reads the warnings of the honeypots of a guild, see {@linkcode readHoneypotNotices}.
+ */
+export async function readGuildHoneypotNotices(guildId: Snowflake): Promise<Map<string, HoneypotNotice>> {
+	return new Map([...(await readHoneypotNotices())].filter(([key]) => isNoticeOfGuild(key, guildId)));
+}
+
+/**
  * Forgets the warnings of the honeypots of a guild, without deleting them: the bot is no longer in it.
  */
-export async function forgetHoneypotNotices(guildId: Snowflake): Promise<void> {
-	const notices = await readHoneypotNotices();
+export async function forgetHoneypotNotices(notices: ReadonlyMap<string, HoneypotNotice>): Promise<void> {
 	for (const key of notices.keys()) {
-		// The warning of another honeypot of the guild has its channel in the key:
-		if (key === guildId || key.startsWith(`${guildId}:`)) await writeHoneypotNotice(key, null);
+		await writeHoneypotNotice(key, null);
 	}
+}
+
+/**
+ * Puts back the warnings {@linkcode forgetHoneypotNotices} forgot.
+ */
+export async function restoreHoneypotNotices(notices: ReadonlyMap<string, HoneypotNotice>): Promise<void> {
+	for (const [key, notice] of notices) {
+		await writeHoneypotNotice(key, notice);
+	}
+}
+
+/**
+ * Forgets the warnings of the honeypots of a guild this process sent while Redis could not be asked.
+ */
+export function forgetLocalHoneypotNotices(guildId: Snowflake): void {
+	for (const key of localNotices.keys()) {
+		if (isNoticeOfGuild(key, guildId)) localNotices.delete(key);
+	}
+}
+
+/**
+ * Forgets every warning this process sent while Redis could not be asked.
+ */
+export function clearLocalHoneypotNotices(): void {
+	localNotices.clear();
+}
+
+/**
+ * Whether a warning is of a guild: the one of another honeypot of the guild has its channel in the key.
+ */
+function isNoticeOfGuild(key: string, guildId: Snowflake): boolean {
+	return key === guildId || key.startsWith(`${guildId}:`);
 }
 
 function deleteHoneypotNoticeMessage(notice: HoneypotNotice) {

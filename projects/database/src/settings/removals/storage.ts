@@ -87,7 +87,9 @@ export async function fetchStoredGuildIds(db: Database): Promise<Array<Snowflake
  * before it. The command logs reference nothing. Every other table goes with the `Guild` row, by cascade.
  *
  * What is kept out of the database is cleaned up by `beforeCommit`. When that fails everything is rolled back, the
- * removal included, so a later run finds the guild again and nothing is left behind.
+ * removal included, so a later run finds the guild again and nothing is left behind. It also has to make sure that the
+ * bot is still out of the guild, and throw otherwise: {@linkcode forgetGuildRemoval} waits for this transaction, so a bot
+ * that is invited back meanwhile does not stop it.
  *
  * What stays: `AuditEvent`, one hash chain for every guild, which a missing row would break; `JoinGuardSharedBan`, which
  * the join guard of the other guilds reads; and `LegacyMigratedGuild`, without which the next start of the bot would

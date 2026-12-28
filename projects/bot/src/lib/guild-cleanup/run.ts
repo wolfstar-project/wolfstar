@@ -42,7 +42,7 @@ const RemovedCodes: ReadonlyArray<number | string> = [RESTJSONErrorCodes.Unknown
  * The removals are recorded by the `guildDelete` listener. This also records the ones nobody saw, whose 30 days start
  * here, and forgets the ones of the guilds the bot is in again. A guild counts as removed only when it is missing from
  * both the list Discord returns and the gateway cache, which keeps the guilds that are unavailable. Discord is asked
- * about each guild once more right before its data is deleted.
+ * about each guild again while its data is deleted, the last time right before that is final.
  *
  * @throws When Discord does not return the guilds of the bot, when too many guilds are due and nobody confirmed them, or
  * when too many fail. Nothing is deleted in the first two cases.
@@ -79,21 +79,44 @@ export async function runGuildCleanup(now = Date.now()): Promise<void> {
 	}
 }
 
+/**
+ * The bot turned out to be in a guild whose data was about to be deleted. Thrown in the transaction, it undoes it.
+ */
+class GuildReturnedError extends Error {}
+
 async function cleanGuild(guildId: Snowflake, before: number): Promise<void> {
 	const { logger, prisma } = container;
 
-	if (!(await isRemovedFromGuild(guildId))) {
+	try {
+		await deleteRemovedGuild(guildId, before);
+	} catch (error) {
+		if (!(error instanceof GuildReturnedError)) {
+			throw error;
+		}
 		await forgetGuildRemoval(prisma.orm, guildId);
 		logger.info(`${header} Kept the data of the guild ${guildId}: the bot is in it`);
-		return;
 	}
+}
+
+/**
+ * @throws A {@link GuildReturnedError} when the bot is in the guild, whose data stays.
+ */
+async function deleteRemovedGuild(guildId: Snowflake, before: number): Promise<void> {
+	const { logger, prisma } = container;
+
+	await assertRemovedFromGuild(guildId);
 
 	// What is kept out of the database goes before the deletion is final: when it fails the data and the removal stay, and
 	// the next run finds everything it needs to finish. The webhooks ask Discord, so they are not deleted while the
 	// transaction waits; the bot makes them again if the guild turns out to be kept.
 	const settings = await fetchGuildData(prisma.orm, guildId);
 	await forgetGuildLogWebhooks(guildId, settings);
-	const deleted = await deleteGuildData(prisma, guildId, before, async (data) => forgetGuild(guildId, data));
+	const deleted = await deleteGuildData(prisma, guildId, before, async (data) => {
+		// The `guildCreate` listener waits for this transaction to forget the removal, so a bot that is invited back
+		// meanwhile is only found out here: before Redis is touched, and again once it is cleaned up, which takes a while.
+		await assertRemovedFromGuild(guildId);
+		await forgetGuild(guildId, data, () => assertRemovedFromGuild(guildId));
+	});
 	if (!deleted) {
 		logger.info(`${header} Kept the data of the guild ${guildId}: its removal is no longer recorded, or started over`);
 		return;
@@ -104,23 +127,24 @@ async function cleanGuild(guildId: Snowflake, before: number): Promise<void> {
 }
 
 /**
- * Asks Discord whether the bot is no longer in a guild.
+ * Asks Discord to make sure that the bot is no longer in a guild.
  *
  * @remarks Reading a guild takes no permission, only being in it, so `Missing Access` says the bot is not. The guilds that
  * are asked about are already missing from the list of Discord and from the gateway cache.
  *
- * @throws For any answer but the guild or one of {@link RemovedCodes}, since it does not say.
+ * @throws A {@link GuildReturnedError} when the bot is in it, and the error of Discord for any answer but one of
+ * {@link RemovedCodes}, since it does not say.
  */
-async function isRemovedFromGuild(guildId: Snowflake): Promise<boolean> {
+async function assertRemovedFromGuild(guildId: Snowflake): Promise<void> {
 	try {
 		await container.gatewayClient.api.guilds.get(guildId);
-		return false;
 	} catch (error) {
 		if (error instanceof DiscordAPIError && RemovedCodes.includes(error.code)) {
-			return true;
+			return;
 		}
 		throw error;
 	}
+	throw new GuildReturnedError(`The bot is in the guild ${guildId}.`);
 }
 
 /**
