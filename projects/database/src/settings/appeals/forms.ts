@@ -1,4 +1,5 @@
 import type { Snowflake } from 'discord-api-types/v10';
+import { withoutNulls } from '../lists.js';
 import type { Database, Models } from '../../index.js';
 import { isRowId } from '../ids.js';
 import type { AppealForm } from './types.js';
@@ -14,9 +15,9 @@ function toAppealForm(row: Row): AppealForm {
 		icon: row.icon,
 		enabled: row.enabled,
 		lockReason: row.lockReason,
-		types: [...row.types],
-		requiredRoles: row.requiredRoles.map(String),
-		restrictedRoles: row.restrictedRoles.map(String),
+		types: withoutNulls(row.types),
+		requiredRoles: withoutNulls(row.requiredRoles).map(String),
+		restrictedRoles: withoutNulls(row.restrictedRoles).map(String),
 		questions: row.questions,
 		position: row.position
 	};

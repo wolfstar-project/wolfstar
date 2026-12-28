@@ -1,3 +1,4 @@
+import { withoutNulls } from '../lists.js';
 import type { Database, Models } from '../../index.js';
 import type { Snowflake } from 'discord-api-types/v10';
 import { isRowId } from '../ids.js';
@@ -24,7 +25,7 @@ function toReport(row: Row): Report {
 		messageId: row.messageId === null ? null : String(row.messageId),
 		reason: row.reason,
 		content: row.content,
-		attachments: [...row.attachments],
+		attachments: withoutNulls(row.attachments),
 		anonymous: row.anonymous,
 		status: row.status,
 		action: row.action,

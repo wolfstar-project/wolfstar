@@ -8,7 +8,7 @@
 				"enabled": false
 			},
 			{
-				"description": "prisma-orm-extension-typed-json is only published for rc.5 and is patched for the rc.13 packs: rc.23 changes the contract and codec APIs it relies on.",
+				"description": "A release of Prisma 8 can change the hashes of the contracts and the codec API of projects/database/src/typed-json: it is updated by hand.",
 				"matchPackageNames": ["prisma", "@prisma/**"],
 				"enabled": false
 			}

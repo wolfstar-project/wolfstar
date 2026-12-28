@@ -1,6 +1,7 @@
 import type { Database } from '../index.js';
 import { Columns, Tables, type Column, type ColumnKind, type StoredKey, type TableName } from './columns.js';
 import { getDefaultGuildSettings } from './constants.js';
+import { withoutNulls } from './lists.js';
 import type { GuildData, GuildDataKey, ReadonlyGuildData, StickyRole } from './types.js';
 import type { Snowflake } from 'discord-api-types/v10';
 
@@ -32,7 +33,7 @@ function toSetting(kind: ColumnKind, value: unknown): unknown {
 		case 'snowflake':
 			return value === null || value === undefined ? null : String(value);
 		case 'snowflakes':
-			return (value as readonly bigint[]).map(String);
+			return withoutNulls(value as ReadonlyArray<bigint | null>).map(String);
 		case 'boolean':
 			return value === true;
 		case 'value':
