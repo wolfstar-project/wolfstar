@@ -1,3 +1,5 @@
+// Validates the environment and fills `process.env` before `DATABASE_URL` is read:
+import 'varlock/auto-load';
 import type { SqlMiddleware } from '@prisma/orm-family-sql/runtime';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
@@ -37,3 +39,6 @@ export function createDatabase(url: string) {
 		middleware: [requireWhere]
 	});
 }
+
+/** The client of the database of `DATABASE_URL`, made when this entry is first imported. */
+export const db = createDatabase(process.env.DATABASE_URL ?? '');

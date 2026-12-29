@@ -1,5 +1,6 @@
 import { container } from '@wolfstar/http-framework';
-import { db, type Database } from 'wolfstar-database';
+import type { Database } from 'wolfstar-database';
+import { db } from 'wolfstar-database/client';
 
 container.prisma = db;
 
