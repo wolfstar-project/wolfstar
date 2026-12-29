@@ -66,6 +66,7 @@ Keep that placement consistent within the feature.
 - Separate reset or delete controls from ordinary edits. State their scope beside them.
 
 Use a Section accessory for one edit, open or toggle button.
+Use an overflow menu as a Section accessory for the actions on a log, at the bottom of its container. The Section text says what the menu is for.
 Use an Action Row for related commands or a native select.
 Avoid a detached row of edit buttons whose targets are distant from their labels.
 
@@ -93,6 +94,37 @@ Preserve established limits when changing an existing menu, unless its content r
 Paginate lists instead of shrinking descriptions or filling the entire component budget.
 When shortening user content, preserve complete mentions, links and timestamps. Show that entries were omitted.
 The [profile renderer](projects/bot/src/lib/structures/whois/profile.ts) demonstrates bounded text and omitted-entry counts.
+
+### Summaries of a module
+
+A `show` command answers with the summary of a module: how it is set up, what it does now and what keeps it from acting.
+Follow [`/antinuke show`](projects/bot/src/lib/moderation/antinuke/commands.ts) and use the same shape for every module.
+It is one ephemeral Components V2 message with one container and no accent color.
+
+```text
+## {module emoji} Title
+{checkbox} **Status**: On or Off
+{icon} **Setting**: value
+(one line per setting, each with its own icon)
+---
+### {icon} Group of related facts
+{icon} **Name**: value
+---
+### {icon} Current state or latest events
+One line per entry, or one line that says there is none
+---
+### {Warning} What keeps it from acting
+One line per problem (only when there is one)
+```
+
+- The title is `##` with the module emoji. Groups are `###` with an icon. Do not use a bold line as a group title.
+- Open with the status line: `Checked` when on, `Unchecked` when off.
+- Start every setting and group line with an icon, and write its label in bold followed by the value: `**Label**: value`. The lines of the current state group (an incident, the raid mode, the sentence that says there is none) have no icon.
+- Separate groups with a divider. Keep settings in the first block and do not repeat the title.
+- Show an empty value as `None`, not as a blank. Show an empty list as one sentence, such as `No incident yet.`
+- List problems as plain lines, without a dash. Show the group only when there is a problem.
+- Reuse the icons of the registry before adding one: `LogChannel`, `AlertRole`, `Hourglass`, `Timer`, `Lock`, `History`.
+- Mention with `allowed_mentions: { parse: [] }` and keep the message ephemeral.
 
 ## Embeds and event records
 

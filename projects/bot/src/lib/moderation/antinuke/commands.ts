@@ -122,6 +122,13 @@ export function renderAntiNukeSummary(t: Translator, summary: AntiNukeSummary) {
 		...block(`### ${Emojis.Lock} ${t(`${Root}:showPoliciesTitle`)}`, ...resolved.map((policy) => formatAntiNukePolicy(t, policy)))
 	];
 
+	content.push(
+		...block(
+			`### ${Emojis.History} ${t(`${Root}:showIncidentsTitle`)}`,
+			...(summary.incidents.length === 0 ? [t(`${Root}:showIncidentsNone`)] : summary.incidents.map((incident) => formatIncident(t, incident)))
+		)
+	);
+
 	const { problems } = summary;
 	if (problems.auditLog || problems.punishments.length > 0) {
 		const lines = [`### ${Emojis.Warning} ${t(`${Root}:showProblemsTitle`)}`];
@@ -131,13 +138,6 @@ export function renderAntiNukeSummary(t: Translator, summary: AntiNukeSummary) {
 		}
 		content.push(...block(...lines));
 	}
-
-	content.push(
-		...block(
-			`### ${Emojis.History} ${t(`${Root}:showIncidentsTitle`)}`,
-			...(summary.incidents.length === 0 ? [t(`${Root}:showIncidentsNone`)] : summary.incidents.map((incident) => formatIncident(t, incident)))
-		)
-	);
 
 	return {
 		components: [{ type: ComponentType.Container as const, components: content }],

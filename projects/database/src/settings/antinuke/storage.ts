@@ -1,5 +1,6 @@
 import { and } from '@prisma/orm-postgres/orm-client';
 import type { Snowflake } from 'discord-api-types/v10';
+import { withoutNulls } from '../lists.js';
 import type { Database, Models } from '../../index.js';
 import { isRowId } from '../ids.js';
 import { formatTimestamp, parseTimestamp } from '../time.js';
@@ -49,7 +50,7 @@ function toIncident(row: IncidentRow): AntiNukeIncident {
 		detail: row.detail,
 		entries: Array.isArray(row.entries) ? row.entries : [],
 		actionCount: row.actionCount,
-		takenRoles: row.takenRoles.map(String),
+		takenRoles: withoutNulls(row.takenRoles).map(String),
 		caseId: row.caseId,
 		channelId: toSnowflake(row.channelId),
 		messageId: toSnowflake(row.messageId),

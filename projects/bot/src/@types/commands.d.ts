@@ -21,6 +21,11 @@ declare module '@wolfstar/http-framework' {
       window?: number;
     };
     'antinuke show': {};
+    'antiraid disable': {};
+    'antiraid enable': {};
+    'antiraid end': {};
+    'antiraid show': {};
+    'antiraid start': {};
     'appeal approve': {
       appeal: string;
       reason?: string;
@@ -174,6 +179,7 @@ declare module '@wolfstar/http-framework' {
     };
     'commands': {};
     'dehoist': {};
+    'feedback': {};
     'honeypot disable': {};
     'honeypot edit': {
       action?: 'Kick' | 'Softban' | 'Ban';

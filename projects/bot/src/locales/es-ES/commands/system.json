@@ -1,0 +1,18 @@
+{
+	"disable": "+ {{type}} deshabilitado correctamente: {{name}}",
+	"disableDescription": "Desactiva temporalmente un comando, sus precondiciones o un evento; se restablece al reiniciar.",
+	"disableWarn": "Probablemente no quieras deshabilitarlo, ya que no podrías ejecutar ningún comando para volver a habilitarlo",
+	"dmNotSent": "No puedo enviarte un mensaje por MD, ¿me has bloqueado?",
+	"dmSent": "Te he enviado el mensaje por MD.",
+	"donateDescription": "Obtén información sobre cómo donar para mantener a Skyra con vida por más tiempo.",
+	"enable": "+ {{type}} habilitado correctamente: {{name}}",
+	"enableDescription": "Habilita temporalmente un comando o sus precondiciones; el estado se restablece al reiniciar.",
+	"evalDescription": "Evalúa código Javascript arbitrario.",
+	"evalError": "**Error**:{{output}}\n**Tipo**:{{type}}\n{{time}}",
+	"evalTimeout": "TIEMPO AGOTADO: Tardó más de {{seconds}} segundos.",
+	"reboot": "{{LOADING}} Reiniciando...",
+	"rebootDescription": "Reinicia el bot.",
+	"supportDescription": "Mostrar instrucciones de soporte",
+	"supportEmbedDescription": "¡Entonces probablemente deberías unirte a [Skyra's Lounge](https://join.skyra.pw)! ¡Allí podrás recibir ayuda de los desarrolladores y otros miembros de la comunidad!",
+	"supportEmbedTitle": "¿Buscas ayuda, {{username}}?"
+}

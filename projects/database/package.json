@@ -8,8 +8,19 @@
 	"main": "dist/index.mjs",
 	"types": "dist/index.d.mts",
 	"exports": {
-		"types": "./dist/index.d.mts",
-		"import": "./dist/index.mjs"
+		".": {
+			"types": "./dist/index.d.mts",
+			"import": "./dist/index.mjs"
+		},
+		"./client": {
+			"types": "./dist/client.d.mts",
+			"import": "./dist/client.mjs"
+		}
+	},
+	"imports": {
+		"#typed-json/codec-types": {
+			"types": "./src/typed-json/codec-types.ts"
+		}
 	},
 	"type": "module",
 	"scripts": {
@@ -22,18 +33,22 @@
 		"migrate:deploy": "node scripts/deploy.ts"
 	},
 	"dependencies": {
-		"@prisma/orm-postgres": "8.0.0-rc.13",
+		"@prisma/orm-family-sql": "8.0.1",
+		"@prisma/orm-framework": "8.0.1",
+		"@prisma/orm-postgres": "8.0.1",
+		"@prisma/orm-target-postgres": "8.0.1",
+		"@prisma/orm-toolchain": "8.0.1",
 		"@sapphire/utilities": "^4.0.0",
-		"discord-api-types": "^0.38.56",
+		"discord-api-types": "^0.38.64",
 		"pg": "^8.23.1",
-		"prisma": "8.0.0-rc.19",
-		"prisma-orm-extension-typed-json": "8.0.0-rc.5",
-		"varlock": "^1.25.0"
+		"prisma": "8.0.1",
+		"temporal-polyfill": "^1.0.9",
+		"varlock": "^1.26.0"
 	},
 	"devDependencies": {
-		"@rollup/plugin-alias": "6.0.1",
+		"@rollup/plugin-alias": "6.1.0",
 		"@types/pg": "^8.23.1",
-		"tsdown": "0.23.7",
+		"tsdown": "0.23.11",
 		"typescript": "^7.0.2"
 	}
 }

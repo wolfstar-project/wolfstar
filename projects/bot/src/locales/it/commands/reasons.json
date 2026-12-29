@@ -1,0 +1,21 @@
+{
+	"addDescription": "Definisci un motivo, scritto nell'opzione motivo di un comando di moderazione tramite il suo alias.",
+	"added": "Il motivo {{alias}} è stato definito. Scrivilo nell'opzione motivo di un comando di moderazione.",
+	"addName": "aggiungi",
+	"limit": "Il server ha già {{maximum}} motivi predefiniti, il numero massimo consentito.",
+	"listDescription": "Elenca i motivi predefiniti del server.",
+	"listEmpty": "Il server non ha motivi predefiniti. Aggiungine uno con `/reasons add`.",
+	"listName": "elenco",
+	"listTitle": "Motivi predefiniti ({{count}}/{{maximum}}):",
+	"notFound": "Non esiste alcun motivo {{alias}}.",
+	"optionsAliasDescription": "Il nome breve indicato nell'opzione del motivo, ad esempio r3.",
+	"optionsAliasName": "alias",
+	"optionsReasonDescription": "Il motivo rappresentato dall'alias, scritto nel caso.",
+	"optionsReasonName": "motivo",
+	"reasonsDescription": "Gestisci i motivi predefiniti dei comandi di moderazione.",
+	"reasonsName": "motivi",
+	"removed": "Il motivo per cui {{alias}} è stato rimosso.",
+	"removeDescription": "Rimuovi un motivo predefinito.",
+	"removeName": "rimuovere",
+	"replaced": "Il motivo per cui {{alias}} è stato sostituito."
+}

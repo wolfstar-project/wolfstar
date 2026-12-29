@@ -1,0 +1,21 @@
+{
+	"channelNotReadable": "Mi dispiace, ma ho bisogno dei permessi **{{VIEW_CHANNEL, permissions}}** e **{{READ_MESSAGE_HISTORY, permissions}}**",
+	"genericDiscordGateway": "Ops, la rete ha difficoltà a comunicare con Discord, riprova più tardi.",
+	"genericDiscordInternalServerError": "Ops, Discord ha riscontrato un problema interno, riprova più tardi.",
+	"genericDiscordUnavailable": "Ops, Discord non è attualmente disponibile, riprova più tardi.",
+	"genericMissingAccess": "Mi dispiace, ho tentato di eseguire un'azione per una risorsa senza le autorizzazioni necessarie e ho fallito, quest'errore è stato segnalato agli sviluppatori.",
+	"genericUnknownChannel": "Mi dispiace, ho tentato di eseguire un'azione per un canale sconosciuto a Discord e ho fallito, quest'errore è stato segnalato agli sviluppatori.",
+	"genericUnknownGuild": "Mi dispiace, ho tentato di eseguire un'azione per un server sconosciuto a Discord e ho fallito, quest'errore è stato segnalato agli sviluppatori.",
+	"genericUnknownMember": "Mi dispiace, ho tentato di eseguire un'azione per un membro sconosciuto a Discord e ho fallito, quest'errore è stato segnalato agli sviluppatori.",
+	"genericUnknownMessage": "Mi dispiace, ho tentato di eseguire un'azione per un messaggio sconosciuto a Discord e ho fallito, quest'errore è stato segnalato agli sviluppatori.",
+	"genericUnknownRole": "Mi dispiace, ho tentato di eseguire un'azione per un ruolo sconosciuto a Discord e ho fallito, quest'errore è stato segnalato agli sviluppatori.",
+	"guildBansEmpty": "Non ci sono ban registrati in questo server.",
+	"guildBansNotFound": "Ho provato a cercare questo utente nell'elenco degli utenti bannati, ma non l'ho trovato. Sei sicuro che questo utente sia stato bannato?",
+	"guildMemberNotVoicechannel": "Non posso eseguire questa azione su un membro che non è connesso a un canale vocale.",
+	"guildWarnNotFound": "Non sono riuscito a recuperare quell'avvertimento. Potrebbe non esistere, non essere di tipo avvertimento oppure essere stato contestato.",
+	"modlogTimed": "Questo registro di moderazione è già temporizzato. Scade tra {{remaining, duration}}",
+	"queryCausedTooLongCustomId": "A causa delle limitazioni dell'API di Discord non sono riuscito a elaborare la richiesta. {{customMessagePart}}Questo problema verrà risolto in futuro.",
+	"settingsMenuCustomIdDeserializeFailed": "Mi dispiace, ma la richiesta non è riuscita. Riprova. Se il problema persiste, entra nel server di supporto (usa il comando /info).",
+	"unexpectedIssue": "Si è verificato un errore imprevisto! Interruzione sicura del comando...",
+	"userNotInGuild": "Questo utente non è in questo server."
+}

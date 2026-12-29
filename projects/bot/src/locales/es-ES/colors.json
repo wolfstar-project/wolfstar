@@ -1,0 +1,12 @@
+{
+	"invalidBase10": "El color debe estar dentro del intervalo 0-16777215 (0xFFFFFF), pero se ha recibido `{{value}}`.",
+	"invalidHexBlue": "Rango de azul no válido. Debe estar entre '00' y 'ff', pero se recibió `{{value}}`.",
+	"invalidHexGreen": "Rango de verde no válido. Debe estar entre '00' y 'ff', pero se recibió `{{value}}`.",
+	"invalidHexRed": "Rango de rojo no válido. Debe estar entre '00' y 'ff', pero se recibió `{{value}}`.",
+	"invalidHslHue": "Rango de tono no válido. Debe estar entre 0 y 360, pero se recibió `{{value}}`.",
+	"invalidHslLightness": "Rango de luminosidad no válido. Debe estar entre 0 y 100, pero se recibió `{{value}}`.",
+	"invalidHslSaturation": "Rango de saturación no válido. Debe estar entre 0 y 100, pero se recibió `{{value}}`.",
+	"invalidRgbBlue": "Rango de azul no válido. Debe estar entre 0 y 255, pero se recibió `{{value}}`.",
+	"invalidRgbGreen": "Rango de verde no válido. Debe estar entre 0 y 255, pero se recibió `{{value}}`.",
+	"invalidRgbRed": "Rango de rojo no válido. Debe estar entre 0 y 255, pero se recibió `{{value}}`."
+}

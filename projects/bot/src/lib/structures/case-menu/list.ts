@@ -125,8 +125,6 @@ export function filterCaseEntries(entries: readonly ModerationManager.Entry[], f
 	return shown.sort((a, b) => desc(a.id, b.id));
 }
 
-export { getCaseTypeEmojiKey } from '#lib/moderation/common/wording';
-
 export interface CaseListContext {
 	/**
 	 * The function to translate with: the language of the moderator, or the one of the guild for a list everybody sees.

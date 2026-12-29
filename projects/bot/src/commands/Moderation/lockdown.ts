@@ -1,27 +1,26 @@
 import { renderStatus } from '#utils/status';
 import { ApplyOptions } from '@wolfstar/decorators';
 import { toErrorCodeResult } from '#common';
-import { DiscordAPIError } from '@discordjs/rest';
 import { readSettings } from '#lib/database';
 import {
+	canManageLockdownTarget,
+	changeLockdownChannels,
 	describeLockdownChannelOutcome,
+	lockLockdownChannel,
 	summarizeLockdownChannels,
-	type LockdownChannelOutcome,
-	type LockdownChannelResult
+	unlockLockdownChannel
 } from '#lib/moderation/lockdownChannels';
 import { months } from 'wolfstar-shared';
 import { createTranslator, type GuildChatInputInteraction, type Translator } from '#lib/structures/commands/utils';
 import {
 	LockdownGuildPermissions,
 	LockdownType,
-	getChannelLockdownPermissions,
 	isLockdownChannel,
 	isLockdownThread,
 	lockdowns,
 	type LockdownChannel,
 	type LockdownData
 } from '#lib/structures/managers/LockdownManager';
-import { PermissionsBits } from 'wolfstar-shared';
 import { resolveTimeSpan } from '#utils/resolvers';
 import { getTag } from '#utils/util';
 import { channelMention, roleMention } from '@discordjs/formatters';
@@ -33,7 +32,6 @@ import {
 	ChannelType,
 	InteractionContextType,
 	MessageFlags,
-	OverwriteType,
 	PermissionFlagsBits,
 	RESTJSONErrorCodes,
 	type Snowflake
@@ -158,7 +156,7 @@ export class UserCommand extends Command {
 			case 'thread':
 				return this.lockThread(t, user.id, target.channel, reason, duration);
 			case 'channel':
-				return this.lockChannel(user.id, target.channel, roleId, reason, duration).then((outcome) =>
+				return lockLockdownChannel(user.id, target.channel, roleId, reason, duration).then((outcome) =>
 					renderStatus(
 						outcome === 'done' ? 'success' : outcome === 'already' ? 'info' : 'error',
 						describeLockdownChannelOutcome(t, 'lock', outcome, target.channel.id, roleId)
@@ -177,7 +175,7 @@ export class UserCommand extends Command {
 			case 'thread':
 				return this.unlockThread(t, guildId, user.id, target.channel, reason);
 			case 'channel':
-				return this.unlockChannel(user.id, target.channel, roleId, reason).then((outcome) =>
+				return unlockLockdownChannel(user.id, target.channel, roleId, reason).then((outcome) =>
 					renderStatus(
 						outcome === 'done' ? 'success' : outcome === 'already' ? 'info' : 'error',
 						describeLockdownChannelOutcome(t, 'unlock', outcome, target.channel.id, roleId)
@@ -256,7 +254,7 @@ export class UserCommand extends Command {
 	private async lockThread(t: Translator, userId: Snowflake, channel: AnyThreadChannel, reason: string, duration: number | null) {
 		const mention = channelMention(channel.id);
 		if (channel.locked) return renderStatus('info', t(`${Root}:threadLocked`, { channel: mention }));
-		if (!(await this.canManage(channel.guildId, channel, PermissionFlagsBits.ManageThreads)))
+		if (!(await canManageLockdownTarget(channel.guildId, channel, PermissionFlagsBits.ManageThreads)))
 			return renderStatus('error', t(`${Root}:threadUnmanageable`, { channel: mention }));
 
 		// Remembered before the thread is locked, see `lockGuild`:
@@ -275,7 +273,7 @@ export class UserCommand extends Command {
 	private async unlockThread(t: Translator, guildId: Snowflake, userId: Snowflake, channel: AnyThreadChannel, reason: string) {
 		const mention = channelMention(channel.id);
 		if (!channel.locked) return renderStatus('info', t(`${Root}:threadUnlocked`, { channel: mention }));
-		if (!(await this.canManage(guildId, channel, PermissionFlagsBits.ManageThreads)))
+		if (!(await canManageLockdownTarget(guildId, channel, PermissionFlagsBits.ManageThreads)))
 			return renderStatus('error', t(`${Root}:threadUnmanageable`, { channel: mention }));
 
 		const data: LockdownData = { type: LockdownType.Thread, guildId, userId, channelId: channel.id };
@@ -305,26 +303,7 @@ export class UserCommand extends Command {
 		const channelIds = settings.moderationLockdownChannels;
 		if (channelIds.length === 0) return renderStatus('info', t(`${Root}:configuredEmpty`));
 
-		const results: LockdownChannelResult[] = [];
-		for (const channelId of channelIds) {
-			// A channel that fails, whatever the reason, does not stop the others: Discord may refuse one, or not answer,
-			// and the release job of one may not be written. A channel that is gone is unknown; one that could not be
-			// read is a failure, since it may well be there.
-			try {
-				const channel = await container.gatewayClient.channels.fetch(channelId);
-				const outcome: LockdownChannelOutcome = !isLockdownChannel(channel)
-					? 'unknown'
-					: action === 'lock'
-						? await this.lockChannel(userId, channel, roleId, reason, duration)
-						: await this.unlockChannel(userId, channel, roleId, reason);
-				results.push({ channelId, outcome });
-			} catch (error) {
-				const code = error instanceof DiscordAPIError ? error.code : null;
-				if (code !== RESTJSONErrorCodes.UnknownChannel) container.logger.error(`[Lockdown] Could not ${action} ${channelId}:`, error);
-				results.push({ channelId, outcome: code === RESTJSONErrorCodes.UnknownChannel ? 'unknown' : 'failed' });
-			}
-		}
-
+		const results = await changeLockdownChannels(channelIds, { userId, roleId, reason, action, duration });
 		container.logger.debug(
 			`[Lockdown] ${action} of the configured channels of ${guildId} for ${roleId}: ${results.map((result) => `${result.channelId}=${result.outcome}`).join(', ')}`
 		);
@@ -332,86 +311,6 @@ export class UserCommand extends Command {
 		const changed = results.some(({ outcome }) => outcome === 'done');
 		const kind = failed === results.length ? 'error' : failed > 0 ? 'warning' : changed ? 'success' : 'info';
 		return renderStatus(kind, summarizeLockdownChannels(t, action, roleId, results));
-	}
-
-	private async lockChannel(
-		userId: Snowflake,
-		channel: LockdownChannel,
-		roleId: Snowflake,
-		reason: string,
-		duration: number | null
-	): Promise<LockdownChannelOutcome> {
-		const permissionsApplied = getChannelLockdownPermissions(channel.type);
-
-		// Locked means none of the permissions is left in the channel:
-		const effective = await channel.permissionsFor(roleId);
-		if ((effective.bitField & permissionsApplied) === 0n) return 'already';
-		if (!(await this.canManage(channel.guildId, channel, PermissionFlagsBits.ManageChannels | PermissionFlagsBits.ManageRoles))) {
-			return 'unmanageable';
-		}
-
-		const existing = channel.permissionOverwrites.resolve(roleId);
-		const permissionsOriginalAllow = (existing?.allow.bitField ?? 0n) & permissionsApplied;
-		const permissionsOriginalDeny = (existing?.deny.bitField ?? 0n) & permissionsApplied;
-
-		// Remembered before the channel is locked, see `lockGuild`:
-		const data: LockdownData = {
-			type: LockdownType.Channel,
-			guildId: channel.guildId,
-			userId,
-			channelId: channel.id,
-			roleId,
-			permissionsApplied,
-			permissionsOriginalAllow,
-			permissionsOriginalDeny
-		};
-		await lockdowns.add(data, duration);
-
-		const deny = Object.fromEntries(PermissionsBits.toArray(permissionsApplied).map((name) => [name, false]));
-		const result = await toErrorCodeResult(channel.permissionOverwrites.edit(roleId, deny, { type: OverwriteType.Role, reason }));
-		if (result.isErr()) {
-			await lockdowns.remove(data);
-			return this.channelOutcome(channel.id, result.unwrapErr());
-		}
-
-		return 'done';
-	}
-
-	private async unlockChannel(userId: Snowflake, channel: LockdownChannel, roleId: Snowflake, reason: string): Promise<LockdownChannelOutcome> {
-		const permissionsApplied = getChannelLockdownPermissions(channel.type);
-
-		const effective = await channel.permissionsFor(roleId);
-		if ((effective.bitField & permissionsApplied) === permissionsApplied) return 'already';
-		if (!(await this.canManage(channel.guildId, channel, PermissionFlagsBits.ManageChannels | PermissionFlagsBits.ManageRoles))) {
-			return 'unmanageable';
-		}
-
-		// Without what the lockdown changed, reset the permissions that were applied to the default state:
-		const data: LockdownData = (await lockdowns.get({ type: LockdownType.Channel, channelId: channel.id, roleId })) ?? {
-			type: LockdownType.Channel,
-			guildId: channel.guildId,
-			userId,
-			channelId: channel.id,
-			roleId,
-			permissionsApplied,
-			permissionsOriginalAllow: 0n,
-			permissionsOriginalDeny: 0n
-		};
-		const result = await toErrorCodeResult(lockdowns.release(data, reason));
-		if (result.isErr()) return this.channelOutcome(channel.id, result.unwrapErr());
-
-		return 'done';
-	}
-
-	/**
-	 * What the refusal of Discord means for a channel, see {@linkcode LockdownChannelOutcome}.
-	 */
-	private channelOutcome(channelId: Snowflake, code: RESTJSONErrorCodes): LockdownChannelOutcome {
-		if (code === RESTJSONErrorCodes.UnknownChannel) return 'unknown';
-		if (code === RESTJSONErrorCodes.MissingPermissions || code === RESTJSONErrorCodes.MissingAccess) return 'unmanageable';
-
-		container.logger.error(`[Lockdown] Discord answered ${code} while changing ${channelId}`);
-		return 'failed';
 	}
 
 	private channelError(t: Translator, mention: string, code: RESTJSONErrorCodes, failed: 'threadLockFailed' | 'threadUnlockFailed') {
@@ -446,25 +345,5 @@ export class UserCommand extends Command {
 	private async fetchRole(guildId: Snowflake, roleId: Snowflake): Promise<Role | null> {
 		const roles = await container.gatewayClient.roles.fetchAll(guildId);
 		return roles.find((role) => role.id === roleId) ?? null;
-	}
-
-	/**
-	 * Checks whether the bot has permissions in a channel, or in the parent of a thread, which has no overwrites of its own.
-	 */
-	private async canManage(guildId: Snowflake, channel: LockdownChannel | AnyThreadChannel, permissions: bigint) {
-		const target = isLockdownThread(channel) ? await this.fetchParent(channel) : channel;
-		// Let Discord answer when the parent is unknown:
-		if (target === null) return true;
-
-		const me = await container.gatewayClient.members.fetchMe(guildId);
-		const effective = await target.permissionsFor(me);
-		return (effective.bitField & permissions) === permissions;
-	}
-
-	private async fetchParent(thread: AnyThreadChannel): Promise<LockdownChannel | null> {
-		if (!thread.parentId) return null;
-
-		const parent = await container.gatewayClient.channels.fetch(thread.parentId).catch(() => null);
-		return parent !== null && isLockdownChannel(parent) ? parent : null;
 	}
 }

@@ -5,7 +5,7 @@ import { defineConfig } from 'oxlint';
 export default defineConfig({
 	extends: [cloudflare],
 	// Keep type-aware lint opt-in; generated application types need preparation.
-	options: { typeAware: false, reportUnusedDisableDirectives: 'off' },
+	options: { typeAware: false, typeCheck: false, reportUnusedDisableDirectives: 'off' },
 	env: cloudflare.env,
 	plugins: [...(cloudflare.plugins ?? []), 'node'],
 	ignorePatterns: [
@@ -131,6 +131,10 @@ export default defineConfig({
 			yoda: ['error', 'never'],
 			'no-await-in-loop': 'off',
 			'no-shadow': 'off',
+			// The discriminator of the tagged unions, Prisma's included:
+			'no-underscore-dangle': ['warn', { allow: ['_tag'] }],
+			// The copies of the maps are intended, mutating the source would be the bug:
+			'oxc/no-map-spread': 'off',
 			'import/no-unassigned-import': 'off',
 			'unicorn/no-nested-ternary': 'off',
 			'unicorn/consistent-empty-array-spread': 'error',

@@ -15,25 +15,34 @@ permissions: {}
 jobs:
     SyncTranslations:
         name: Sync translations from Tolgee
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         permissions:
             contents: read
-        uses: wolfstar-project/.github/.github/workflows/reusable-tolgee-sync.yml@0a65e26dd292ea41e046e8d75ae681918a0ec046
+        uses: wolfstar-project/.github/.github/workflows/reusable-tolgee-sync.yml@05e9ab40a8988276a0bd469b22f8a4f8ea76e163
         with:
+            app-client-id: ${{ vars.APP_CLIENT_ID }}
+            branch: i18n-app
             # `pnpm tolgee:pull` runs the CLI (config: .tolgeerc.cjs) and then
             # scripts/tolgee-pull-remap.ts, which remaps Tolgee language tags
             # (es, pt, zh-Hans, …) onto the Discord locale directories under
             # projects/bot/src/locales and merges the export onto the committed
             # files (en-US is never written).
             pull-command: pnpm tolgee:pull
-            # projects/bot/tests/setup.ts boots #lib/setup, which needs the generated client;
-            # the install skips lifecycle scripts, so generate it explicitly. Then a
+            # projects/bot/tests/setup.ts boots #lib/setup, which needs the generated client and
+            # the tsconfig of `stars prepare` (vitest reads .stars/tsconfig.app.json);
+            # the install skips lifecycle scripts, so generate both explicitly. Then a
             # structural gate on the merged tree: no nulls, no `name[0]` keys, no raw ICU
             # shells, placeholders consistent with en-US. A corrupt export fails the job
             # here instead of reaching a pull request.
             validate-command: |
                 pnpm --filter wolfstar-database prisma:generate
+                pnpm --filter wolfstar-bot exec stars prepare
                 pnpm vitest run tests/languages
+            # Kodiak merges only labelled pull requests here
+            labels: automerge
+            # Format like the repository, so a format-only pull opens no pull request
+            format-command: pnpm exec oxfmt projects/bot/src/locales
             paths: projects/bot/src/locales
         secrets:
             TOLGEE_API_KEY: ${{ secrets.TOLGEE_API_KEY }}
-            WOLFSTAR_TOKEN: ${{ secrets.WOLFSTAR_TOKEN }}
+            APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}

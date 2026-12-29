@@ -7,42 +7,25 @@ import type { Snowflake } from 'discord-api-types/v10';
 export const ReportHandlerName = 'report';
 
 /**
- * The moderation actions the moderators can take from a report: `warn`, `timeout` and `kick` have a button, the others are in
- * its menu.
+ * The moderation actions the moderators can take from a report, in the order the modal of `Take Action` lists them.
  */
-export const ReportModerationVerbs = ['warn', 'timeout', 'kick', 'note', 'mute', 'softban', 'ban'] as const;
+export const ReportModerationVerbs = ['warn', 'timeout', 'mute', 'kick', 'softban', 'ban', 'note'] as const;
 export type ReportModerationVerb = (typeof ReportModerationVerbs)[number];
-
-/**
- * What the menu of a report offers besides its buttons, in the order it lists them. The last one is to block the
- * member who made the report, or to let them report again when they are blocked, see {@linkcode getReportMenuVerbs}.
- */
-export const ReportMenuVerbs = ['note', 'mute', 'softban', 'ban', 'block', 'unblock'] as const;
-export type ReportMenuVerb = (typeof ReportMenuVerbs)[number];
-
-/**
- * The verbs the menu of a report lists, which has the one that blocks the member who made the report, or the one that
- * lets them report again, whichever is the opposite of what they are now.
- *
- * @param blocked - Whether the member who made the report is blocked from reporting.
- */
-export function getReportMenuVerbs(blocked: boolean): ReportMenuVerb[] {
-	return ReportMenuVerbs.filter((verb) => verb !== (blocked ? 'block' : 'unblock'));
-}
 
 /**
  * What a component or a modal of a report does:
  *
  * - `new`: the modal a member writes the reason of their report in.
- * - `warn`, `timeout`, `kick`: a button that opens the modal of a moderation action, and that modal.
- * - `menu`: the select menu of the other actions, the action is its selected value.
- * - `note`, `mute`, `softban`, `ban`: the modal of a moderation action picked in the menu.
- * - `block`: stops the member who made the report from making more of them.
- * - `unblock`: lets them make reports again.
- * - `delete`: deletes the reported message.
- * - `dismiss`: closes the report without an action.
+ * - `action`: the button that opens the modal of a moderation action, and that modal, which picks the action.
+ * - `dismiss`: the button that closes the report without an action, and the modal it opens when there is more to do.
+ * - `history`: the button that lists the cases of the reported member.
+ * - `claim`: the button that claims the report, or releases it for who holds the claim.
+ * - `takeOver`: the button of the prompt that takes the claim over from another moderator.
+ * - `note`: the item of the menu that opens the modal of a new note, and that modal.
+ * - `notes`: the item of the menu that lists the notes.
+ * - `reopen`: the item of the menu that opens a dismissed report again.
  */
-export type ReportVerb = 'new' | ReportModerationVerb | 'menu' | 'block' | 'unblock' | 'delete' | 'dismiss';
+export type ReportVerb = 'new' | 'action' | 'dismiss' | 'history' | 'claim' | 'takeOver' | 'note' | 'notes' | 'reopen';
 
 export interface ReportAction {
 	verb: ReportVerb;
@@ -53,7 +36,8 @@ export interface ReportAction {
 	id: string;
 
 	/**
-	 * The message that is reported, only for `new` and when a message is reported.
+	 * The message that is reported, only for `new` and when a message is reported. For `takeOver`, the moderator who
+	 * held the claim when the prompt was shown, so the claim is not taken from somebody else who claimed it meanwhile.
 	 */
 	messageId: Snowflake | null;
 
@@ -73,7 +57,7 @@ export function encodeReportId(action: ReportAction) {
 	return encodeCustomId(ReportHandlerName, action.id, `${action.verb}:${action.messageId ?? 0}:${action.submit ? 1 : 0}`);
 }
 
-const Verbs = new Set<string>(['new', ...ReportModerationVerbs, 'menu', 'block', 'unblock', 'delete', 'dismiss']);
+const Verbs = new Set<string>(['new', 'action', 'dismiss', 'history', 'claim', 'takeOver', 'note', 'notes', 'reopen']);
 const IdRegExp = /^\d{1,20}$/;
 const SnowflakeRegExp = /^\d{17,20}$/;
 
@@ -95,8 +79,4 @@ export function decodeReportId(content: unknown): ReportAction | null {
 
 export function isReportModerationVerb(verb: string): verb is ReportModerationVerb {
 	return ReportModerationVerbs.includes(verb as ReportModerationVerb);
-}
-
-export function isReportMenuVerb(verb: string): verb is ReportMenuVerb {
-	return ReportMenuVerbs.includes(verb as ReportMenuVerb);
 }

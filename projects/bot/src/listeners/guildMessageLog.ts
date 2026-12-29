@@ -1,4 +1,5 @@
 import { writeSettings } from '#lib/database';
+import { getLogPermissions, readMissingPermissionsIn, recordLogFailure, recordMissingLogPermissions } from '#lib/guild-errors/permissions';
 import { sendLogMessage } from '#lib/moderation/logs/send';
 import { toErrorCodeResult } from '#common';
 import { EmbedBuilder } from '@discordjs/builders';
@@ -28,9 +29,11 @@ export class UserListener extends Listener {
 		const channel = result.unwrapOr(null);
 		if (isNullish(channel)) {
 			logger.debug(`[Logs] ${key} of the guild ${guild.id}: not sent, the channel ${logChannelId} could not be read`);
-			if (result.isOk() || result.unwrapErr() === RESTJSONErrorCodes.UnknownChannel) {
+			const code = result.isOk() ? RESTJSONErrorCodes.UnknownChannel : result.unwrapErr();
+			if (code === RESTJSONErrorCodes.UnknownChannel) {
 				await writeSettings(guild, { [key]: null }, process.env.CLIENT_ID);
 			}
+			await recordLogFailure(guild.id, key, logChannelId, code);
 			return;
 		}
 
@@ -43,6 +46,7 @@ export class UserListener extends Listener {
 		// Don't post if it's not possible
 		if (!(await canSendEmbeds(channel))) {
 			logger.debug(`[Logs] ${key} of the guild ${guild.id}: not sent, the bot cannot post embeds in ${logChannelId}`);
+			await recordMissingLogPermissions(guild.id, key, channel.id, await readMissingPermissionsIn(channel, getLogPermissions(channel)));
 			return;
 		}
 
@@ -50,6 +54,9 @@ export class UserListener extends Listener {
 		try {
 			await sendLogMessage(channel, key, options);
 		} catch (error) {
+			if (error instanceof DiscordAPIError && typeof error.code === 'number') {
+				await recordLogFailure(guild.id, key, channel.id, error.code as RESTJSONErrorCodes);
+			}
 			this.container.logger.fatal(
 				error instanceof DiscordAPIError || error instanceof HTTPError
 					? `Failed to send '${key}' log for guild ${guild} in channel ${channel.name}. Error: [${error.status} - ${error.method} | ${error.url}] ${error.message}`

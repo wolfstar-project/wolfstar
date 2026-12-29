@@ -15,6 +15,7 @@ import { AppealThreadModes, isTimeFormat, MessageUpdateStyles, TimeFormats, type
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
 import { channelMention, inlineCode, roleMention, time, TimestampStyles } from '@discordjs/formatters';
 import { isNullish, isNullishOrEmpty, toTitleCase } from '@sapphire/utilities';
+import { getLanguageCoverages, MinimumLanguageCoverage } from '#lib/i18n/coverage';
 import { container } from '@wolfstar/http-framework';
 import type { ChannelType } from 'discord-api-types/v10';
 
@@ -31,6 +32,7 @@ export const OwnTableModuleSwitches = [
 	'appealsEnabled',
 	'joinGuardEnabled',
 	'antiNukeEnabled',
+	'antiRaidEnabled',
 	'onboardingEnabled'
 ] as const satisfies readonly SchemaDataKey[];
 
@@ -150,7 +152,7 @@ const MaximumTextValues = 100;
  * The modules the dashboard and the menu call by another name than their path: the `logs` keys are the Events module,
  * and `anti-nuke` keeps its hyphen. The path stays as it is, it is what the exports of the settings and the `/settings` keys name.
  */
-const ModuleTitles: Readonly<Record<string, string>> = { logs: 'Events', 'anti-nuke': 'Anti-Nuke' };
+const ModuleTitles: Readonly<Record<string, string>> = { logs: 'Events', 'anti-nuke': 'Anti-Nuke', 'anti-raid': 'Anti-Raid' };
 
 /**
  * The title of a group, from the last part of its path: `ignored-roles` is `Ignored Roles`. A module that has a name
@@ -358,6 +360,18 @@ export function getTimeFormatExample(format: TimeFormat, locale = 'en-US') {
  */
 export function getAvailableLanguages(): string[] {
 	return [...container.i18n.languages.keys()].sort();
+}
+
+/**
+ * The languages the settings menu offers: the ones that translate more than {@linkcode MinimumLanguageCoverage} of
+ * `en-US`, and the one the server has, so the menu still shows it as picked. A language with less can still be set on
+ * the dashboard.
+ *
+ * @param stored - The language the server has.
+ */
+export function getSelectableLanguages(stored: string | null): string[] {
+	const coverages = getLanguageCoverages();
+	return getAvailableLanguages().filter((code) => code === stored || (coverages.get(code) ?? 0) > MinimumLanguageCoverage);
 }
 
 /**

@@ -3,7 +3,7 @@ import { readSettings, writeSettings, writeSettingsTransaction } from '#lib/data
 import { getUsersInCourse, markOwnRoleChange } from '#lib/moderation/common/roleChanges';
 import { fetchGuildT } from '#lib/moderation/common/util';
 import { ModerationAction } from '#lib/moderation/actions/base/ModerationAction';
-import type { TranslationKey } from '#lib/structures/commands/utils';
+import { translateKey, type TranslationKey } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
 import { getCodeStyle, getModeration, getStickyRoles } from '#utils/functions';
 import type { TypeVariation } from '#utils/moderationConstants';
@@ -122,7 +122,7 @@ export abstract class RoleModerationAction<ContextType = never, Type extends Typ
 
 		const t = await fetchGuildT(guild);
 		const manageable = await this.#fetchManageableChannels(guild);
-		const permissions = this.roleOverridesMerged.array.map((key) => inlineCode(t(`permissions:${key}` as TranslationKey)));
+		const permissions = this.roleOverridesMerged.array.map((key) => inlineCode(translateKey(t, `permissions:${key}` as TranslationKey)));
 		// The `{{LOADING}}` placeholder is a default variable of the i18next instance, which the typed options do not model:
 		const content = t('moderationActions:sharedRoleSetupAsk', {
 			role: role.name,

@@ -1,31 +1,11 @@
-import 'varlock/auto-load';
-import { lints } from '@prisma/orm-postgres/family-runtime';
-import postgres from '@prisma/orm-postgres/runtime';
-import { typedRuntimeDescriptor } from 'prisma-orm-extension-typed-json/runtime';
+import type { createDatabase } from './client.js';
 import type { Contract, Models } from './generated/prisma/contract.js';
-import contractJson from './generated/prisma/contract.json' with { type: 'json' };
-
-const connectionString = process.env.DATABASE_URL ?? '';
 
 /**
- * How long a connection of the pool stays open unused before it is closed.
- *
- * @remarks The default of the runtime (30 seconds) is shorter than the gap between most commands and between the runs
- * of the tasks that poll every minute, so they kept opening new connections: 32ms each at the median and 336ms at the
- * 95th percentile on Railway, where a query on an open one takes 2ms.
+ * The client of the database. The instance is `db` of `wolfstar-database/client`, apart from this entry so that what
+ * only needs the types, the constants or the queries does not load the runtime of Prisma, which takes seconds.
  */
-const PoolIdleTimeout = 10 * 60 * 1000;
-
-export const db = postgres<Contract>({
-	url: connectionString,
-	poolOptions: { idleTimeoutMillis: PoolIdleTimeout },
-	contractJson,
-	extensions: [typedRuntimeDescriptor],
-	// Refuses a `DELETE` or an `UPDATE` without a `WHERE` before it reaches the database:
-	middleware: [lints()]
-});
-
-export type Database = typeof db;
+export type Database = ReturnType<typeof createDatabase>;
 
 export type { Contract, Models };
 
@@ -57,6 +37,7 @@ export * from './settings/permissions.js';
 export * from './settings/constants.js';
 export * from './settings/antinuke/storage.js';
 export * from './settings/antinuke/types.js';
+export * from './settings/antiraid/types.js';
 export * from './settings/honeypot/storage.js';
 export * from './settings/joinguard/storage.js';
 export * from './settings/joinguard/types.js';
@@ -64,6 +45,7 @@ export * from './settings/onboarding/requests.js';
 export * from './settings/onboarding/storage.js';
 export * from './settings/onboarding/types.js';
 export * from './settings/onboarding/validation.js';
+export * from './settings/removals/storage.js';
 export * from './settings/reports/storage.js';
 export * from './settings/reports/types.js';
 export * from './settings/storage.js';

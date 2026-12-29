@@ -4,6 +4,7 @@ import type { GuildTextBasedChannel } from '#lib/moderation/managers';
 import { fetchGuildT } from '#lib/moderation/common';
 import { Colors } from '#utils/constants';
 import { getMessageLogButtons } from '#lib/moderation/logs/messageButtons';
+import { createTranslator } from '#lib/structures/commands/utils';
 import { createEventLogMessage, getLogger, getMessageUpdateContent } from '#utils/functions';
 import { channelMention, userMention } from '@discordjs/formatters';
 import { isNullish } from '@sapphire/utilities';
@@ -43,10 +44,15 @@ export class UserListener extends EventGatewayListener<'messageUpdate'> {
 					color: Colors.Amber,
 					title: t('events/messages:logTitleUpdate'),
 					details: t('events/messages:logDetails', { user: userMention(message.author.id), channel: channelMention(channel.id) }),
-					content: getMessageUpdateContent(settings.logsMessageUpdateStyle, t, oldContent!, currentContent),
+					content: getMessageUpdateContent(settings.logsMessageUpdateStyle, createTranslator(t), oldContent!, currentContent),
 					footer: t('events/messages:logFooter', { userId: message.author.id, messageId: message.id }),
 					timeFormat: settings.timeFormat,
-					buttons: getMessageLogButtons(t, { userId: message.author.id, guildId: guild.id, channelId: channel.id, messageId: message.id })
+					buttons: getMessageLogButtons(createTranslator(t), {
+						userId: message.author.id,
+						guildId: guild.id,
+						channelId: channel.id,
+						messageId: message.id
+					})
 				});
 				// The log is typed as a constant, whose allowed mentions are read-only:
 				return { ...log, allowed_mentions: { parse: [] } };

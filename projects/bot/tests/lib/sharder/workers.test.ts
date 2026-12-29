@@ -96,13 +96,17 @@ describe('the messages of the workers of the broker', () => {
 		test('GIVEN the channel connected again THEN every cached copy is dropped', async () => {
 			vi.stubEnv('BOT_MODE', 'worker');
 			const handler = vi.fn();
+			const missed = vi.fn();
 			onShardMessage('settingsInvalidateAll', handler);
+			onShardMessage('workerMessagesMissed', missed);
 			await startWorkerMessageRelay();
 
 			subscriber.emit('ready');
 			expect(handler).not.toHaveBeenCalled();
+			expect(missed).not.toHaveBeenCalled();
 			subscriber.emit('ready');
 			expect(handler).toHaveBeenCalledOnce();
+			expect(missed).toHaveBeenCalledOnce();
 		});
 	});
 });

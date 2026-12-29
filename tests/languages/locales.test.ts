@@ -9,10 +9,12 @@ import {
 	flattenLocale,
 	hasStrayBraces,
 	hasTranslation,
+	isCommandDescription,
 	isCommandNameKey,
 	isEmptyIcuSkeleton,
 	isPlainObject,
 	isValidCommandName,
+	MaximumCommandDescriptionLength,
 	mergeNamespace,
 	normalizeCommandName,
 	placeholdersMatch,
@@ -152,12 +154,32 @@ describe('slash command names', () => {
 	});
 });
 
+describe('slash command descriptions', () => {
+	test.each(locales.filter((locale) => locale !== BASE_LOCALE))('%s only holds descriptions Discord accepts', (locale) => {
+		const invalid: string[] = [];
+
+		for (const namespace of collectNamespaces(join(languagesRoot, locale))) {
+			const base = baseValues.get(namespace);
+			if (base === undefined) continue;
+
+			for (const [path, value] of flattenLocale(readNamespace(locale, namespace))) {
+				if (typeof value !== 'string' || !isCommandDescription(path, base)) continue;
+				if (value.length > MaximumCommandDescriptionLength) invalid.push(`${namespace}:${path} has ${value.length} characters`);
+			}
+		}
+
+		// `setDescriptionLocalizations` throws on a longer one, and the bot does not start.
+		expect(invalid).toStrictEqual([]);
+	});
+});
+
 describe('locale sanitizing helpers', () => {
 	test('GIVEN a command name key THEN tells it apart from a display label', () => {
 		expect(isCommandNameKey('name')).toBe(true);
 		expect(isCommandNameKey('setName')).toBe(true);
 		expect(isCommandNameKey('optionsValueName')).toBe(true);
 		expect(isCommandNameKey('group.setName')).toBe(true);
+		expect(isCommandNameKey('optionsAnyOf2Name')).toBe(true);
 		expect(isCommandNameKey('setDescription')).toBe(false);
 		expect(isCommandNameKey('username')).toBe(false);
 	});
@@ -193,6 +215,36 @@ describe('locale sanitizing helpers', () => {
 
 		expect(merged).toStrictEqual({ setName: 'imposta' });
 		expect(context.report.skipped).toStrictEqual([{ path: 'setName', base: 'set', translated: 'Imposta valore', reason: 'command-name' }]);
+	});
+
+	test('GIVEN a command description over 100 characters THEN rejects it and keeps the local value', () => {
+		const context = { report: createReport(), knownFormatters };
+		const base = { name: 'warn', description: 'Warn a member', add: { optionsMessageName: 'message', optionsMessageDescription: 'The message' } };
+		const local = { name: 'avvisa', description: '', add: { optionsMessageName: 'messaggio', optionsMessageDescription: 'Il messaggio' } };
+		const long = 'a'.repeat(101);
+		const pulled = { description: long, add: { optionsMessageDescription: long } };
+
+		expect(mergeNamespace(local, pulled, base, context)).toStrictEqual(local);
+		expect(context.report.skipped).toStrictEqual([
+			{ path: 'description', base: 'Warn a member', translated: long, reason: 'command-description' },
+			{ path: 'add.optionsMessageDescription', base: 'The message', translated: long, reason: 'command-description' }
+		]);
+	});
+
+	test('GIVEN a command description of 100 characters THEN applies it', () => {
+		const context = { report: createReport(), knownFormatters };
+		const pulled = { setDescription: 'a'.repeat(100) };
+
+		expect(mergeNamespace({}, pulled, { setName: 'set', setDescription: 'Set a value' }, context)).toStrictEqual(pulled);
+	});
+
+	test('GIVEN a long description that is not the one of a command THEN applies it', () => {
+		const context = { report: createReport(), knownFormatters };
+		// No name next to it, a name that is a label, and a text en-US itself could not use as a description:
+		const base = { menuDescription: 'A menu', ruleName: 'Rule Name', ruleDescription: 'A rule', setName: 'set', setDescription: 'b'.repeat(101) };
+		const pulled = { menuDescription: 'a'.repeat(101), ruleDescription: 'a'.repeat(101), setDescription: 'a'.repeat(101) };
+
+		expect(mergeNamespace({}, pulled, base, context)).toStrictEqual(pulled);
 	});
 
 	test('GIVEN empty ICU plural shells THEN recognises them as untranslated', () => {

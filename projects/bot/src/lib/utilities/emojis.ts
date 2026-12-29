@@ -94,6 +94,8 @@ export const EmojiDefinitions = {
 	Chart: emoji('chart', '📈'),
 	Chat: emoji('chat', '💬'),
 	Remove: emoji('remove', '➖'),
+	// The circle with a slash of what stops a member from doing something, such as blocking who made a report:
+	Block: emoji('block', '🚫'),
 	// The rest of the types of case, in the select menu of the list of the cases and where a case is shown; the ones that
 	// restrict something have a slash, as Discord draws it:
 	RestrictedAttachment: emoji('restricted_attachment', '📎'),
@@ -123,6 +125,7 @@ export const EmojiDefinitions = {
 	ModuleHoneypot: emoji('module_honeypot', '🍯'),
 	ModuleJoinGuard: emoji('module_join_guard', '🛂'),
 	ModuleAntiNuke: emoji('module_anti_nuke', '🚨'),
+	ModuleAntiRaid: emoji('module_anti_raid', '🌊'),
 	ModuleAppeals: emoji('module_appeals', '⚖️'),
 	ModuleLogs: emoji('module_logs', '📜'),
 	ModuleModeration: emoji('module_moderation', '🔨'),

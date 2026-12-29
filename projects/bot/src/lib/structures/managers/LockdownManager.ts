@@ -285,6 +285,30 @@ export class LockdownManager {
 	}
 
 	/**
+	 * Gets what every lockdown of a guild changed.
+	 *
+	 * @param guildId - The guild.
+	 */
+	public async fetchGuild(guildId: Snowflake): Promise<Array<LockdownData>> {
+		const values = await container.redis.hvals(LockdownsHash);
+		return values.map((value) => deserialize(value)).filter((data) => data.guildId === guildId);
+	}
+
+	/**
+	 * Cancels the scheduled release of a lockdown, which stays until it is released by hand.
+	 *
+	 * @param target - What the lockdown is applied to.
+	 * @returns When it was due, in milliseconds, `null` when the lockdown has no scheduled release.
+	 * @throws When its job cannot be removed.
+	 */
+	public async cancelRelease(target: LockdownTarget): Promise<number | null> {
+		const key = LockdownManager.keyOf(target);
+		const job = await container.tasks.get(key);
+		await container.tasks.delete(key);
+		return job === undefined ? null : job.timestamp + (job.opts.delay ?? 0);
+	}
+
+	/**
 	 * Releases a lockdown: restores what it changed and forgets it.
 	 *
 	 * @remarks

@@ -1,0 +1,16 @@
+{
+	"buttonAvatar": "Avatar",
+	"buttonProfile": "Perfil",
+	"contextMenuName": "Obtener información",
+	"description": "Proporciona información sobre un usuario de Discord",
+	"embedDescription": "**Usuario desde**: {{createdAt}}",
+	"embedMemberDescription": "**Miembro desde**: {{joinedAt}}",
+	"name": "whois",
+	"permissionsAll": "Todos los permisos",
+	"permissionsTitle": "Permisos de claves",
+	"rolesTitle_one": "Rol [1]",
+	"rolesTitle_many": "Roles [{{count, number}}]",
+	"rolesTitle_other": "Roles [{{count, number}}]",
+	"userDescription": "El usuario sobre el que obtener información",
+	"userName": "usuario"
+}

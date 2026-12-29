@@ -19,6 +19,9 @@ export default defineConfig({
 		exclude: ['Events']
 	},
 	modules: [
+		// The broker has no `/register` entrypoint for the CLI to import: this registers it, with the options of
+		// `createClient()`. Cache, gateway, sharder and scheduled tasks need no entry, `createClient()` constructs them.
+		'@wolfstar/plugin-broker/module',
 		[
 			// Takes the place of the `/register` import the CLI injects for `@wolfstar/plugin-logger`. evlog prints the logs
 			// itself and delivers them to the drain of `src/evlog-drain.ts` (Sentry logs), batched and retried by the
@@ -33,7 +36,12 @@ export default defineConfig({
 		'@wolfstar/shared-influx-pieces/module',
 		// A span for every command and handler (not autocomplete), the parent of the spans of what it runs. The SDK is
 		// started by the preload the `start` script loads, and without it the spans cost nothing:
-		'@wolfstar/plugin-opentelemetry/module'
+		'@wolfstar/plugin-opentelemetry/module',
+		// These have no `/register` entrypoint, so the CLI does not load them by itself: without their module the bot
+		// starts with no API, no translations and no subcommands:
+		'@wolfstar/plugin-api/module',
+		'@wolfstar/plugin-i18next/module',
+		'@wolfstar/plugin-subcommands-advanced/module'
 	],
 	tsdown: {
 		plugins: [alias({ entries: aliasEntries })],

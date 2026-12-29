@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { resolveSchemaStep, resolveMigrationUrl, shouldDeploy } from '../scripts/deploy.ts';
+import { readMigrationGraph } from '../scripts/check-migrations.ts';
+import { resolveSchemaStep, resolveMigrationUrl, resolveSignature, shouldDeploy } from '../scripts/deploy.ts';
 
 describe('deploy step', () => {
 	describe('resolveMigrationUrl', () => {
@@ -18,15 +19,33 @@ describe('deploy step', () => {
 
 	describe('resolveSchemaStep', () => {
 		test('GIVEN no tables THEN the schema is applied', () => {
-			expect(resolveSchemaStep({ hasGuild: false, hasMarker: false })).toBe('apply');
+			expect(resolveSchemaStep({ hasGuild: false, hasSignature: false })).toBe('apply');
 		});
 
 		test('GIVEN a signed database THEN only the migrations run', () => {
-			expect(resolveSchemaStep({ hasGuild: true, hasMarker: true })).toBe('migrate');
+			expect(resolveSchemaStep({ hasGuild: true, hasSignature: true })).toBe('migrate');
 		});
 
 		test('GIVEN tables nothing signed THEN it stops and tells why', () => {
-			expect(() => resolveSchemaStep({ hasGuild: true, hasMarker: false })).toThrow('prisma db sign');
+			expect(() => resolveSchemaStep({ hasGuild: true, hasSignature: false })).toThrow('prisma db sign');
+		});
+	});
+
+	describe('resolveSignature', () => {
+		test('GIVEN a database an older Prisma signed THEN it is signed with the new hash of the same contract', () => {
+			expect(resolveSignature('old', { old: 'new', latest: 'head' })).toBe('new');
+		});
+
+		test('GIVEN a database this Prisma signed, or none did THEN nothing is signed', () => {
+			expect(resolveSignature('new', { old: 'new' })).toBeNull();
+			expect(resolveSignature(null, { old: 'new' })).toBeNull();
+		});
+
+		test('GIVEN the hashes of the repository THEN each leads to a contract the migrations start from', async () => {
+			const renamed = JSON.parse(await readFile(new URL('../legacy/contract-hashes.json', import.meta.url), 'utf8')) as Record<string, string>;
+			const { edges } = await readMigrationGraph(new URL('../migrations/app/', import.meta.url));
+			const starts = new Set(edges.map(({ from }) => from));
+			expect(Object.values(renamed).filter((hash) => !starts.has(hash))).toEqual([]);
 		});
 	});
 

@@ -51,6 +51,8 @@ export default defineConfig({
 		setupFiles: [fromRoot('projects/bot/tests/setup.ts')],
 		globals: true,
 		passWithNoTests: true,
+		// The tests of the error paths make the bot log what failed, which is only of use when a test fails:
+		silent: 'passed-only',
 		coverage: {
 			provider: 'v8',
 			reportsDirectory: fromRoot('coverage'),

@@ -32,7 +32,7 @@ jobs:
               with:
                   persist-credentials: false
 
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 26
 
@@ -52,7 +52,7 @@ jobs:
             - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
               name: 📦 Install pnpm
 
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 26
                   cache: pnpm
@@ -75,7 +75,7 @@ jobs:
             - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
               name: 📦 Install pnpm
 
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 26
                   cache: pnpm
@@ -101,6 +101,20 @@ jobs:
         name: 🧪 Unit tests
         runs-on: ubuntu-26.04-arm
 
+        # The deploy of a database an older Prisma signed is tested on a real one, which the test makes and drops:
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env:
+                    POSTGRES_PASSWORD: postgres
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 2s
+                    --health-timeout 5s
+                    --health-retries 15
+
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -109,7 +123,7 @@ jobs:
             - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
               name: 📦 Install pnpm
 
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 26
                   cache: pnpm
@@ -128,6 +142,8 @@ jobs:
 
             - name: 🧪 Unit tests
               run: pnpm test --coverage --reporter=default --reporter=junit --outputFile=test-report.junit.xml
+              env:
+                  MIGRATION_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
 
             - name: ⬆︎ Upload test results to Codecov
               if: ${{ !cancelled() }}
@@ -162,7 +178,7 @@ jobs:
             - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
               name: 📦 Install pnpm
 
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 26
                   cache: pnpm
@@ -203,7 +219,7 @@ jobs:
             - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
               name: 📦 Install pnpm
 
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 26
                   cache: pnpm
@@ -237,6 +253,15 @@ jobs:
                   DISCORD_PUBLIC_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
                   REDIS_PASSWORD: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
+            # Discord refuses a command of more than 8000 characters when the bot registers it, and keeps the old one:
+            - name: 📏 Check the size of the commands
+              run: pnpm --filter wolfstar-bot run commands:size
+              env:
+                  NODE_ENV: test
+                  DISCORD_TOKEN: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                  DISCORD_PUBLIC_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
+                  REDIS_PASSWORD: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
     build:
         name: 🏗️ Build project
         runs-on: ubuntu-26.04-arm
@@ -249,7 +274,7 @@ jobs:
             - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
               name: 📦 Install pnpm
 
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 26
                   cache: pnpm

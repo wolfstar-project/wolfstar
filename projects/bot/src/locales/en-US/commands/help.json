@@ -11,6 +11,11 @@
 		],
 		"reminder": "The owner, the immune users and roles and I are never counted. Apps are only reported while `anti-nuke.watch-bots` is off."
 	},
+	"/antiraid": {
+		"extendedHelp": "Shows and changes the Anti-Raid, which counts the members who join. When more than `anti-raid.threshold` join within `anti-raid.window` seconds, the server goes into raid mode for `anti-raid.duration` seconds: the members who join meanwhile are held at the checkpoint of the Join Guard, or kicked with `anti-raid.kick-members`, and the log channel is told, mentioning the alert role.\n`start` and `end` start and end raid mode by hand. The allowed users and roles of the Join Guard are never held.\nRaid mode can also change the server while it lasts, each with its own setting: pause the invites and the direct messages (`anti-raid.native-block`), raise the verification level (`anti-raid.raise-verification`), lock down the channels of `moderation.lockdown-channels` (`anti-raid.lockdown`) and set a slowmode in them (`anti-raid.slowmode`). When it ends, I give back what is still as raid mode set it.",
+		"examples": ["show", "enable", "start", "end", "disable"],
+		"reminder": "The checkpoint only holds the members when the Join Guard has it on. The moderators let the held members in from the dashboard or with `/verify`."
+	},
 	"/appeal": {
 		"extendedHelp": "Reviews the appeals the members send from the website. `list` lists them, with a menu that shows the pending, accepted or denied ones, and `view` shows everything a member wrote in one. `approve` accepts an appeal, which undoes its case, and `deny` denies it: the member is told in a direct message, with the reason, and the message of the appeal changes as the buttons on it change it.\n`send`, in the thread of an appeal or with its `appeal` option, sends a direct message to the member, and leaves what was sent in the thread.\n`block` keeps a user from appealing here, which `unblock` undoes.",
 		"examples": [
@@ -79,6 +84,11 @@
 	"/dehoist": {
 		"extendedHelp": "Cleans the names of every member who hoists themselves to the top of the member list with a character such as `!` or `.` at the start of their nickname, by replacing it. The progress is shown as it goes, only to you.",
 		"reminder": "This needs **{{ManageNicknames, permissions}}**, and I only rename the members whose highest role is below mine. To clean the names as the members join or rename themselves, turn `moderation.dehoist` on in `/settings server`."
+	},
+	"/feedback": {
+		"extendedHelp": "Opens a form to write to the developers of the bot: a message, and up to three images if you want. It goes straight to the developers, who read every one.",
+		"examples": [""],
+		"reminder": "You are told it was sent only when it reached the developers."
 	},
 	"/honeypot": {
 		"extendedHelp": "Sets up a honeypot: a channel no member has a reason to write in, so whoever writes there is a spam bot or a hacked account. Their message is deleted and they are kicked, softbanned (the default) or banned, as a case of the moderation log, which for the last two deletes what they sent in the last hour; every catch is reported to the `logs` channel.\n`setup` creates the channel at the top of the list when you do not give one, and I can keep a warning in it, rename it every day and post in it so it does not look abandoned.",

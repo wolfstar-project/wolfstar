@@ -105,15 +105,7 @@ export class RequestQueue {
 		if (id.length === 0 || this.#queued.has(id)) return this.#queue;
 
 		this.#queued.add(id);
-		this.#queue = this.#queue.then(async () => {
-			try {
-				await this.#options.handle(id);
-			} catch (error) {
-				this.#options.logger.error(`${this.#options.header} Could not handle the request ${id}:`, error);
-			} finally {
-				this.#queued.delete(id);
-			}
-		});
+		this.#queue = this.#queue.then(() => this.#handle(id));
 		return this.#queue;
 	}
 
@@ -130,5 +122,15 @@ export class RequestQueue {
 		}
 
 		await Promise.all(ids.map((id) => this.enqueue(id)));
+	}
+
+	async #handle(id: string): Promise<void> {
+		try {
+			await this.#options.handle(id);
+		} catch (error) {
+			this.#options.logger.error(`${this.#options.header} Could not handle the request ${id}:`, error);
+		} finally {
+			this.#queued.delete(id);
+		}
 	}
 }

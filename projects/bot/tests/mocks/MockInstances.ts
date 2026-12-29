@@ -1,7 +1,5 @@
-// Registers `container.i18n` on the client, the Stars CLI injects this import in `src/main.ts`:
-import '@wolfstar/plugin-i18next/register';
-
-import { Command, container } from '@wolfstar/http-framework';
+import { Client, Command, container } from '@wolfstar/http-framework';
+import i18nPlugin from '@wolfstar/plugin-i18next/plugin';
 import { Attachment, CollectionCache, Embed, GatewayClient } from '@wolfstar/plugin-gateway';
 import type { Cache, Guild, GuildMember, Message, RawAPIType, Role, StructureMixin, User } from '@wolfstar/plugin-gateway';
 import {
@@ -23,6 +21,10 @@ import {
 	type APIUser
 } from 'discord-api-types/v10';
 import { fileURLToPath } from 'node:url';
+
+// Registers `container.i18n` on every client, as the `/register` import the CLI injects in `src/main.ts` does,
+// through the object plugin, since that entrypoint uses the deprecated class hooks:
+Client.plugins.use(i18nPlugin());
 
 /**
  * The client the tests run against: a real `GatewayClient` that is never started, so it has no shard, no HTTP server

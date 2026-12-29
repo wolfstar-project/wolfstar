@@ -22,7 +22,9 @@ const RelayedTypes: ReadonlySet<ShardMessageType> = new Set<ShardMessageType>([
 	'roleRulesUpdate',
 	'joinGuardUpdate',
 	'onboardingUpdate',
-	'antiNukeUpdate'
+	'antiNukeUpdate',
+	'antiRaidUpdate',
+	'guildDataDeleted'
 ]);
 
 /**
@@ -118,6 +120,7 @@ export async function startWorkerMessageRelay() {
 		if (connected) {
 			container.logger.warn('[Broker] The channel of the workers connected again, every cached copy is dropped.');
 			dispatchShardMessage({ type: 'settingsInvalidateAll' });
+			if (worker) dispatchShardMessage({ type: 'workerMessagesMissed' });
 		}
 		connected = true;
 	});

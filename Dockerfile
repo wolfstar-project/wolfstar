@@ -46,8 +46,6 @@ FROM base AS manifests
 COPY --chown=node:node pnpm-lock.yaml .
 COPY --chown=node:node pnpm-workspace.yaml .
 COPY --chown=node:node package.json .
-# The patches `pnpm-workspace.yaml` lists are applied on install:
-COPY --chown=node:node patches/ patches/
 # pnpm runs the root `prepare` script on install; .husky/install.mjs is what
 # reads CI=true to opt out, so it has to exist.
 COPY --chown=node:node .husky/ .husky/
@@ -130,6 +128,8 @@ COPY --chown=node:node projects/database/legacy/ projects/database/legacy/
 COPY --chown=node:node projects/database/migrations/ projects/database/migrations/
 COPY --chown=node:node projects/database/scripts/ projects/database/scripts/
 COPY --chown=node:node projects/database/src/contract.prisma projects/database/src/contract.prisma
+# The codec of the typed JSON columns, which `prisma.config.ts` imports:
+COPY --chown=node:node projects/database/src/typed-json/ projects/database/src/typed-json/
 COPY --chown=node:node --from=builder /usr/src/app/projects/database/src/generated/prisma projects/database/src/generated/prisma
 
 RUN chown node:node /usr/src/app/

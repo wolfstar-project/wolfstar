@@ -15,6 +15,7 @@ export const Tables = [
 	'GuildHoneypot',
 	'GuildJoinGuard',
 	'GuildAntiNuke',
+	'GuildAntiRaid',
 	'GuildOnboarding',
 	'GuildLogs',
 	'GuildLogsOptions',
@@ -35,7 +36,7 @@ export type TableRow<Table extends TableName> = (typeof models)['public'][Table]
  * How a value is converted between a setting and its column:
  * - `value`: stored as-is (strings, numbers, booleans, enums, JSON);
  * - `snowflake`: a nullable `BigInt` column, a `string | null` setting;
- * - `snowflakes`: a `BigInt[]` column, a `string[]` setting;
+ * - `snowflakes`: a `BigInt[]` or `BigInt?[]` column, a `string[]` setting;
  * - `boolean`: a nullable `Boolean` column (`enabled`) read as `false` when unset.
  */
 export type ColumnKind = 'value' | 'snowflake' | 'snowflakes' | 'boolean';
@@ -55,7 +56,7 @@ export type SettingValue<Value, Kind extends ColumnKind> = Kind extends 'snowfla
 		? Snowflake | Extract<Value, null>
 		: never
 	: Kind extends 'snowflakes'
-		? [Value] extends [readonly bigint[]]
+		? [Value] extends [ReadonlyArray<bigint | null>]
 			? Snowflake[]
 			: never
 		: Kind extends 'boolean'
@@ -63,7 +64,7 @@ export type SettingValue<Value, Kind extends ColumnKind> = Kind extends 'snowfla
 				? boolean
 				: never
 			: Value extends ReadonlyArray<infer Element>
-				? Element[]
+				? Array<NonNullable<Element>>
 				: Value;
 
 type ColumnEntries<Table extends TableName> = Record<
@@ -161,6 +162,19 @@ export const Columns = {
 		antiNukeWatchBots: ['watchBots', 'value'],
 		antiNukeImmuneUsers: ['immuneUsers', 'snowflakes'],
 		antiNukeImmuneRoles: ['immuneRoles', 'snowflakes']
+	}),
+	...columns('GuildAntiRaid', {
+		antiRaidEnabled: ['enabled', 'value'],
+		antiRaidLogChannel: ['logChannelId', 'snowflake'],
+		antiRaidAlertRole: ['alertRoleId', 'snowflake'],
+		antiRaidThreshold: ['threshold', 'value'],
+		antiRaidWindow: ['window', 'value'],
+		antiRaidDuration: ['duration', 'value'],
+		antiRaidKickMembers: ['kickMembers', 'value'],
+		antiRaidNativeBlock: ['nativeBlock', 'value'],
+		antiRaidLockdown: ['lockdown', 'value'],
+		antiRaidRaiseVerification: ['raiseVerification', 'value'],
+		antiRaidSlowmode: ['slowmode', 'value']
 	}),
 	// Only the switch: the log channel, the message and the stages are written with the revision of the row, see
 	// `settings/onboarding/storage.ts`.

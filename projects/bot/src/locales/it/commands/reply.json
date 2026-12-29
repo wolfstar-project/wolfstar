@@ -1,0 +1,15 @@
+{
+	"choose": "Hai più di un ricorso in attesa, scegline uno con l'opzione `appeal`.",
+	"description": "Rispondi allo staff di un server in merito al tuo ricorso.",
+	"failed": "Non sono riuscito a consegnarlo allo staff. Il server potrebbe aver rimosso me o la discussione relativa al tuo ricorso.",
+	"name": "risposta",
+	"none": "Non hai nessun ricorso in attesa di una decisione.",
+	"notFound": "Questo non è uno dei tuoi ricorsi in attesa di una decisione.",
+	"noThread": "Il tuo ricorso è in attesa di una decisione, ma questo server non accetta risposte. Lo staff ti scriverà qui.",
+	"optionsAppealDescription": "Il ricorso, quando ne hai più di uno in attesa.",
+	"optionsAppealName": "ricorso",
+	"optionsMessageDescription": "Cosa dire al personale.",
+	"optionsMessageName": "messaggio",
+	"posted": "{{user}} ha risposto:\n>>> {{message}}",
+	"sent": "Consegnato al personale."
+}

@@ -62,6 +62,22 @@ export interface ShardMessages {
 	antiNukeUpdate: { guildId: string };
 
 	/**
+	 * The bot changed the Anti-Raid of a guild (its settings or its raid mode), the others drop their cached copy.
+	 */
+	antiRaidUpdate: { guildId: string };
+
+	/**
+	 * The data of a guild the bot was removed from was deleted, the others drop everything they cached of it.
+	 */
+	guildDataDeleted: { guildId: string };
+
+	/**
+	 * This worker was disconnected from the others, so what they told it meanwhile is lost, a `guildDataDeleted` included.
+	 * It is only handled in the process, along with `settingsInvalidateAll`.
+	 */
+	workerMessagesMissed: Record<never, never>;
+
+	/**
 	 * The website asked the join guard for something, which the shard manager hears and hands to the first shard.
 	 */
 	joinGuardRequest: { requestId: string };

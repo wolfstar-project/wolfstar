@@ -1,0 +1,29 @@
+{
+	"helpAllFlag": "Mostrando una categoría por página. ¿Tienes problemas con el contenido insertado? Ejecuta `{{prefix}}help --all` para obtener una lista completa por MD.",
+	"helpCommandCount_one": "{{count, number}} comando",
+	"helpCommandCount_many": "{{count, number}} comandos",
+	"helpCommandCount_other": "{{count, number}} comandos",
+	"helpData": {
+		"footer": "Ayuda de comandos para {{footerName}}",
+		"title": "{{titleDescription}}"
+	},
+	"helpDescription": "Muestra todos los comandos o la descripción de uno.",
+	"helpDm": "📥 | La lista de comandos a los que tienes acceso se ha enviado a tus mensajes directos.",
+	"helpExtended": {
+		"examples": ["--cat", "--all", "Moderación", "12", "ayuda"],
+		"extendedHelp": "El comando de ayuda muestra una lista paginada de todos los comandos por categorías, o la información ampliada de un comando si se especifica.\n\nSi usas `--categories` o `--cat`, puedes obtener la lista de todas las categorías y la cantidad de comandos que tiene cada una.",
+		"reminder": "El comando de ayuda **solo** muestra los comandos que puedes usar. Para ver la lista completa, visita <https://wolfstar.rocks/commands>.",
+		"usages": ["--cat/--categorías", "--all", "NombreCategoría", "Página", "NombreDelComando"]
+	},
+	"helpNodm": "{{REDCROSS}} | Tienes los mensajes directos desactivados, así que no pude enviarte la lista de comandos.",
+	"v7Description": "Obtiene la información sobre Skyra v7",
+	"v7Extended": {
+		"extendedHelp": "Este es un comando **oculto** utilizado exclusivamente para enviar un aviso a todos los que intenten usar comandos que se hayan eliminado según los planes de [WolfStar v7](https://wolfstar.notion.site/wolfstar)."
+	},
+	"v7NayreMessage": "¡Hola! Gracias por usar este comando, sin embargo, fue eliminado y será rediseñado como parte del RPG Acryss de Nayre, tal como se menciona en los planes de [Skyra v7](https://skyra.notion.site/skyra/Skyra-v7-922ba06004654142a7b63347a92513a8).\n\nLamentamos las molestias y gracias por usar WolfStar. 💖",
+	"v7SkyraDescription": "Obtiene la información sobre WolfStar v7",
+	"v7SkyraExtended": {
+		"extendedHelp": "Este es un comando **oculto** utilizado exclusivamente para enviar un aviso a todos los que intenten usar comandos que se hayan eliminado según los planes de [Skyra v7](https://skyra.notion.site/skyra/Skyra-v7-922ba06004654142a7b63347a92513a8)."
+	},
+	"v7SkyraMessage": "¡Hola! Gracias por usar este comando, sin embargo, fue eliminado debido a los planes de [Skyra v7](https://skyra.notion.site/skyra/Skyra-v7-922ba06004654142a7b63347a92513a8). El enlace incluye una explicación de por qué se eliminó `{{command}}`.\n\nLamentamos las molestias y gracias por usar WolfStar. 💖"
+}
