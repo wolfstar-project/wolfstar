@@ -1,6 +1,5 @@
 import type { DeepReadonly, PickByValue } from '@sapphire/utilities';
-import type { APIGuildMember } from 'discord-api-types/v10';
-import type { Snowflake } from 'discord-api-types/v10';
+import type { APIGuildMember, Snowflake } from 'discord-api-types/v10';
 import type { Models } from '../index.js';
 import type { StoredGuildData } from './columns.js';
 import type { Access } from './access.js';
