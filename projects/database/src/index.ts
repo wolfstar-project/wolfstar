@@ -1,10 +1,11 @@
-import 'varlock/auto-load';
-import { createDatabase } from './client.js';
+import type { createDatabase } from './client.js';
 import type { Contract, Models } from './generated/prisma/contract.js';
 
-export const db = createDatabase(process.env.DATABASE_URL ?? '');
-
-export type Database = typeof db;
+/**
+ * The client of the database. The instance is `db` of `wolfstar-database/client`, apart from this entry so that what
+ * only needs the types, the constants or the queries does not load the runtime of Prisma, which takes seconds.
+ */
+export type Database = ReturnType<typeof createDatabase>;
 
 export type { Contract, Models };
 

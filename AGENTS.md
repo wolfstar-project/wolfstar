@@ -104,7 +104,7 @@ Configuration is described by [Varlock](https://varlock.dev) schemas instead of 
 
 ## Database
 
-- **ORM:** Prisma ORM 8 (`@prisma/orm-postgres`), accessed via `db` exported from `projects/database`
+- **ORM:** Prisma ORM 8 (`@prisma/orm-postgres`), accessed via `db` of `wolfstar-database/client`. It is apart from the main entry of `wolfstar-database`, whose types, constants and queries do not load the runtime of Prisma: it takes about 2 seconds, which every test file paid when the main entry made `db`. Only `lib/setup/prisma.ts` imports it
 - **Contract:** `projects/database/src/contract.prisma`
 - **Generated client:** `projects/database/src/generated/prisma/`
 - **Prisma config:** `projects/database/prisma.config.ts`
@@ -203,7 +203,7 @@ InfluxDB and Redis in `compose.dev.yaml` are optional. For local dev without Inf
 | Pull translations        | `pnpm tolgee:pull`                |
 | Push translations        | `pnpm tolgee:push`                |
 
-Unit tests import `#lib/setup` via `tests/setup.ts`, which loads `src/lib/setup/prisma.ts` and constructs `PrismaPg` from `process.env.DATABASE_URL`, so tests require a `DATABASE_URL`/PostgreSQL connection. They do not require a `DISCORD_TOKEN` because mocked Discord is provided by `tests/setup.ts` and `tests/mocks/MockInstances.ts`. Full bot startup requires a valid `DISCORD_TOKEN` and `DISCORD_PUBLIC_KEY`, see [Environment (Varlock)](#environment-varlock).
+Unit tests need no database: `tests/setup.ts` only loads the environment, and a test that needs the client, its caches, `container.rest` or `container.i18n` imports them from `tests/mocks/MockInstances.ts`. Every test file runs in a process of its own, so `pnpm test` wraps Vitest in `NODE_ENV=test varlock run`: the environment is resolved once, and `varlock/auto-load` in each file reuses it instead of running the CLI again (about 150ms a file). Full bot startup requires a valid `DISCORD_TOKEN` and `DISCORD_PUBLIC_KEY`, see [Environment (Varlock)](#environment-varlock).
 
 ### REST API
 

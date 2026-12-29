@@ -13,7 +13,7 @@
 		"stars": "pnpm --filter wolfstar-bot exec stars",
 		"prisma:generate": "pnpm --filter wolfstar-database prisma:generate",
 		"clean": "pnpm -r run clean",
-		"test": "vitest run --config vitest.config.ts",
+		"test": "NODE_ENV=test varlock run -- vitest run --config vitest.config.ts",
 		"lint:fix": "oxlint --fix && oxfmt",
 		"lint": "oxlint && oxfmt --check",
 		"typecheck": "golar typecheck",

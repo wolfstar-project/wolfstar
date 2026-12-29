@@ -7,7 +7,7 @@ const __dirname = dirname(__filename);
 import alias from '@rollup/plugin-alias';
 
 export default defineConfig({
-	entry: ['src/index.ts'],
+	entry: ['src/index.ts', 'src/client.ts'],
 	format: 'esm',
 	plugins: [
 		alias({
