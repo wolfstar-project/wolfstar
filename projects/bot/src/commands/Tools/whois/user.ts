@@ -2,14 +2,13 @@ import type { GuildChatInputInteraction, TranslationKey } from '#lib/structures/
 import { translateKey } from '#lib/structures/commands/utils';
 import { resolveOnErrorCodes } from '#common';
 import { fetchModerationMember } from '#lib/moderation/common/members';
-import { months, seconds } from 'wolfstar-shared';
-import { escapeWhoisText, readWhoisPreferences, type WhoisPreferences } from '#lib/structures/whois/profile';
+import { months, seconds, PermissionsBits } from 'wolfstar-shared';
+import { escapeWhoisText, readWhoisPreferences } from '#lib/structures/whois/profile';
 import { Colors } from '#utils/constants';
 import { Emojis } from '#utils/emojis';
 import { formatGuildTimestamp, getUserBadgesString } from '#utils/functions';
 import { renderWhoisUser } from '#lib/structures/whois/render';
-import type { WhoisIdentity, WhoisSection } from '#lib/structures/whois/profile';
-import { PermissionsBits } from 'wolfstar-shared';
+import type { WhoisIdentity, WhoisPreferences, WhoisSection } from '#lib/structures/whois/profile';
 import { getTag } from '#utils/util';
 import { time, TimestampStyles, userMention, roleMention } from '@discordjs/builders';
 import type { GuildMember, User } from '@wolfstar/plugin-gateway';

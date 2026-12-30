@@ -1,8 +1,16 @@
 import type { SchemaGroup } from '#lib/database/settings/schema/SchemaGroup';
 import type { SchemaKey } from '#lib/database/settings/schema/SchemaKey';
-import { getConfigurableGroups, getConfigurableKeys, reset, writeSettings, type SchemaDataKey, type Serializer } from '#lib/database';
+import {
+	getConfigurableGroups,
+	getConfigurableKeys,
+	reset,
+	writeSettings,
+	type SchemaDataKey,
+	type Serializer,
+	fetchUserReportEnabled,
+	toggleUserReportEnabled
+} from '#lib/database';
 import { type ReadonlyGuildData } from 'wolfstar-database';
-import { fetchUserReportEnabled, toggleUserReportEnabled } from '#lib/database';
 import { canManageServerSettingsFrom, CommandPermissionLevel, hasCommandPermissionLevel } from '#lib/structures/commands/permissions';
 import { isHoneypotSettingsWrite, writeHoneypotSettings } from '#lib/moderation/honeypot/settings';
 import { AntiNukeDenialKeys, readAntiNukeWriteDenial } from '#lib/moderation/antinuke/access';
@@ -37,8 +45,7 @@ import {
 	resolveSettingGroup,
 	type SettingsMenuAction
 } from '#lib/structures/settings-menu';
-import { getModalValue, getModalValues } from 'wolfstar-shared';
-import { TimeZoneGroups, type TimeZoneGroup } from 'wolfstar-shared';
+import { getModalValue, getModalValues, TimeZoneGroups, type TimeZoneGroup } from 'wolfstar-shared';
 import { InteractionHandler, ModalSubmitInteraction, container } from '@wolfstar/http-framework';
 import { MessagePrompter, getDefaultExpiredReply } from '@wolfstar/http-framework-utilities';
 import { renderStatus } from '#utils/status';
