@@ -13,7 +13,7 @@ const directory = mkdtempSync(join(tmpdir(), 'wolfstar-commands-'));
 const file = join(directory, 'commands.json');
 
 try {
-	const result = spawnSync(process.execPath, ['--import', './scripts/commandsDump.ts', 'dist/main.mjs'], {
+	const result = spawnSync(process.execPath, ['--import', new URL('commandsDump.ts', import.meta.url).href, 'dist/main.mjs'], {
 		cwd: root,
 		env: { ...process.env, COMMANDS_DUMP_FILE: file, STARS_COMMANDS_DUMP: '1' },
 		stdio: ['ignore', 'ignore', 'inherit']
