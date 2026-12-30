@@ -1,7 +1,6 @@
 import { readSettings } from '#lib/database';
 import { createTranslator, type TranslationKey, type Translator } from '#lib/structures/commands/utils';
-import { toPermissionsArray } from 'wolfstar-shared';
-import { seconds } from 'wolfstar-shared';
+import { toPermissionsArray, seconds } from 'wolfstar-shared';
 import { Colors, LongWidthSpace } from '#utils/constants';
 import { getChangedByLine } from '#lib/moderation/audit/executors';
 import { getLogger } from '#utils/functions';

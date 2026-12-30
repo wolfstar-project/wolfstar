@@ -1,11 +1,15 @@
 import { readSettings } from '#lib/database';
-import { readHoneypotNotice, refreshHoneypotNotice, removeHoneypotNotice, withHoneypotLock } from '#lib/moderation/honeypot/channel';
+import {
+	readHoneypotNotice,
+	refreshHoneypotNotice,
+	removeHoneypotNotice,
+	withHoneypotLock,
+	readHoneypotNotices
+} from '#lib/moderation/honeypot/channel';
 import { followHoneypotSettings, planHoneypotNoticeReconcile, reconcileHoneypotNotices } from '#lib/moderation/honeypot/dashboard';
-import { readHoneypotNotices } from '#lib/moderation/honeypot/channel';
-import { fetchHoneypotChannels } from 'wolfstar-database';
+import { fetchHoneypotChannels, getDefaultGuildSettings, type ReadonlyGuildData } from 'wolfstar-database';
 import { Events } from '#lib/types/Enums';
 import { container } from '@wolfstar/http-framework';
-import { getDefaultGuildSettings, type ReadonlyGuildData } from 'wolfstar-database';
 
 vi.mock('#lib/database', () => ({ readSettings: vi.fn() }));
 vi.mock('#lib/moderation/common', () => ({ fetchGuildT: vi.fn(async () => (key: string) => key) }));

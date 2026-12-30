@@ -1,9 +1,8 @@
-import { submitReportOutcome } from '#lib/moderation/reports/submit';
+import { submitReportOutcome, getReportDenial } from '#lib/moderation/reports/submit';
 import { renderStatus } from '#utils/status';
 import type { ReportSubject } from '#lib/moderation/reports/pending';
 import { savePendingReport } from '#lib/moderation/reports/pending';
 import { renderReportModal, ReportReasonMaximumLength } from '#lib/moderation/reports/render';
-import { getReportDenial } from '#lib/moderation/reports/submit';
 import { createTranslator, type GuildChatInputInteraction, type Translator } from '#lib/structures/commands/utils';
 import { getTag } from '#utils/util';
 import { Command, RegisterCommand, RegisterMessageCommand, RegisterUserCommand, type TransformedArguments } from '@wolfstar/http-framework';

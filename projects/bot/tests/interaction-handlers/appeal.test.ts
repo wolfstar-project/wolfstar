@@ -1,8 +1,7 @@
 import { statusContaining } from '../mocks/status';
 import { settleAppeal } from '#lib/moderation/appealService';
 import { UserInteractionHandler } from '#root/interaction-handlers/appeal';
-import { ModalSubmitInteraction } from '@wolfstar/http-framework';
-import { container } from '@wolfstar/http-framework';
+import { ModalSubmitInteraction, container } from '@wolfstar/http-framework';
 import { MessageFlags } from 'discord-api-types/v10';
 import { fetchAppeal } from 'wolfstar-database';
 

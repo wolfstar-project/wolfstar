@@ -1,10 +1,9 @@
 import { floatPromise } from '#common';
-import { andMix, days, seconds, type BooleanFn } from 'wolfstar-shared';
+import { andMix, days, seconds, type BooleanFn, urlRegex } from 'wolfstar-shared';
 import { readSettings } from '#lib/database';
 import { bulkDeleteChannelMessages, fetchChannelMessages } from '#lib/moderation/cleanup/messages';
 import { CommandPermissionLevel, getCommandPermissionDenial } from '#lib/structures/commands/permissions';
 import { createTranslator, type GuildChatInputInteraction } from '#lib/structures/commands/utils';
-import { urlRegex } from 'wolfstar-shared';
 import { deleteMessage } from '#utils/functions';
 import { resolveTimeSpan } from '#utils/resolvers';
 import { renderStatus } from '#utils/status';
