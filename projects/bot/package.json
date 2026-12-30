@@ -64,7 +64,7 @@
 		"@wolfstar/start-banner": "^2.1.6",
 		"colorette": "^2.0.20",
 		"confusables": "^1.1.1",
-		"diff": "^9.0.0",
+		"diff": "^10.0.1",
 		"discord-api-types": "^0.38.64",
 		"evlog": "^2.41.0",
 		"gradient-string": "^3.0.0",
