@@ -10,7 +10,4 @@ permissions:
 
 jobs:
     label_sync:
-        uses: sapphiredev/.github/.github/workflows/reusable-labelsync.yml@main
-        with:
-            merge-labels: true
-            repository-overwrite-labels: wolfstar-project/wolfstar
+        uses: wolfstar-project/.github/.github/workflows/reusable-labelsync.yml@main

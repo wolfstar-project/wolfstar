@@ -1,3 +1,0 @@
-- name: automerge
-  description: Kodiak merges this pull request once its checks pass
-  color: '0e8a16'
