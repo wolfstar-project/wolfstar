@@ -254,14 +254,16 @@ One migration, planned for the DDL and finished by hand with `rawSql` for the co
   `Trust` stage, `Flagged`, enabled, at position 0 with the others moved by one: time limit `checkpoint_timeout`,
   failure `Kick` (`None` when the timeout was 0), no attempts limit that matters.
 - **Members**, one row each, by what they are in when the migration runs:
-    - a `JoinGuardCheckpoint` row is carried as it is, a `Waiting` one on the `Trust` stage with its `expiresAt`. It
-      wins over the Onboarding rows of the same member, who starts the next stage once they pass the `Trust` one;
+    - the latest `JoinGuardCheckpoint` row of a member is carried, a `Waiting` one on the `Trust` stage with its
+      `expiresAt`. One with no deadline gets the limit of the stage, counted from the migration. It wins over the
+      Onboarding rows of the same member, who starts the next stage once they pass the `Trust` one;
     - a member who waits on an Onboarding stage is `Waiting` on it, with their attempts and the time they started;
-    - a member whose Onboarding rows are passed and who has an enabled stage left is `Waiting` on the first stage
-      they did not pass, its time limit starting at the migration. Without this they would be stranded: verified on
-      paper, with a stage to pass and a button that says they are done;
-    - a member who passed every enabled stage in the last 7 days is `Verified`, and one whose latest row failed is
-      `Failed`, so the counts of the week are right. Older resolved rows are not carried.
+    - a member whose Onboarding rows are passed is `Waiting` on the first enabled stage they did not pass, **without a
+      deadline**, when that stage existed when they passed the others. Nobody told them about it, so a deadline from
+      the migration could kick a member who was in the server for months. A stage added later does not hold them:
+      they are `Verified`;
+    - a member who passed every enabled stage is `Verified`, and one whose latest row failed is `Failed`, or `Kicked`
+      when the stage kicks. The latest row is carried whatever its age, so the button knows who is in already.
 - **Requests**: none. A request that is not done when the migration runs is refused by the site's own timeout, and
   the member presses again.
 
