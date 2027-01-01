@@ -674,6 +674,16 @@ describe('the switch and the start of the bot', () => {
 		expect(ModerationActions.kick.apply).not.toHaveBeenCalled();
 	});
 
+	test('GIVEN a Trust stage made after the checkpoint let the member in THEN they still have to pass it', async () => {
+		const passedAt = Date.now() - minute;
+		setStages(createStage('1'), createStage('8', { challenge: 'Trust', createdAt: passedAt + 1000 }));
+		const row = addRow(createRow());
+		vi.mocked(fetchLegacyVerificationPasses).mockResolvedValueOnce([{ guildId, userId, stage: { kind: 'Trust' }, passedAt }]);
+
+		expect(await carryLegacyVerificationPasses(() => true)).toBe(0);
+		expect(table.get(row.id)).toEqual(row);
+	});
+
 	test.each([
 		['before they joined again', { passedAt: 1 }, undefined],
 		['and is on already', {}, ['1']],

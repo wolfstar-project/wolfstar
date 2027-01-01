@@ -325,7 +325,9 @@ function carryPassesOfMember(guildId: Snowflake, userId: Snowflake, passes: Read
 		const { stages } = await fetchGuildVerificationConfig(guildId);
 		const passedStages = new Set(row.passedStages);
 		for (const { stage, passedAt } of passes) {
-			const stageId = stage.kind === 'Stage' ? stage.id : stages.find(({ challenge }) => challenge === 'Trust')?.id;
+			// The migration made the Trust stage of the checkpoint before this pass. One made since is another check:
+			const stageId =
+				stage.kind === 'Stage' ? stage.id : stages.find(({ challenge, createdAt }) => challenge === 'Trust' && createdAt <= passedAt)?.id;
 			// What they passed before they left and joined again does not count:
 			if (stageId !== undefined && passedAt >= (member.joinedTimestamp ?? 0)) {
 				passedStages.add(stageId);
