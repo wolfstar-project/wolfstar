@@ -3,6 +3,7 @@ import { scheduleVerificationJob } from '#lib/verification/jobs';
 import {
 	beginVerificationLocked,
 	failVerificationStageLocked,
+	fetchCurrentVerificationRow,
 	fetchVerificationGuildMember,
 	resolveLetInByHand,
 	settleVerificationLocked
@@ -12,12 +13,13 @@ import { container } from '@wolfstar/http-framework';
 import type { Snowflake } from 'discord-api-types/v10';
 import {
 	fetchGuildIdsWithWaitingVerificationMembers,
+	fetchLegacyVerificationPasses,
 	fetchUncopiedVerificationMembers,
 	fetchVerificationMember,
 	fetchWaitingVerificationMembers,
 	updateWaitingVerificationMember
 } from 'wolfstar-database';
-import type { VerificationMember } from 'wolfstar-database';
+import type { LegacyVerificationPass, VerificationMember } from 'wolfstar-database';
 
 /**
  * What the job of a row found:
@@ -278,6 +280,61 @@ export async function carryUncopiedVerificationMembers(isOwnGuild: (guildId: Sno
 		}
 	}
 	return carried;
+}
+
+/**
+ * Keeps what the members who wait passed on the bot of before the merge after the migration copied their rows: they would
+ * have to pass it again, and the deadline of a stage they passed would remove them. Run it before
+ * {@linkcode restoreVerificationTimeLimits}, which then moves each of them to the stage they have to pass now.
+ *
+ * @param isOwnGuild - Whether this process has a guild, with the sharder on.
+ * @returns How many members passed something.
+ */
+export async function carryLegacyVerificationPasses(isOwnGuild: (guildId: Snowflake) => boolean): Promise<number> {
+	const passes = (await fetchLegacyVerificationPasses(container.prisma.orm, Date.now() - UncopiedWindow)).filter(({ guildId }) =>
+		isOwnGuild(guildId)
+	);
+	let carried = 0;
+	for (const [guildId, ofGuild] of Map.groupBy(passes, (pass) => pass.guildId)) {
+		const waiting = new Set((await fetchWaitingVerificationMembers(container.prisma.orm, guildId)).map((row) => row.userId));
+		for (const [userId, ofMember] of Map.groupBy(ofGuild, (pass) => pass.userId)) {
+			if (!waiting.has(userId)) {
+				continue;
+			}
+
+			try {
+				if (await carryPassesOfMember(guildId, userId, ofMember)) {
+					carried++;
+				}
+			} catch (error) {
+				container.logger.error(`[Verification] Could not carry what the member ${userId} of ${guildId} passed:`, error);
+			}
+		}
+	}
+	return carried;
+}
+
+function carryPassesOfMember(guildId: Snowflake, userId: Snowflake, passes: ReadonlyArray<LegacyVerificationPass>): Promise<boolean> {
+	return withVerificationMemberLock(guildId, userId, async () => {
+		const member = await fetchVerificationGuildMember(guildId, userId);
+		const row = member === null ? null : await fetchCurrentVerificationRow(member, userId);
+		if (member === null || row?.status !== 'Waiting') {
+			return false;
+		}
+
+		const { stages } = await fetchGuildVerificationConfig(guildId);
+		const passedStages = new Set(row.passedStages);
+		for (const { stage, passedAt } of passes) {
+			const stageId = stage.kind === 'Stage' ? stage.id : stages.find(({ challenge }) => challenge === 'Trust')?.id;
+			// What they passed before they left and joined again does not count:
+			if (stageId !== undefined && passedAt >= (member.joinedTimestamp ?? 0)) {
+				passedStages.add(stageId);
+			}
+		}
+		return (
+			passedStages.size > row.passedStages.length && updateWaitingVerificationMember(container.prisma, row, { passedStages: [...passedStages] })
+		);
+	});
 }
 
 /**

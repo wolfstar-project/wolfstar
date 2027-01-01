@@ -144,15 +144,22 @@ export async function advanceVerificationLocked(member: GuildMember, config: Gui
 }
 
 /**
+ * How long after they joined a member with no row still counts as one who is joining.
+ */
+const RecentJoin = 86_400_000;
+
+/**
  * Starts the stage of a member who completed Discord's onboarding, when they wait on one that starts then.
  *
- * @remarks A member who joined with the module on has a row, so one with no row was there before it: nothing starts for
- * them, and no time limit ever removes them. The gateway may not know what an update of a member changed, so any update
- * can end up here.
+ * @remarks A member who joined with the module on has a row. One with no row was there before it, and no time limit ever
+ * removes them: nothing starts, but for who joined less than a day ago and completes the onboarding now. The bot did not
+ * see them join, or the one of before the merge did, which made their row only at this point.
  *
+ * @param completedNow - Whether this update is the one that completed the onboarding. The gateway may not know what an
+ * update of a member changed, so any update can end up here.
  * @returns Where the member is, `null` when nothing started.
  */
-export async function startAfterNativeOnboarding(guildId: Snowflake, userId: Snowflake): Promise<VerificationStep | null> {
+export async function startAfterNativeOnboarding(guildId: Snowflake, userId: Snowflake, completedNow: boolean): Promise<VerificationStep | null> {
 	const config = await readVerificationConfig(guildId);
 	if (!config.settings.verificationEnabled || !config.stages.some((stage) => stage.enabled && stage.trigger === 'NativeOnboarding')) {
 		return null;
@@ -160,8 +167,15 @@ export async function startAfterNativeOnboarding(guildId: Snowflake, userId: Sno
 
 	return withVerificationMemberLock(guildId, userId, async () => {
 		const member = await fetchVerificationGuildMember(guildId, userId);
-		const row = member === null ? null : await fetchCurrentVerificationRow(member, userId);
-		if (member === null || row?.status !== 'Waiting' || row.stageStartedAt !== null) {
+		if (member === null) {
+			return null;
+		}
+
+		const row = await fetchCurrentVerificationRow(member, userId);
+		if (row === null) {
+			return completedNow && isJoiningWithNoRow(member, userId, config) ? beginVerificationLocked(member, config) : null;
+		}
+		if (row.status !== 'Waiting' || row.stageStartedAt !== null) {
 			return null;
 		}
 		if (getCurrentStage(config.stages, row)?.trigger !== 'NativeOnboarding') {
@@ -169,6 +183,16 @@ export async function startAfterNativeOnboarding(guildId: Snowflake, userId: Sno
 		}
 		return settleVerificationLocked(member, config, row, { start: true });
 	});
+}
+
+function isJoiningWithNoRow(member: GuildMember, userId: Snowflake, config: GuildVerificationConfig): boolean {
+	const first = getCurrentStage(config.stages, { flag: null, passedStages: [], stageId: null });
+	return (
+		first?.trigger === 'NativeOnboarding' &&
+		member.joinedTimestamp !== null &&
+		Date.now() - member.joinedTimestamp < RecentJoin &&
+		!isVerificationAllowed(config.settings, userId, member.roles.ids)
+	);
 }
 
 /**

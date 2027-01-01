@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Client } from 'pg';
 import { createDatabase } from '../src/client.ts';
-import { fetchUncopiedVerificationMembers } from '../src/settings/verification/carry.ts';
+import { fetchLegacyVerificationPasses, fetchUncopiedVerificationMembers } from '../src/settings/verification/carry.ts';
 import {
 	countVerificationMembers,
 	createVerificationMember,
@@ -406,6 +406,25 @@ describe.skipIf(!serverUrl)('the migration that makes the Join Guard and the Onb
 
 			await createVerificationMember(db, { guildId, userId: '911', flag: null, state: { stage: trust, startedAt: 1, expiresAt: null } });
 			expect(await read()).toMatchObject([{ userId: '912' }]);
+		});
+
+		test('GIVEN what members passed in the old modules THEN the late passes are read, with the checkpoint as the Trust stage', async () => {
+			const [{ id }] = await read<{ id: string }>(
+				`INSERT INTO "GuildOnboardingStage" (guild_id, name, position, trigger, challenge, max_attempts, time_limit, failure_action) VALUES (${guildId}, 'Late', 9, 'Join', 'Button', 3, 0, 'None') RETURNING id::text`
+			);
+			await client.query(`
+				INSERT INTO "JoinGuardCheckpoint" (guild_id, user_id, rule_name, status, account_created_at, default_avatar, generated_name, resolved_at) VALUES
+					(${guildId}, 921, 'Late', 'Verified', '2026-12-20', true, false, timezone('UTC', now())),
+					(${guildId}, 922, 'Late', 'Kicked', '2026-12-20', true, false, timezone('UTC', now()));
+				INSERT INTO "OnboardingVerification" (guild_id, user_id, stage_id, stage_name, status, resolved_at) VALUES
+					(${guildId}, 923, ${id}, 'Late', 'Passed', timezone('UTC', now())),
+					(${guildId}, 924, ${id}, 'Late', 'Passed', timezone('UTC', now()) - interval '2 days')`);
+
+			const passes = (await fetchLegacyVerificationPasses(db.orm, Date.now() - 60_000)).filter(({ userId }) => userId.startsWith('92'));
+			expect(passes).toEqual([
+				{ guildId, userId: '921', stage: { kind: 'Trust' }, passedAt: expect.any(Number) },
+				{ guildId, userId: '923', stage: { kind: 'Stage', id }, passedAt: expect.any(Number) }
+			]);
 		});
 
 		test('GIVEN a role that is deleted THEN the rules and the stages that gave it forget it', async () => {

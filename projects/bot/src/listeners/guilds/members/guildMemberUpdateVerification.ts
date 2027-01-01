@@ -16,12 +16,13 @@ export class UserListener extends EventGatewayListener<'guildMemberUpdate'> {
 		if (next.id === null || !hasCompletedNativeOnboarding(next)) {
 			return;
 		}
-		if (previous !== null && !previous.partial && hasCompletedNativeOnboarding(previous)) {
+		const known = previous !== null && !previous.partial;
+		if (known && hasCompletedNativeOnboarding(previous)) {
 			return;
 		}
 
 		try {
-			await startAfterNativeOnboarding(next.guildId, next.id);
+			await startAfterNativeOnboarding(next.guildId, next.id, known);
 		} catch (error) {
 			this.container.logger.error(`${getLogPrefix(this)} Could not go on with the verification of a member of ${next.guildId}:`, error);
 		}

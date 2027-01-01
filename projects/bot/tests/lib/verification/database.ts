@@ -1,5 +1,6 @@
 import type { GuildVerificationConfig } from '#lib/verification/store';
 import type {
+	LegacyVerificationPass,
 	UncopiedVerificationMember,
 	VerificationMember,
 	VerificationMemberChanges,
@@ -109,6 +110,7 @@ export const databaseMock = {
 		return left;
 	}),
 	fetchUncopiedVerificationMembers: vi.fn(async () => [] as Array<UncopiedVerificationMember>),
+	fetchLegacyVerificationPasses: vi.fn(async () => [] as Array<LegacyVerificationPass>),
 	deleteVerificationMember: vi.fn(async (_db: unknown, id: string) => table.delete(id))
 };
 

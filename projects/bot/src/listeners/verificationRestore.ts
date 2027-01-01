@@ -1,5 +1,10 @@
 import { isOwnGuild } from '#lib/database/settings/dashboard';
-import { carryUncopiedVerificationMembers, removeRetiredVerificationJobs, restoreVerificationTimeLimits } from '#lib/verification/timeLimits';
+import {
+	carryLegacyVerificationPasses,
+	carryUncopiedVerificationMembers,
+	removeRetiredVerificationJobs,
+	restoreVerificationTimeLimits
+} from '#lib/verification/timeLimits';
 import { getLogPrefix } from '#utils/functions';
 import { isWorker } from '#utils/worker';
 import { EventGatewayListener, RegisterAsGatewayListener } from '@wolfstar/plugin-gateway';
@@ -18,9 +23,11 @@ export class UserListener extends EventGatewayListener<'clientReady'> {
 
 		const { logger, shard } = this.container;
 		try {
-			await restoreVerificationTimeLimits(isOwnGuild);
+			// What the bot of before did last comes first: a time limit must not run on a stage a member already passed.
 			const carried = await carryUncopiedVerificationMembers(isOwnGuild);
-			logger.debug(`[Verification] ${carried} members the modules of before held wait in the verification`);
+			const passed = await carryLegacyVerificationPasses(isOwnGuild);
+			logger.debug(`[Verification] ${carried} members the modules of before held wait, ${passed} keep what they passed there`);
+			await restoreVerificationTimeLimits(isOwnGuild);
 			if (!shard || shard.id === 0) {
 				const removed = await removeRetiredVerificationJobs();
 				logger.debug(`[Verification] Removed ${removed} jobs of the modules the verification took the place of`);

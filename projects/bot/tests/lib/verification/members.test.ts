@@ -12,6 +12,7 @@ import {
 } from '#lib/verification/members';
 import { getMissingVerificationPermissions, getVerificationTargetProblem } from '#lib/verification/permissions';
 import {
+	carryLegacyVerificationPasses,
 	carryUncopiedVerificationMembers,
 	removeRetiredVerificationJobs,
 	restoreVerificationTimeLimits,
@@ -21,7 +22,7 @@ import {
 } from '#lib/verification/timeLimits';
 import { DiscordAPIError } from '@discordjs/rest';
 import { container } from '@wolfstar/http-framework';
-import { fetchUncopiedVerificationMembers } from 'wolfstar-database';
+import { fetchLegacyVerificationPasses, fetchUncopiedVerificationMembers } from 'wolfstar-database';
 import type { VerificationMember, VerificationStage } from 'wolfstar-database';
 import { addRow, databaseMock, state, table } from './database';
 import {
@@ -202,7 +203,7 @@ describe('advanceVerificationLocked', () => {
 		expect(await advanceVerificationLocked(getMember(), state.config)).toMatchObject({ kind: 'AwaitNativeOnboarding' });
 
 		member!.completedOnboarding = true;
-		expect(await startAfterNativeOnboarding(guildId, userId)).toMatchObject({ kind: 'Waiting' });
+		expect(await startAfterNativeOnboarding(guildId, userId, true)).toMatchObject({ kind: 'Waiting' });
 		expect(table.get(row.id)!.stageStartedAt).not.toBeNull();
 		expect(createTask).toHaveBeenCalledOnce();
 	});
@@ -271,15 +272,26 @@ describe('startAfterNativeOnboarding', () => {
 		member!.completedOnboarding = true;
 	});
 
-	test('GIVEN a member who was there before the module THEN nothing starts for them', async () => {
-		expect(await startAfterNativeOnboarding(guildId, userId)).toBeNull();
+	test('GIVEN a member with no row who just joined and completes it now THEN the stage starts, with its time limit', async () => {
+		expect(await startAfterNativeOnboarding(guildId, userId, true)).toMatchObject({ kind: 'Waiting', stage: { id: '1' } });
+		expect(createTask).toHaveBeenCalledOnce();
+	});
+
+	test.each([
+		['joined days ago', () => (member!.joinedAt = Date.now() - 3 * 86_400_000), true],
+		['may have completed it before', () => undefined, false],
+		['is allowed', () => (state.config = createConfig([native], { verificationAllowedUsers: [userId] })), true],
+		['has a stage that starts at the join first', () => setStages(createStage('1'), { ...native, id: '2', position: 2 }), true]
+	])('GIVEN a member with no row who %s THEN nothing starts for them', async (_name, arrange, completedNow) => {
+		arrange();
+		expect(await startAfterNativeOnboarding(guildId, userId, completedNow)).toBeNull();
 		expect(table.size).toBe(0);
 		expect(createTask).not.toHaveBeenCalled();
 	});
 
 	test('GIVEN a member who waits on a stage that starts at the join THEN no deadline starts for it', async () => {
 		const row = addRow(createRow({ stageId: '2', passedStages: ['1'], stageStartedAt: null, expiresAt: null }));
-		expect(await startAfterNativeOnboarding(guildId, userId)).toBeNull();
+		expect(await startAfterNativeOnboarding(guildId, userId, true)).toBeNull();
 		expect(table.get(row.id)).toEqual(row);
 	});
 });
@@ -635,6 +647,45 @@ describe('the switch and the start of the bot', () => {
 		const rows = [...table.values()];
 		expect(rows).toMatchObject([{ guildId, status: 'Waiting', stageId: '1', flag }]);
 		expect(scheduledJobIds()).toEqual([jobOf(rows[0])]);
+	});
+
+	test('GIVEN a stage the member passed on the bot of before after the copy THEN they wait on the next one, and its old deadline does nothing', async () => {
+		setStages(createStage('1', { failureAction: 'Kick' }), createStage('2'));
+		const row = addExpiredRow();
+		vi.mocked(fetchLegacyVerificationPasses).mockResolvedValueOnce([
+			{ guildId, userId, stage: { kind: 'Stage', id: '1' }, passedAt: Date.now() - minute }
+		]);
+
+		expect(await carryLegacyVerificationPasses((id) => id === guildId)).toBe(1);
+		await restoreVerificationTimeLimits((id) => id === guildId);
+		const moved = table.get(row.id)!;
+		expect(moved).toMatchObject({ status: 'Waiting', stageId: '2', passedStages: ['1'] });
+		expect(scheduledJobIds()).toEqual([jobOf(moved)]);
+	});
+
+	test('GIVEN a flagged member the checkpoint let in THEN the Trust stage counts as passed, and they are in', async () => {
+		setStages(createStage('7', { challenge: 'Trust', audience: 'Flagged', failureAction: 'Kick' }));
+		const row = addExpiredRow({ flag, stageId: '7' });
+		vi.mocked(fetchLegacyVerificationPasses).mockResolvedValueOnce([{ guildId, userId, stage: { kind: 'Trust' }, passedAt: Date.now() }]);
+
+		expect(await carryLegacyVerificationPasses(() => true)).toBe(1);
+		await restoreVerificationTimeLimits(() => true);
+		expect(table.get(row.id)).toMatchObject({ status: 'Verified', passedStages: ['7'] });
+		expect(ModerationActions.kick.apply).not.toHaveBeenCalled();
+	});
+
+	test.each([
+		['before they joined again', { passedAt: 1 }, undefined],
+		['and is on already', {}, ['1']],
+		['in the guild of another process', { guildId: 'other' }, undefined]
+	])('GIVEN a stage passed %s THEN nothing changes', async (_name, pass, passedStages) => {
+		const row = addRow(createRow(passedStages === undefined ? {} : { passedStages, stageId: '2' }));
+		vi.mocked(fetchLegacyVerificationPasses).mockResolvedValueOnce([
+			{ guildId, userId, stage: { kind: 'Stage', id: '1' }, passedAt: Date.now(), ...pass }
+		]);
+
+		expect(await carryLegacyVerificationPasses((id) => id === guildId)).toBe(0);
+		expect(table.get(row.id)).toEqual(row);
 	});
 
 	test('GIVEN the jobs of the two old modules THEN they are removed, and no other', async () => {
