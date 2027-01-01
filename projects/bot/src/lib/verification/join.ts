@@ -114,64 +114,79 @@ export async function guardJoiningMember(member: GuildMember, now = Date.now()):
 		return null;
 	}
 
-	await withVerificationMemberLock(guildId, user.id, async () => {
-		if (plan !== null) {
-			container.logger.debug(
-				`[Verification] ${user.id} of ${guildId}: stopped with ${plan.stop.kind}, rules ${plan.rules.map((rule) => rule.id).join(', ')}`
-			);
-			const outcome = await runVerificationPlan({ guild: await member.fetchGuild(), member, user, config, plan, signals, now });
-			if (outcome.kind !== 'None') {
-				return;
-			}
+	if (plan === null) {
+		await withVerificationMemberLock(guildId, user.id, () => beginVerificationLocked(member, config));
+		return null;
+	}
+
+	container.logger.debug(
+		`[Verification] ${user.id} of ${guildId}: stopped with ${plan.stop.kind}, rules ${plan.rules.map((rule) => rule.id).join(', ')}`
+	);
+	const guild = await member.fetchGuild();
+	const run: VerificationRun = { guild, t: await fetchGuildT(guild), member, user, config, plan, signals, now, errors: [] };
+	const stopped = await withVerificationMemberLock(guildId, user.id, async () => {
+		const result = await stopMember(run);
+		if (result.outcome.kind === 'None') {
+			// Nothing holds them: they pass the stages for everybody, as the others do.
+			await beginVerificationLocked(member, config);
 		}
-		// Nothing holds them: they pass the stages for everybody, as the others do.
-		await beginVerificationLocked(member, config);
+		return result;
 	});
+	// The rest waits for nobody: in a raid it queues behind Discord's rate limits, and a member who presses the button
+	// waits for the lock.
+	await finishVerificationPlan(run, stopped);
 	return plan;
 }
 
 interface VerificationRun {
 	readonly guild: Guild;
+	readonly t: TFunction<AnyNamespace>;
 	readonly member: GuildMember;
 	readonly user: User;
 	readonly config: GuildVerificationConfig;
 	readonly plan: VerificationPlan;
 	readonly signals: VerificationSignals;
 	readonly now: number;
+	/** What went wrong, for the log: each step adds its own. */
+	readonly errors: Array<string>;
 }
 
 type DirectMessageOutcome = Extract<VerificationLogEntry, { kind: 'Matched' }>['directMessage'];
 
 /**
- * Tells the member what became of them, when the plan says so.
+ * What was done to a member at once.
  */
-type Tell = (outcome: VerificationOutcome['kind'], stage?: VerificationStage) => Promise<void>;
+interface StoppedMember {
+	readonly outcome: VerificationOutcome;
+	/** The stage a held member waits on. */
+	readonly stage: VerificationStage | null;
+	/** What came of the direct message a removed member got before the action, `null` when none was tried. */
+	readonly directMessage: DirectMessageOutcome | null;
+}
 
-async function runVerificationPlan(run: VerificationRun): Promise<VerificationOutcome> {
-	const { guild, user, plan } = run;
-	const t = await fetchGuildT(guild);
-	const errors: Array<string> = [];
+const NotStopped: StoppedMember = { outcome: { kind: 'None' }, stage: null, directMessage: null };
 
-	let directMessage: DirectMessageOutcome = 'None';
-	const tell: Tell = async (told, stage) => {
-		if (plan.directMessage) {
-			directMessage = await sendDirectMessage(t, run, told, stage ?? null);
-		}
-	};
-
-	let outcome: VerificationOutcome = { kind: 'None' };
-	const { stop } = plan;
+/**
+ * Removes or holds a member, as the plan says. Call it under {@linkcode withVerificationMemberLock}.
+ */
+async function stopMember(run: VerificationRun): Promise<StoppedMember> {
+	const { stop } = run.plan;
 	if (stop.kind === 'Ban' || stop.kind === 'Kick') {
-		outcome = await removeMember(t, run, stop.kind, tell, errors);
-	} else if (stop.kind === 'Verify') {
-		outcome = await holdMember(t, run, tell, errors);
-	} else {
-		await tell('None');
+		return removeMember(run, stop.kind);
 	}
+	return stop.kind === 'Verify' ? holdMember(run) : NotStopped;
+}
 
+/**
+ * Does what is left of a plan once the member is stopped, or not: the direct message, the roles and the alerts of the
+ * rules, and the log.
+ */
+async function finishVerificationPlan(run: VerificationRun, { outcome, stage, directMessage: sent }: StoppedMember) {
+	const { guild, user, plan, errors } = run;
+	const directMessage = sent ?? (await tellMember(run, outcome.kind, stage));
 	const removed = outcome.kind === 'Banned' || outcome.kind === 'Kicked';
-	const roles = removed ? [] : await giveRoles(t, run, errors);
-	const alerts = await sendAlerts(t, run, errors);
+	const roles = removed ? [] : await giveRoles(run);
+	const alerts = await sendAlerts(run);
 	container.logger.debug(
 		`[Verification] ${user.id} of ${guild.id}: outcome ${outcome.kind}, direct message ${directMessage}, ${errors.length} errors`
 	);
@@ -187,7 +202,6 @@ async function runVerificationPlan(run: VerificationRun): Promise<VerificationOu
 		directMessage,
 		errors
 	});
-	return outcome;
 }
 
 /**
@@ -195,19 +209,12 @@ async function runVerificationPlan(run: VerificationRun): Promise<VerificationOu
  * message is sent first, since the bot shares no server with the member afterwards, and only when the bot can act:
  * the one of the case is not sent, the member gets one in total.
  */
-async function removeMember(
-	t: TFunction<AnyNamespace>,
-	run: VerificationRun,
-	kind: 'Ban' | 'Kick',
-	tell: Tell,
-	errors: Array<string>
-): Promise<VerificationOutcome> {
-	const { guild, user, plan } = run;
+async function removeMember(run: VerificationRun, kind: 'Ban' | 'Kick'): Promise<StoppedMember> {
+	const { guild, t, user, plan, errors } = run;
 	const missing = await getMissingVerificationPermissions(guild.id, [kind === 'Ban' ? 'ban' : 'kick']);
 	if (missing.length > 0) {
 		errors.push(describeVerificationMissingPermissions(t, kind, missing));
-		await tell('None');
-		return { kind: 'None' };
+		return NotStopped;
 	}
 
 	// The member is told what is done to them only when the bot can do it: the owner, and a member at or above the bot,
@@ -215,11 +222,11 @@ async function removeMember(
 	const problem = await getVerificationTargetProblem(t, guild, user.id, process.env.CLIENT_ID);
 	if (problem !== null) {
 		errors.push(t(`${Root}:errorTarget`, { action: t(`${Root}:action${kind}`), reason: problem }));
-		await tell('None');
-		return { kind: 'None' };
+		return NotStopped;
 	}
 
-	await tell(kind === 'Ban' ? 'Banned' : 'Kicked');
+	const status = kind === 'Ban' ? 'Banned' : 'Kicked';
+	const directMessage = await tellMember(run, status, null);
 
 	const reason = t(`${Root}:caseReason`, { rules: plan.rules.map((rule) => rule.name) });
 	let caseId: number;
@@ -233,7 +240,7 @@ async function removeMember(
 		caseId = entry.id;
 	} catch (error) {
 		errors.push(describeVerificationError(t, kind, error));
-		return { kind: 'None' };
+		return { ...NotStopped, directMessage };
 	} finally {
 		unlock();
 	}
@@ -241,7 +248,6 @@ async function removeMember(
 	if (kind === 'Ban') {
 		await recordSharedBan({ guildId: guild.id, userId: user.id, caseId, source: 'JoinGuard' });
 	}
-	const status = kind === 'Ban' ? 'Banned' : 'Kicked';
 	// The case is made: a row the dashboard lacks is an error of the log, and nothing to undo.
 	const unrecorded = await captureRefusal(
 		createVerificationMember(container.prisma, {
@@ -254,7 +260,7 @@ async function removeMember(
 	if (unrecorded !== null) {
 		errors.push(describeVerificationError(t, 'Record', unrecorded.error));
 	}
-	return { kind: status, caseId };
+	return { outcome: { kind: status, caseId }, stage: null, directMessage };
 }
 
 /**
@@ -280,13 +286,12 @@ function toFlag({ plan, signals }: VerificationRun): VerificationFlag {
  * would read the missing role as let in by hand), and a member whose row or time limit cannot be written gets the role
  * taken back and their row deleted: a member never waits with nothing to let them in or remove them.
  */
-async function holdMember(t: TFunction<AnyNamespace>, run: VerificationRun, tell: Tell, errors: Array<string>): Promise<VerificationOutcome> {
-	const { guild, member, user, config, now } = run;
+async function holdMember(run: VerificationRun): Promise<StoppedMember> {
+	const { guild, t, member, user, config, now, errors } = run;
 	const { settings } = config;
-	const fail = async (reason: string): Promise<VerificationOutcome> => {
+	const fail = (reason: string): StoppedMember => {
 		errors.push(t(`${Root}:errorHold`, { reason }));
-		await tell('None');
-		return { kind: 'None' };
+		return NotStopped;
 	};
 
 	const flag = toFlag(run);
@@ -335,8 +340,7 @@ async function holdMember(t: TFunction<AnyNamespace>, run: VerificationRun, tell
 		return fail(describeVerificationError(t, 'Schedule', error));
 	}
 
-	await tell('Held', stage);
-	return { kind: 'Held', stage: stage.name, expiresAt: started.expiresAt };
+	return { outcome: { kind: 'Held', stage: stage.name, expiresAt: started.expiresAt }, stage, directMessage: null };
 }
 
 /**
@@ -360,7 +364,8 @@ async function scheduleOrDelete(rowId: string, expiresAt: number) {
  *
  * @returns The roles given.
  */
-async function giveRoles(t: TFunction<AnyNamespace>, run: VerificationRun, errors: Array<string>): Promise<Array<Snowflake>> {
+async function giveRoles(run: VerificationRun): Promise<Array<Snowflake>> {
+	const { t, errors } = run;
 	const given: Array<Snowflake> = [];
 	for (const roleId of run.plan.roles) {
 		const problem = await getVerificationRoleProblem(run.guild.id, roleId);
@@ -386,7 +391,8 @@ async function giveRoles(t: TFunction<AnyNamespace>, run: VerificationRun, error
  *
  * @returns The channels alerted.
  */
-async function sendAlerts(t: TFunction<AnyNamespace>, run: VerificationRun, errors: Array<string>): Promise<Array<Snowflake>> {
+async function sendAlerts(run: VerificationRun): Promise<Array<Snowflake>> {
+	const { t, errors } = run;
 	const sent: Array<Snowflake> = [];
 	for (const alert of run.plan.alerts) {
 		const channel = channelMention(alert.channelId);
@@ -420,16 +426,18 @@ async function sendAlerts(t: TFunction<AnyNamespace>, run: VerificationRun, erro
 }
 
 /**
- * Sends the one direct message of the module. A member who is held always gets it, it says how to be let in; the others
- * not when they turned the moderation direct messages off.
+ * Sends the one direct message of the module, when the plan says so: what became of the member. One who is held gets it
+ * always, it says how to be let in; the others not when they turned the moderation direct messages off.
  */
-async function sendDirectMessage(
-	t: TFunction<AnyNamespace>,
+async function tellMember(
 	run: VerificationRun,
 	outcome: VerificationOutcome['kind'],
 	stage: VerificationStage | null
 ): Promise<DirectMessageOutcome> {
-	const { guild, user, config } = run;
+	const { guild, t, user, config, plan } = run;
+	if (!plan.directMessage) {
+		return 'None';
+	}
 	if (outcome !== 'Held' && !(await fetchUserReportEnabled(user.id))) {
 		return 'None';
 	}

@@ -11,7 +11,7 @@ import { getLogPrefix } from '#utils/functions';
 import { EventGatewayListener, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
 import type { Guild, Role } from '@wolfstar/plugin-gateway';
 import type { GatewayGuildRoleDeleteDispatchData, Snowflake } from 'discord-api-types/v10';
-import { clearVerificationRuleRole, type StickyRole, type UniqueRoleSet } from 'wolfstar-database';
+import { clearVerificationRoles, type StickyRole, type UniqueRoleSet } from 'wolfstar-database';
 
 /**
  * How long to wait before the role of an action is made again after it could not be, once for each attempt but the first.
@@ -132,15 +132,15 @@ export class UserListener extends EventGatewayListener<'guildRoleDelete'> {
 	}
 
 	/**
-	 * The rules of the verification that gave the role forget it. It is one update, which most guilds match no row of, and
-	 * the other processes are only told when a rule changed.
+	 * The rules and the stages of the verification that gave the role forget it. Most guilds match no row of either, and
+	 * the other processes are only told when one changed.
 	 */
 	async #forgetVerificationRole(guildId: Snowflake, roleId: Snowflake) {
 		try {
-			if ((await clearVerificationRuleRole(this.container.prisma, guildId, roleId)) > 0) announceVerificationChange(guildId);
+			if ((await clearVerificationRoles(this.container.prisma, guildId, roleId)) > 0) announceVerificationChange(guildId);
 		} catch (error) {
 			this.container.logger.error(
-				`${getLogPrefix(this)} Could not remove the deleted role ${roleId} from the verification rules of ${guildId}:`,
+				`${getLogPrefix(this)} Could not remove the deleted role ${roleId} from the verification of ${guildId}:`,
 				error
 			);
 		}

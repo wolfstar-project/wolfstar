@@ -10,7 +10,7 @@ import { DiscordSnowflake } from '@sapphire/snowflake';
 import { container } from '@wolfstar/http-framework';
 import type { GuildMember } from '@wolfstar/plugin-gateway';
 import type { VerificationRule, VerificationSettings, VerificationStage } from 'wolfstar-database';
-import { addRow, databaseMock, state, table } from './database';
+import { addRow, databaseMock, state, storeMock, table } from './database';
 import { createConfig, createRow, createRule, createStage, guildId, pendingRole } from './fixtures';
 
 vi.mock('wolfstar-database', async (importOriginal) => ({
@@ -338,6 +338,24 @@ describe('guardJoiningMember', () => {
 
 		expect(readLog()).toMatchObject({ outcome: { kind: 'None' }, errors: [expect.any(String)] });
 		expect(rows()).toMatchObject([{ status: 'Waiting', stageId: '6' }]);
+	});
+
+	test('GIVEN a flagged member THEN the roles, the alerts and the log wait for no lock of theirs', async () => {
+		configure([createRule({ ...young, verify: true, roleId: '100', alertChannelId: '200' })]);
+		const member = createMember();
+		let held: { roles: number; alerts: number } | null = null;
+		vi.mocked(storeMock.withVerificationMemberLock).mockImplementationOnce(async (_guildId, _userId, callback) => {
+			const result = await callback();
+			held = { roles: member.roles.add.mock.calls.length, alerts: createMessage.mock.calls.length };
+			return result;
+		});
+
+		await guardJoiningMember(member, now);
+
+		// Under the lock they only got the pending role:
+		expect(held).toEqual({ roles: 1, alerts: 0 });
+		expect(member.roles.add).toHaveBeenCalledTimes(2);
+		expect(createMessage).toHaveBeenCalledOnce();
 	});
 
 	test('GIVEN several rules THEN their roles and alerts all run', async () => {

@@ -56,13 +56,16 @@ export async function recordJoinGuardSharedBan(
 }
 
 /**
- * Forgets a role that was deleted in the rules of the verification of a guild that give it.
- * @returns How many rules gave it.
+ * Forgets a role that was deleted in the rules and the stages of the verification of a guild that give it.
+ * @returns How many rules and stages gave it.
  */
-export async function clearVerificationRuleRole(db: Database, guildId: Snowflake, roleId: Snowflake): Promise<number> {
-	return Number(
-		await db.orm.public.GuildVerificationRule.where({ guildId: BigInt(guildId), roleId: BigInt(roleId) }).updateAndCount({ roleId: null })
-	);
+export function clearVerificationRoles(db: Database, guildId: Snowflake, roleId: Snowflake): Promise<number> {
+	const criteria = { guildId: BigInt(guildId), roleId: BigInt(roleId) };
+	return db.transaction(async (tx) => {
+		const rules = await tx.orm.public.GuildVerificationRule.where(criteria).updateAndCount({ roleId: null });
+		const stages = await tx.orm.public.GuildVerificationStage.where(criteria).updateAndCount({ roleId: null });
+		return Number(rules) + Number(stages);
+	});
 }
 
 /**

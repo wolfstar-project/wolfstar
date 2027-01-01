@@ -85,6 +85,7 @@ export async function getMissingVerificationChannelPermissions(guildId: Snowflak
 const ActionPermissions = {
 	kick: { KickMembers: PermissionFlagsBits.KickMembers },
 	ban: { BanMembers: PermissionFlagsBits.BanMembers },
+	timeout: { ModerateMembers: PermissionFlagsBits.ModerateMembers },
 	roles: { ManageRoles: PermissionFlagsBits.ManageRoles }
 } as const;
 

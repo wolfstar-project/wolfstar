@@ -3,18 +3,12 @@ import { fetchUserReportEnabled } from '#lib/database';
 import { ModerationActions } from '#lib/moderation/actions/index';
 import { fetchGuildT } from '#lib/moderation/common';
 import { isVerificationAllowed } from '#lib/verification/conditions';
-import {
-	canStartStage,
-	decideVerificationAnswer,
-	getCurrentStage,
-	getVerificationDeadline,
-	isLetInByHand,
-	isOfCurrentStay
-} from '#lib/verification/flow';
+import { canStartStage, decideVerificationAnswer, getCurrentStage, getVerificationDeadline, isOfCurrentStay } from '#lib/verification/flow';
 import type { VerificationFailureReason } from '#lib/verification/flow';
 import { cancelVerificationTimeLimit, ensureVerificationTimeLimit, scheduleVerificationRetry } from '#lib/verification/jobs';
 import { getVerificationErrorReason, sendVerificationLog } from '#lib/verification/log';
 import type { VerificationFailureOutcome, VerificationMeasure } from '#lib/verification/log';
+import { getMissingVerificationPermissions, getVerificationTargetProblem } from '#lib/verification/permissions';
 import { captureRefusal, giveAdmissionRoles } from '#lib/verification/roles';
 import { readVerificationConfig, withVerificationMemberLock } from '#lib/verification/store';
 import type { GuildVerificationConfig } from '#lib/verification/store';
@@ -22,24 +16,23 @@ import { getModeration } from '#utils/functions';
 import type { LogMessageOptions } from '#utils/functions';
 import { container } from '@wolfstar/http-framework';
 import type { Guild, GuildMember, User } from '@wolfstar/plugin-gateway';
+import type { AnyNamespace, TFunction } from '@wolfstar/plugin-i18next';
 import { GuildMemberFlags, RESTJSONErrorCodes } from 'discord-api-types/v10';
 import type { Snowflake } from 'discord-api-types/v10';
 import { createVerificationMember, fetchLatestVerificationMember, leaveVerificationMember, updateWaitingVerificationMember } from 'wolfstar-database';
-import type { VerificationMember, VerificationStage } from 'wolfstar-database';
+import type { VerificationFlag, VerificationMember, VerificationStage } from 'wolfstar-database';
 
 /**
  * Where a member is in the verification of a guild:
  * - `Done`: they have no stage to pass, they are in.
  * - `Waiting`: they are on a stage now.
  * - `AwaitNativeOnboarding`: their stage starts once they complete Discord's onboarding.
- * - `Failed`: they failed a stage, which the button starts again.
  * - `Refused`: they have no stage left, but Discord refused to let them in, so they still wait.
  */
 export type VerificationStep =
 	| { readonly kind: 'Done' }
 	| { readonly kind: 'Waiting'; readonly stage: VerificationStage; readonly row: VerificationMember }
 	| { readonly kind: 'AwaitNativeOnboarding'; readonly stage: VerificationStage; readonly row: VerificationMember }
-	| { readonly kind: 'Failed'; readonly stageName: string }
 	| { readonly kind: 'Refused'; readonly error: string };
 
 /**
@@ -58,11 +51,17 @@ export function fetchVerificationGuildMember(guildId: Snowflake, userId: Snowfla
 }
 
 /**
- * Reads the row of the current stay of a member, whatever became of them, `null` when they have none.
+ * What ends the stay of a member. Who left and joined again within {@linkcode VerificationStayTolerance} still has such
+ * a row as their latest one.
+ */
+const EndedStay: ReadonlySet<VerificationMember['status']> = new Set(['Left', 'Kicked', 'Banned']);
+
+/**
+ * Reads the row of the current stay of a member, `null` when they have none: they wait, were verified, or failed.
  */
 export async function fetchCurrentVerificationRow(member: GuildMember, userId: Snowflake): Promise<VerificationMember | null> {
 	const row = await fetchLatestVerificationMember(container.prisma.orm, member.guildId, userId);
-	return row !== null && isOfCurrentStay(row, member.joinedTimestamp) ? row : null;
+	return row !== null && !EndedStay.has(row.status) && isOfCurrentStay(row, member.joinedTimestamp) ? row : null;
 }
 
 /**
@@ -93,31 +92,35 @@ function toStep(stage: VerificationStage, row: VerificationMember): Verification
  *
  * @param member - The member, with their join time and their flags.
  * @param config - The verification of the guild.
+ * @param flag - Why a rule flagged them, for a member who was held already and has no row.
  */
-export async function beginVerificationLocked(member: GuildMember, config: GuildVerificationConfig): Promise<VerificationStep | null> {
+export async function beginVerificationLocked(
+	member: GuildMember,
+	config: GuildVerificationConfig,
+	flag: VerificationFlag | null = null
+): Promise<VerificationStep | null> {
 	const { id: userId } = member;
 	if (userId === null || !config.settings.verificationEnabled || member.user?.bot) {
 		return null;
 	}
 
 	const current = await fetchCurrentVerificationRow(member, userId);
-	return current === null ? startVerification(member, userId, config, null) : null;
+	if (current !== null) {
+		return null;
+	}
+	const from = flag === null ? null : { flag, passedStages: [], stageId: null, trust: null, linkedAccounts: 0 };
+	return startVerification(member, userId, config, from);
 }
 
 /**
- * Reads where a member is, and starts what can start: the button and the completion of Discord's onboarding call it.
- * Nothing is done while the module is off, nor for a bot. Call it under {@linkcode withVerificationMemberLock}.
+ * Reads where a member who pressed the button is, and starts what can start, a stage they failed included. Nothing is
+ * done while the module is off, nor for a bot. Call it under {@linkcode withVerificationMemberLock}.
  *
- * @param member - The member as Discord has them now.
+ * @param member - The member as Discord has them now, read under the lock.
  * @param config - The verification of the guild.
- * @param options.retry - Whether a stage they failed starts again, which only the button does.
  * @returns Where the member is, `null` when the verification does nothing for them.
  */
-export async function advanceVerificationLocked(
-	member: GuildMember,
-	config: GuildVerificationConfig,
-	{ retry }: { readonly retry: boolean }
-): Promise<VerificationStep | null> {
+export async function advanceVerificationLocked(member: GuildMember, config: GuildVerificationConfig): Promise<VerificationStep | null> {
 	const { id: userId } = member;
 	if (userId === null || !config.settings.verificationEnabled || member.user?.bot) {
 		return null;
@@ -131,7 +134,7 @@ export async function advanceVerificationLocked(
 		case 'Verified':
 			return { kind: 'Done' };
 		case 'Failed':
-			return retry ? startVerification(member, userId, config, row) : { kind: 'Failed', stageName: row.stageName ?? '' };
+			return startVerification(member, userId, config, row);
 		default:
 			if (isVerificationAllowed(config.settings, userId, member.roles.ids)) {
 				return { kind: 'Done' };
@@ -141,47 +144,62 @@ export async function advanceVerificationLocked(
 }
 
 /**
- * Goes on with the verification of a member who completed Discord's onboarding: a stage that waited for it starts.
+ * Starts the stage of a member who completed Discord's onboarding, when they wait on one that starts then.
+ *
+ * @remarks A member who joined with the module on has a row, so one with no row was there before it: nothing starts for
+ * them, and no time limit ever removes them. The gateway may not know what an update of a member changed, so any update
+ * can end up here.
+ *
+ * @returns Where the member is, `null` when nothing started.
  */
-export async function advanceVerification(member: GuildMember): Promise<VerificationStep | null> {
-	const config = await readVerificationConfig(member.guildId);
-	const { id: userId } = member;
-	if (!config.settings.verificationEnabled || userId === null) {
+export async function startAfterNativeOnboarding(guildId: Snowflake, userId: Snowflake): Promise<VerificationStep | null> {
+	const config = await readVerificationConfig(guildId);
+	if (!config.settings.verificationEnabled || !config.stages.some((stage) => stage.enabled && stage.trigger === 'NativeOnboarding')) {
 		return null;
 	}
 
-	return withVerificationMemberLock(member.guildId, userId, () => advanceVerificationLocked(member, config, { retry: false }));
+	return withVerificationMemberLock(guildId, userId, async () => {
+		const member = await fetchVerificationGuildMember(guildId, userId);
+		const row = member === null ? null : await fetchCurrentVerificationRow(member, userId);
+		if (member === null || row?.status !== 'Waiting' || row.stageStartedAt !== null) {
+			return null;
+		}
+		if (getCurrentStage(config.stages, row)?.trigger !== 'NativeOnboarding') {
+			return null;
+		}
+		return settleVerificationLocked(member, config, row, { start: true });
+	});
 }
 
 /**
  * Makes the row of a member on the first stage they have to pass.
  *
- * @param failed - Their row that failed, whose flag and passed stages they keep.
+ * @param from - What they keep: their row that failed, or why they are held. `null` when they have nothing.
  */
 async function startVerification(
 	member: GuildMember,
 	userId: Snowflake,
 	config: GuildVerificationConfig,
-	failed: VerificationMember | null
+	from: Pick<VerificationMember, 'flag' | 'passedStages' | 'stageId' | 'trust' | 'linkedAccounts'> | null
 ): Promise<VerificationStep> {
-	const progress = { flag: failed?.flag ?? null, passedStages: failed?.passedStages ?? [], stageId: failed?.stageId ?? null };
+	const progress = { flag: from?.flag ?? null, passedStages: from?.passedStages ?? [], stageId: from?.stageId ?? null };
 	const base = {
 		guildId: member.guildId,
 		userId,
 		flag: progress.flag,
 		passedStages: progress.passedStages,
-		trust: failed?.trust ?? null,
-		linkedAccounts: failed?.linkedAccounts ?? 0
+		trust: from?.trust ?? null,
+		linkedAccounts: from?.linkedAccounts ?? 0
 	};
 
 	const stage = getCurrentStage(config.stages, progress);
 	if (stage === null) {
-		// Nobody waits without a stage. A member who failed one that is gone since has to be let in:
-		if (failed === null) {
+		// Nobody waits without a stage. A member who failed one that is gone since, or who is held, has to be let in:
+		if (from === null) {
 			return { kind: 'Done' };
 		}
 
-		const refused = await admitFlagged(member, config, failed);
+		const refused = await admitFlagged(member, config, from);
 		if (refused !== null) {
 			return { kind: 'Refused', error: refused };
 		}
@@ -212,11 +230,6 @@ export async function settleVerificationLocked(
 	row: VerificationMember,
 	{ start, retry = true }: { readonly start: boolean; readonly retry?: boolean }
 ): Promise<VerificationStep> {
-	if (isLetInByHand(member.roles.ids, config.settings, row)) {
-		await resolveLetInByHand(member, config, row);
-		return { kind: 'Done' };
-	}
-
 	const stage = getCurrentStage(config.stages, row);
 	if (stage === null) {
 		const refused = await admitFlagged(member, config, row);
@@ -264,6 +277,9 @@ function withStage(
 	return { ...row, stageId: stage.id, stageName: stage.name, attempts: 0, stageStartedAt: startedAt, expiresAt };
 }
 
+/**
+ * Verifies a member a moderator let in with the roles alone. No role is changed.
+ */
 export async function resolveLetInByHand(member: GuildMember, config: GuildVerificationConfig, row: VerificationMember) {
 	const resolved = await updateWaitingVerificationMember(container.prisma, row, {
 		state: { status: 'Verified', resolution: 'Moderator', moderatorId: null }
@@ -288,7 +304,7 @@ async function fetchMemberUser(member: GuildMember): Promise<User> {
  *
  * @returns Why they could not be let in, `null` when they are.
  */
-async function admitFlagged(member: GuildMember, config: GuildVerificationConfig, row: VerificationMember): Promise<string | null> {
+async function admitFlagged(member: GuildMember, config: GuildVerificationConfig, row: Pick<VerificationMember, 'flag'>): Promise<string | null> {
 	if (row.flag === null) {
 		return null;
 	}
@@ -438,6 +454,12 @@ async function takeFailureAction(guild: Guild, stage: VerificationStage, user: U
 	}
 
 	const t = await fetchGuildT(guild);
+	// The direct message of a case is sent before its action, so what the bot cannot do is refused before it is:
+	const problem = await findFailureActionProblem(t, guild, stage.failureAction, user.id);
+	if (problem !== null) {
+		return { kind: 'Refused', action: stage.failureAction, error: problem };
+	}
+
 	const reason = t('events/verification:reasonFailed', { stage: stage.name });
 	// A member a rule stopped is told why they were kicked; the others just saw that they failed.
 	const sendDirectMessage = flagged && (await fetchUserReportEnabled(user.id));
@@ -457,6 +479,19 @@ async function takeFailureAction(guild: Guild, stage: VerificationStage, user: U
 	} finally {
 		unlock();
 	}
+}
+
+async function findFailureActionProblem(
+	t: TFunction<AnyNamespace>,
+	guild: Guild,
+	action: 'Kick' | 'Timeout',
+	userId: Snowflake
+): Promise<string | null> {
+	const missing = await getMissingVerificationPermissions(guild.id, [action === 'Kick' ? 'kick' : 'timeout']);
+	if (missing.length > 0) {
+		return t('events/verification:channelProblemMissing', { missing });
+	}
+	return getVerificationTargetProblem(t, guild, userId, process.env.CLIENT_ID);
 }
 
 /**

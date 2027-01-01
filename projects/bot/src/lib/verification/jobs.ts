@@ -28,15 +28,16 @@ export function getVerificationTimeLimitTaskId(rowId: string, runAt: number) {
  *
  * @param rowId - The row of the member.
  * @param runAt - When the job runs, in milliseconds since the epoch.
+ * @param jobId - The ID of the job, the one of the moment by default.
  */
-export async function scheduleVerificationJob(rowId: string, runAt: number) {
+export async function scheduleVerificationJob(rowId: string, runAt: number, jobId = getVerificationTimeLimitTaskId(rowId, runAt)) {
 	await container.tasks.create(
 		{ name: 'verificationTimeLimit', payload: { memberRowId: rowId, runAt } },
 		{
 			repeated: false,
 			delay: Math.max(runAt - Date.now(), 0),
 			customJobOptions: {
-				jobId: getVerificationTimeLimitTaskId(rowId, runAt),
+				jobId,
 				// What Discord refused leaves the member waiting, so the job throws and is tried again:
 				attempts: JobAttempts,
 				backoff: { type: 'exponential', delay: JobRetryDelay },
@@ -49,9 +50,12 @@ export async function scheduleVerificationJob(rowId: string, runAt: number) {
 
 /**
  * Schedules the check of a row whose failure action, or whose roles, Discord refused, outside of a job.
+ *
+ * @remarks A row has one such job at most, whatever the moment: its member may press the button again and again, and each
+ * job is tried {@linkcode JobAttempts} times.
  */
 export function scheduleVerificationRetry(rowId: string) {
-	return scheduleVerificationJob(rowId, Date.now() + JobRetryDelay);
+	return scheduleVerificationJob(rowId, Date.now() + JobRetryDelay, `verification-${rowId}-retry`);
 }
 
 /**

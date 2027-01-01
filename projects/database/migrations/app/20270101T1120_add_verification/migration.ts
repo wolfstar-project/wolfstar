@@ -64,7 +64,8 @@ function continueIds(table: string) {
 }
 
 // The Anti-Raid sent members to the checkpoint with the Join Guard off, so the module is on for those guilds too. What
-// was off stays off: the rules and the stages of the module that was off are copied disabled.
+// was off stays off: the rules, or the stages, of a module that was off are copied disabled when the other one has the
+// merged module on. When nothing was on they keep what they had, for when it is switched on.
 const CopySettings = `INSERT INTO "public"."GuildVerification"
   ("id", "enabled", "log_channel_id", "pending_role_id", "verified_role_id", "direct_message", "direct_message_content", "minimum_trust",
    "captcha", "connections", "shared_bans", "allowed_users", "allowed_roles", "channel_id", "message_id", "revision")
@@ -91,22 +92,24 @@ LEFT JOIN "public"."GuildAntiRaid" r ON r."id" = COALESCE(g."id", o."id")`;
 const CopyRules = `INSERT INTO "public"."GuildVerificationRule"
   ("id", "guild_id", "name", "enabled", "account_age_max", "default_avatar", "generated_name", "name_contains", "unverified_bot", "verify",
    "role_id", "direct_message", "alert_channel_id", "hard_action", "created_at")
-SELECT r."id", r."guild_id", r."name", r."enabled" AND COALESCE(g."enabled", false), r."account_age_max", r."default_avatar",
+SELECT r."id", r."guild_id", r."name", r."enabled" AND (COALESCE(g."enabled", false) OR NOT COALESCE(v."enabled", false)), r."account_age_max", r."default_avatar",
   r."generated_name", r."name_contains", r."unverified_bot", r."send_to_checkpoint", r."role_id", r."direct_message", r."alert_channel_id",
   r."hard_action"::text::"public"."VerificationHardAction", r."created_at"
 FROM "public"."GuildJoinGuardRule" r
-LEFT JOIN "public"."GuildJoinGuard" g ON g."id" = r."guild_id"`;
+LEFT JOIN "public"."GuildJoinGuard" g ON g."id" = r."guild_id"
+LEFT JOIN "public"."GuildVerification" v ON v."id" = r."guild_id"`;
 
 const CopyStages = `INSERT INTO "public"."GuildVerificationStage"
   ("id", "guild_id", "position", "name", "enabled", "audience", "trigger", "challenge", "question", "answers", "max_attempts", "time_limit",
    "role_id", "failure_action", "failure_timeout", "created_at")
 SELECT s."id", s."guild_id", s."position" + CASE WHEN COALESCE(g."checkpoint", false) THEN 1 ELSE 0 END, s."name",
-  s."enabled" AND COALESCE(o."enabled", false), 'Everyone', s."trigger"::text::"public"."VerificationStageTrigger",
+  s."enabled" AND (COALESCE(o."enabled", false) OR NOT COALESCE(v."enabled", false)), 'Everyone', s."trigger"::text::"public"."VerificationStageTrigger",
   s."challenge"::text::"public"."VerificationChallenge", s."question", s."answers", s."max_attempts", s."time_limit", s."role_id",
   s."failure_action"::text::"public"."VerificationFailureAction", s."failure_timeout", s."created_at"
 FROM "public"."GuildOnboardingStage" s
 LEFT JOIN "public"."GuildOnboarding" o ON o."id" = s."guild_id"
-LEFT JOIN "public"."GuildJoinGuard" g ON g."id" = s."guild_id"`;
+LEFT JOIN "public"."GuildJoinGuard" g ON g."id" = s."guild_id"
+LEFT JOIN "public"."GuildVerification" v ON v."id" = s."guild_id"`;
 
 // A guild has five stages at most before this, so one of the six names is free:
 const CopyCheckpointStage = `INSERT INTO "public"."GuildVerificationStage"
@@ -121,28 +124,63 @@ SELECT g."id", 0,
 FROM "public"."GuildJoinGuard" g
 WHERE g."checkpoint"`;
 
-// One row for each member, by what they are in now:
-// - every row of the checkpoint as it is, a member who waits on the Trust stage at the deadline they had;
-// - the Onboarding of a member who does not wait at the checkpoint, nor is already verified by both, from their latest
-//   row. Their stay is the rows after the last one that ended a stay (they left, or a stage kicked them).
+// What each member did in the Onboarding since they last joined: their latest row, and the stages they passed. The bot
+// of before marked who left only when they waited, so a member who passed everything, left and joined again is known by
+// a stage they already passed that came up again. The rows are read once, in their order, so a stay is told from the one
+// before it whatever the stages became since.
+const ReadStays = `DO $stays$
+DECLARE
+  v record;
+  last_id bigint;
+  last_guild bigint;
+  last_user bigint;
+  passed bigint[] := '{}';
+  ended boolean := false;
+BEGIN
+  CREATE TEMPORARY TABLE "verification_stays" ("last_id" bigint PRIMARY KEY, "passed" bigint[] NOT NULL) ON COMMIT DROP;
+  FOR v IN
+    SELECT o."id", o."guild_id", o."user_id", o."stage_id", o."status"::text AS "status", s."failure_action"::text AS "failure_action"
+    FROM "public"."OnboardingVerification" o
+    LEFT JOIN "public"."GuildOnboardingStage" s ON s."id" = o."stage_id"
+    ORDER BY o."guild_id", o."user_id", o."id"
+  LOOP
+    IF last_id IS NOT NULL AND (last_guild <> v."guild_id" OR last_user <> v."user_id") THEN
+      INSERT INTO "verification_stays" VALUES (last_id, CASE WHEN ended THEN '{}' ELSE passed END);
+      passed := '{}';
+    ELSIF ended OR v."stage_id" = ANY (passed) THEN
+      passed := '{}';
+    END IF;
+    IF v."status" = 'Passed' AND v."stage_id" IS NOT NULL THEN
+      passed := passed || v."stage_id";
+    END IF;
+    ended := v."status" = 'Left' OR (v."status" = 'Failed' AND COALESCE(v."failure_action" = 'Kick', false));
+    last_id := v."id";
+    last_guild := v."guild_id";
+    last_user := v."user_id";
+  END LOOP;
+  IF last_id IS NOT NULL THEN
+    INSERT INTO "verification_stays" VALUES (last_id, CASE WHEN ended THEN '{}' ELSE passed END);
+  END IF;
+  ANALYZE "verification_stays";
+END
+$stays$`;
+
+// How much later than their row of the Onboarding the one of the checkpoint of the same join may be: both were made when
+// the member joined, the one of the checkpoint once Discord gave the pending role.
+const SameJoin = `interval '1 minute'`;
+
+// The rows of each member:
+// - every one of the checkpoint as it is, a member who waits on the Trust stage at the deadline they had;
+// - the latest one of the Onboarding, unless the member waits at the checkpoint, or joined again since it. It is written
+//   after the one of the checkpoint of the same join, so what is left to do in the Onboarding is what the button goes on
+//   with.
 // A member who passed stages and has an enabled one left that was there when they passed waits for Discord's onboarding:
 // they wait on it with nothing started, so no time limit runs until it does. The rows that wait are written last, so the
 // latest row of a member is the one they wait on.
-const CopyMembers = `WITH "ends" AS (
-  SELECT v."guild_id", v."user_id", max(v."id") AS "last_id",
-    COALESCE(max(v."id") FILTER (WHERE v."status" = 'Left' OR (v."status" = 'Failed' AND s."failure_action" = 'Kick')), 0) AS "end_id"
-  FROM "public"."OnboardingVerification" v
-  LEFT JOIN "public"."GuildOnboardingStage" s ON s."id" = v."stage_id"
-  GROUP BY v."guild_id", v."user_id"
-), "stays" AS (
-  SELECT v.*, COALESCE(p."stages", '{}') AS "passed"
-  FROM "ends" e
-  JOIN "public"."OnboardingVerification" v ON v."id" = e."last_id"
-  LEFT JOIN LATERAL (
-    SELECT array_agg(DISTINCT w."stage_id") AS "stages"
-    FROM "public"."OnboardingVerification" w
-    WHERE w."guild_id" = e."guild_id" AND w."user_id" = e."user_id" AND w."id" > e."end_id" AND w."status" = 'Passed' AND w."stage_id" IS NOT NULL
-  ) p ON true
+const CopyMembers = `WITH "stays" AS NOT MATERIALIZED (
+  SELECT v.*, t."passed"
+  FROM "verification_stays" t
+  JOIN "public"."OnboardingVerification" v ON v."id" = t."last_id"
   WHERE v."status" <> 'Left'
 ), "rows" AS (
   SELECT c."guild_id", c."user_id", c."status"::text AS "status",
@@ -154,12 +192,18 @@ const CopyMembers = `WITH "ends" AS (
       THEN COALESCE(CASE WHEN t."time_limit" > 0 THEN c."expires_at" - make_interval(secs => t."time_limit") END, timezone('UTC', now())) END AS "stage_started_at",
     CASE WHEN c."status" = 'Waiting' AND t."time_limit" > 0
       THEN COALESCE(c."expires_at", timezone('UTC', now()) + make_interval(secs => t."time_limit")) END AS "expires_at",
-    CASE WHEN c."status" = 'Waiting' THEN COALESCE(s."passed", '{}') WHEN c."resolution" = 'Checkpoint' AND t."id" IS NOT NULL THEN ARRAY[t."id"] ELSE '{}' END AS "passed_stages",
+    CASE WHEN c."status" = 'Waiting' THEN COALESCE(p."passed", '{}') WHEN c."resolution" = 'Checkpoint' AND t."id" IS NOT NULL THEN ARRAY[t."id"] ELSE '{}' END AS "passed_stages",
     true AS "flagged", c."rule_id", c."rule_name", c."account_created_at", c."default_avatar", c."generated_name", c."trust", c."linked_accounts",
-    c."moderator_id", c."case_id", c."created_at", c."resolved_at"
+    c."moderator_id", c."case_id", c."created_at", c."resolved_at", c."created_at" AS "sort_at"
   FROM "public"."JoinGuardCheckpoint" c
   LEFT JOIN "public"."GuildVerificationStage" t ON t."guild_id" = c."guild_id" AND t."challenge" = 'Trust'
-  LEFT JOIN "stays" s ON s."guild_id" = c."guild_id" AND s."user_id" = c."user_id"
+  LEFT JOIN LATERAL (
+    SELECT array_agg(w."stage_id") AS "passed"
+    FROM "stays" s
+    JOIN "public"."OnboardingVerification" w ON w."guild_id" = s."guild_id" AND w."user_id" = s."user_id" AND w."stage_id" = ANY (s."passed")
+    WHERE c."status" = 'Waiting' AND s."guild_id" = c."guild_id" AND s."user_id" = c."user_id" AND w."status" = 'Passed'
+      AND w."created_at" + ${SameJoin} >= c."created_at"
+  ) p ON true
   UNION ALL
   SELECT s."guild_id", s."user_id",
     CASE WHEN s."status" = 'Waiting' OR n."id" IS NOT NULL THEN 'Waiting'
@@ -175,7 +219,7 @@ const CopyMembers = `WITH "ends" AS (
     CASE WHEN n."id" IS NULL THEN s."created_at" END,
     CASE WHEN s."status" = 'Waiting' AND o."time_limit" > 0 THEN s."created_at" + make_interval(secs => o."time_limit") END,
     s."passed", false, NULL, NULL, NULL, false, false, NULL, 0, NULL, NULL, s."created_at",
-    CASE WHEN s."status" = 'Waiting' OR n."id" IS NOT NULL THEN NULL ELSE s."resolved_at" END
+    CASE WHEN s."status" = 'Waiting' OR n."id" IS NOT NULL THEN NULL ELSE s."resolved_at" END, s."created_at" + ${SameJoin}
   FROM "stays" s
   LEFT JOIN "public"."GuildOnboardingStage" o ON o."id" = s."stage_id"
   LEFT JOIN LATERAL (
@@ -188,7 +232,7 @@ const CopyMembers = `WITH "ends" AS (
   WHERE NOT EXISTS (
     SELECT 1 FROM "public"."JoinGuardCheckpoint" c
     WHERE c."guild_id" = s."guild_id" AND c."user_id" = s."user_id"
-      AND (c."status" = 'Waiting' OR (c."status" = 'Verified' AND s."status" = 'Passed' AND n."id" IS NULL))
+      AND (c."status" = 'Waiting' OR c."created_at" > s."created_at" + ${SameJoin})
   )
 )
 INSERT INTO "public"."VerificationMember"
@@ -199,7 +243,7 @@ SELECT "guild_id", "user_id", "status"::"public"."VerificationStatus", "resoluti
   "attempts", "stage_started_at", "expires_at", "passed_stages", "flagged", "rule_id", "rule_name", "account_created_at", "default_avatar",
   "generated_name", "trust", "linked_accounts", "moderator_id", "case_id", "created_at", "resolved_at"
 FROM "rows"
-ORDER BY "status" = 'Waiting', "created_at"`;
+ORDER BY "status" = 'Waiting', "sort_at"`;
 
 export default class M extends Migration<Start, End> {
 	override readonly startContractJson = startContract;
@@ -684,7 +728,7 @@ export default class M extends Migration<Start, End> {
 				continueIds('GuildVerificationStage'),
 				CopyCheckpointStage
 			]),
-			copyRows('VerificationMember', 'Copy where the members are, one row each', [CopyMembers])
+			copyRows('VerificationMember', 'Copy where the members are, one row each', [ReadStays, CopyMembers])
 		];
 	}
 }

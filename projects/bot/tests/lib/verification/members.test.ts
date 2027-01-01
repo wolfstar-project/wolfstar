@@ -7,9 +7,12 @@ import {
 	failVerificationStageLocked,
 	leaveVerification,
 	passVerificationStageLocked,
-	recordWrongVerificationAnswerLocked
+	recordWrongVerificationAnswerLocked,
+	startAfterNativeOnboarding
 } from '#lib/verification/members';
+import { getMissingVerificationPermissions, getVerificationTargetProblem } from '#lib/verification/permissions';
 import {
+	carryUncopiedVerificationMembers,
 	removeRetiredVerificationJobs,
 	restoreVerificationTimeLimits,
 	resumeVerification,
@@ -18,6 +21,7 @@ import {
 } from '#lib/verification/timeLimits';
 import { DiscordAPIError } from '@discordjs/rest';
 import { container } from '@wolfstar/http-framework';
+import { fetchUncopiedVerificationMembers } from 'wolfstar-database';
 import type { VerificationMember, VerificationStage } from 'wolfstar-database';
 import { addRow, databaseMock, state, table } from './database';
 import {
@@ -45,7 +49,11 @@ vi.mock('#lib/moderation/actions/index', () => ({ ModerationActions: { kick: { a
 vi.mock('#lib/moderation/common', () => ({ fetchGuildT: vi.fn(async () => (key: string) => key) }));
 vi.mock('#lib/database', () => ({ fetchUserReportEnabled: vi.fn(async () => true) }));
 vi.mock('#utils/functions', () => ({ getModeration: vi.fn(async () => ({ createLock: () => () => undefined })) }));
-vi.mock('#lib/verification/permissions', () => ({ getVerificationRoleProblem: vi.fn(async () => null) }));
+vi.mock('#lib/verification/permissions', () => ({
+	getVerificationRoleProblem: vi.fn(async () => null),
+	getMissingVerificationPermissions: vi.fn(async () => []),
+	getVerificationTargetProblem: vi.fn(async () => null)
+}));
 vi.mock('#lib/verification/log', async (importOriginal) => ({
 	...(await importOriginal<object>()),
 	sendVerificationLog: vi.fn()
@@ -169,8 +177,17 @@ describe('beginVerificationLocked', () => {
 		expect(container.logger.error).toHaveBeenCalledOnce();
 
 		createTask.mockClear();
-		await advanceVerificationLocked(getMember(), state.config, { retry: true });
+		await advanceVerificationLocked(getMember(), state.config);
 		expect(scheduledJobIds()).toEqual([jobOf([...table.values()][0])]);
+	});
+});
+
+describe('a member who left and joined again at once', () => {
+	test('GIVEN the row of the stay before, still within the tolerance THEN they start again', async () => {
+		addRow(createRow({ status: 'Left', createdAt: member!.joinedAt! - 1000, passedStages: ['1'] }));
+
+		expect(await beginVerificationLocked(getMember(), state.config)).toMatchObject({ kind: 'Waiting', stage: { id: '1' } });
+		expect([...table.values()].at(-1)).toMatchObject({ status: 'Waiting', passedStages: [] });
 	});
 });
 
@@ -182,29 +199,26 @@ describe('advanceVerificationLocked', () => {
 		expect(row).toMatchObject({ stageId: '1', stageStartedAt: null, expiresAt: null });
 		expect(createTask).not.toHaveBeenCalled();
 
-		expect(await advanceVerificationLocked(getMember(), state.config, { retry: false })).toMatchObject({ kind: 'AwaitNativeOnboarding' });
+		expect(await advanceVerificationLocked(getMember(), state.config)).toMatchObject({ kind: 'AwaitNativeOnboarding' });
 
 		member!.completedOnboarding = true;
-		expect(await advanceVerificationLocked(getMember(), state.config, { retry: false })).toMatchObject({ kind: 'Waiting' });
+		expect(await startAfterNativeOnboarding(guildId, userId)).toMatchObject({ kind: 'Waiting' });
 		expect(table.get(row.id)!.stageStartedAt).not.toBeNull();
 		expect(createTask).toHaveBeenCalledOnce();
 	});
 
-	test('GIVEN a failed stage THEN the button starts it again with what was passed, and nothing else does', async () => {
+	test('GIVEN a failed stage THEN the button starts it again with what was passed', async () => {
 		setStages(createStage('1'), createStage('2'));
 		addRow(createRow({ status: 'Failed', resolution: 'Attempts', stageId: '2', stageName: 'Stage 2', passedStages: ['1'], flag }));
 		member!.roleIds = [pendingRole];
 
-		expect(await advanceVerificationLocked(getMember(), state.config, { retry: false })).toEqual({ kind: 'Failed', stageName: 'Stage 2' });
-		expect(table.size).toBe(1);
-
-		expect(await advanceVerificationLocked(getMember(), state.config, { retry: true })).toMatchObject({ kind: 'Waiting', stage: { id: '2' } });
+		expect(await advanceVerificationLocked(getMember(), state.config)).toMatchObject({ kind: 'Waiting', stage: { id: '2' } });
 		expect([...table.values()].at(-1)).toMatchObject({ status: 'Waiting', attempts: 0, passedStages: ['1'], flag });
 	});
 
 	test('GIVEN a member of the allow list with no row THEN the button asks them nothing', async () => {
 		const config = createConfig([createStage('1')], { verificationAllowedUsers: [userId] });
-		expect(await advanceVerificationLocked(getMember(), config, { retry: true })).toEqual({ kind: 'Done' });
+		expect(await advanceVerificationLocked(getMember(), config)).toEqual({ kind: 'Done' });
 		expect(table.size).toBe(0);
 	});
 
@@ -212,7 +226,7 @@ describe('advanceVerificationLocked', () => {
 		setStages(createStage('1', { enabled: false }), createStage('2', { timeLimit: 120 }));
 		const row = addRow(createRow({ attempts: 2 }));
 
-		expect(await advanceVerificationLocked(getMember(), state.config, { retry: true })).toMatchObject({ kind: 'Waiting', stage: { id: '2' } });
+		expect(await advanceVerificationLocked(getMember(), state.config)).toMatchObject({ kind: 'Waiting', stage: { id: '2' } });
 		const moved = table.get(row.id)!;
 		expect(moved).toMatchObject({ stageId: '2', attempts: 0 });
 		expect(deleteTask).toHaveBeenCalledWith(getVerificationTimeLimitTaskId(row.id, row.expiresAt!));
@@ -224,7 +238,7 @@ describe('advanceVerificationLocked', () => {
 		const row = addRow(createRow({ flag }));
 		member!.roleIds = [pendingRole];
 
-		expect(await advanceVerificationLocked(getMember(), state.config, { retry: true })).toEqual({ kind: 'Done' });
+		expect(await advanceVerificationLocked(getMember(), state.config)).toEqual({ kind: 'Done' });
 		expect(member!.roleIds).toEqual([verifiedRole]);
 		expect(table.get(row.id)).toMatchObject({ status: 'Verified', resolution: 'Stages' });
 	});
@@ -235,18 +249,38 @@ describe('advanceVerificationLocked', () => {
 		member!.roleIds = [pendingRole];
 		member!.refuse = { add: verifiedRole };
 
-		expect(await advanceVerificationLocked(getMember(), state.config, { retry: true })).toMatchObject({ kind: 'Refused' });
+		expect(await advanceVerificationLocked(getMember(), state.config)).toMatchObject({ kind: 'Refused' });
 		expect(table.get(row.id)!.status).toBe('Waiting');
 		expect(createTask).toHaveBeenCalledOnce();
 		expect(logKinds()).toEqual(['NotLetIn']);
 	});
 
-	test('GIVEN a flagged member a moderator took the pending role from THEN they are let in, and keep no stage', async () => {
+	test('GIVEN a flagged member without the pending role, a mute took it THEN the button still asks for their stage', async () => {
 		const row = addRow(createRow({ flag }));
 
-		expect(await advanceVerificationLocked(getMember(), state.config, { retry: true })).toEqual({ kind: 'Done' });
-		expect(table.get(row.id)).toMatchObject({ status: 'Verified', resolution: 'Moderator' });
-		expect(logKinds()).toEqual(['VerifiedByHand']);
+		expect(await advanceVerificationLocked(getMember(), state.config)).toMatchObject({ kind: 'Waiting', stage: { id: '1' } });
+		expect(table.get(row.id)!.status).toBe('Waiting');
+	});
+});
+
+describe('startAfterNativeOnboarding', () => {
+	const native = createStage('1', { trigger: 'NativeOnboarding', failureAction: 'Kick' });
+
+	beforeEach(() => {
+		setStages(native, createStage('2'));
+		member!.completedOnboarding = true;
+	});
+
+	test('GIVEN a member who was there before the module THEN nothing starts for them', async () => {
+		expect(await startAfterNativeOnboarding(guildId, userId)).toBeNull();
+		expect(table.size).toBe(0);
+		expect(createTask).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN a member who waits on a stage that starts at the join THEN no deadline starts for it', async () => {
+		const row = addRow(createRow({ stageId: '2', passedStages: ['1'], stageStartedAt: null, expiresAt: null }));
+		expect(await startAfterNativeOnboarding(guildId, userId)).toBeNull();
+		expect(table.get(row.id)).toEqual(row);
 	});
 });
 
@@ -382,6 +416,31 @@ describe('failVerificationStageLocked', () => {
 		expect(await failVerificationStageLocked(guild, state.config, stage, row, 'Attempts')).toBe('Refused');
 		expect(table.get(row.id)!.status).toBe('Waiting');
 		expect(createTask).toHaveBeenCalledOnce();
+	});
+});
+
+describe('a failure action the bot cannot take', () => {
+	const stage = createStage('1', { failureAction: 'Kick' });
+
+	test.each([
+		['a permission it lacks', () => vi.mocked(getMissingVerificationPermissions).mockResolvedValueOnce(['KickMembers'])],
+		['a member above it', () => vi.mocked(getVerificationTargetProblem).mockResolvedValueOnce('above')]
+	])('GIVEN %s THEN nothing is tried, so the member is not told of a kick', async (_why, refuse) => {
+		refuse();
+		const row = addRow(createRow({ flag }));
+
+		expect(await failVerificationStageLocked(guild, state.config, stage, row, 'TimeLimit')).toBe('Refused');
+		expect(ModerationActions.kick.apply).not.toHaveBeenCalled();
+		expect(table.get(row.id)!.status).toBe('Waiting');
+	});
+
+	test('GIVEN the button pressed again and again THEN one job tries again', async () => {
+		const row = addRow(createRow());
+		vi.mocked(ModerationActions.kick.apply).mockRejectedValue(new Error('Gateway down'));
+
+		await failVerificationStageLocked(guild, state.config, stage, row, 'TimeLimit');
+		await failVerificationStageLocked(guild, state.config, stage, row, 'TimeLimit');
+		expect(new Set(scheduledJobIds()).size).toBe(1);
 	});
 });
 
@@ -564,6 +623,18 @@ describe('the switch and the start of the bot', () => {
 
 		await restoreVerificationTimeLimits((id) => id === guildId);
 		expect(scheduledJobIds()).toEqual([jobOf(row)]);
+	});
+
+	test('GIVEN members the bot of before held last THEN they wait in the verification, flag included', async () => {
+		vi.mocked(fetchUncopiedVerificationMembers).mockResolvedValueOnce([
+			{ guildId, userId, flag },
+			{ guildId: 'other', userId, flag }
+		]);
+
+		expect(await carryUncopiedVerificationMembers((id) => id === guildId)).toBe(1);
+		const rows = [...table.values()];
+		expect(rows).toMatchObject([{ guildId, status: 'Waiting', stageId: '1', flag }]);
+		expect(scheduledJobIds()).toEqual([jobOf(rows[0])]);
 	});
 
 	test('GIVEN the jobs of the two old modules THEN they are removed, and no other', async () => {

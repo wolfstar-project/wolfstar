@@ -1,5 +1,5 @@
 /**
- * The switches of the two modules the verification took the place of: it is on when either was.
+ * The switches of the two modules the verification took the place of.
  */
 const Switches: ReadonlyArray<string> = ['join-guard.enabled', 'onboarding.enabled'];
 
@@ -16,11 +16,8 @@ const KeptJoinGuardSettings = ['direct-message', 'direct-message-content', 'mini
  */
 export function upgradeVerificationSettings(section: ReadonlyMap<string, unknown>): Map<string, unknown> {
 	const upgraded = new Map(section);
-	const switches = Switches.filter((name) => section.has(name));
-	if (switches.length > 0 && !section.has('verification.enabled')) {
-		const values = switches.map((name) => section.get(name));
-		// A value that is no boolean is kept, for the checks of the import to report:
-		upgraded.set('verification.enabled', values.find((value) => typeof value !== 'boolean') ?? values.includes(true));
+	if (!section.has('verification.enabled')) {
+		upgradeSwitches(section, upgraded);
 	}
 	for (const name of Switches) {
 		upgraded.delete(name);
@@ -40,4 +37,24 @@ export function upgradeVerificationSettings(section: ReadonlyMap<string, unknown
 	}
 
 	return upgraded;
+}
+
+/**
+ * Writes whether the verification is on from what an old file says of the two modules.
+ *
+ * @remarks It follows the migration: on when either module was, and when the Anti-Raid sent members to the checkpoint
+ * with the Join Guard off. It is off only when the file says both were, since a file of before the Onboarding knows
+ * nothing of it. A value that is no boolean is written as it is, for the checks of the import to report.
+ */
+function upgradeSwitches(section: ReadonlyMap<string, unknown>, upgraded: Map<string, unknown>) {
+	const values = Switches.flatMap((name) => (section.has(name) ? [section.get(name)] : []));
+	const invalid = values.find((value) => typeof value !== 'boolean');
+	const raidCheckpoint = section.get('anti-raid.enabled') === true && section.get('join-guard.checkpoint') === true;
+	if (invalid !== undefined) {
+		upgraded.set('verification.enabled', invalid);
+	} else if (values.includes(true) || raidCheckpoint) {
+		upgraded.set('verification.enabled', true);
+	} else if (values.length === Switches.length) {
+		upgraded.set('verification.enabled', false);
+	}
 }

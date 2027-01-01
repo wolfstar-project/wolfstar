@@ -70,13 +70,18 @@ export function canStartStage(stage: Pick<VerificationStage, 'trigger'>, complet
 }
 
 /**
- * Whether a flagged member who waits was let in by hand: they lost the pending role, or got the verified one. Without
- * either role set nothing says so, and neither for the members no rule flagged, who never get them.
+ * Whether a flagged member whose time ran out was let in by hand: they lost the pending role, or got the verified one.
+ * Without either role set nothing says so, and neither for the members no rule flagged, who never get them.
+ *
+ * @remarks Only the time limit asks it, before it removes a member. Roles change for other reasons too (a mute takes
+ * them, the setting names another one), so a member who still answers is never read as let in from them. A verified role
+ * that a stage they passed gives says nothing either.
  */
 export function isLetInByHand(
 	roleIds: ReadonlyArray<Snowflake>,
 	settings: Pick<VerificationSettings, 'verificationPendingRole' | 'verificationVerifiedRole'>,
-	row: Pick<VerificationMember, 'flag'>
+	row: Pick<VerificationMember, 'flag' | 'passedStages'>,
+	stages: ReadonlyArray<Pick<VerificationStage, 'id' | 'roleId'>>
 ): boolean {
 	if (row.flag === null) {
 		return false;
@@ -88,7 +93,8 @@ export function isLetInByHand(
 	if (pending !== null && pending === verified) {
 		return !roleIds.includes(pending);
 	}
-	return (pending !== null && !roleIds.includes(pending)) || (verified !== null && roleIds.includes(verified));
+	const givenByStage = stages.some((stage) => stage.roleId === verified && row.passedStages.includes(stage.id));
+	return (pending !== null && !roleIds.includes(pending)) || (verified !== null && !givenByStage && roleIds.includes(verified));
 }
 
 /**

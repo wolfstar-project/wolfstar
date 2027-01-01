@@ -237,9 +237,21 @@ describe('configuration file', () => {
 			[{ 'join-guard.enabled': false, 'onboarding.enabled': true }, true],
 			[{ 'join-guard.enabled': false, 'onboarding.enabled': false }, false],
 			[{ 'onboarding.enabled': true }, true],
-			[{ 'onboarding.enabled': true, 'verification.enabled': false }, false]
+			[{ 'onboarding.enabled': true, 'verification.enabled': false }, false],
+			// A file of before the Onboarding says nothing of it:
+			[{ 'join-guard.enabled': false }, undefined]
 		])('GIVEN the switches %o THEN the verification is on: %s', async (settings, enabled) => {
-			await expect(read(settings)).resolves.toEqual({ verificationEnabled: enabled });
+			expect((await read(settings)).verificationEnabled).toBe(enabled);
+		});
+
+		test('GIVEN the Anti-Raid on and the checkpoint with the Join Guard off THEN the verification is on, it holds its members', async () => {
+			const settings = await read({
+				'join-guard.enabled': false,
+				'onboarding.enabled': false,
+				'join-guard.checkpoint': true,
+				'anti-raid.enabled': true
+			});
+			expect(settings.verificationEnabled).toBe(true);
 		});
 	});
 

@@ -11,7 +11,7 @@ import {
 	VerificationEventsRoot
 } from '#lib/verification/log';
 import { fetchCurrentVerificationRow, fetchVerificationGuildMember } from '#lib/verification/members';
-import { getMissingVerificationPermissions, getVerificationTargetProblem } from '#lib/verification/permissions';
+import { getMissingVerificationPermissions, getVerificationRoleProblem, getVerificationTargetProblem } from '#lib/verification/permissions';
 import { verificationErr, verificationOk } from '#lib/verification/result';
 import type { VerificationResult } from '#lib/verification/result';
 import { captureRefusal, findAdmissionRoleProblem, giveAdmissionRoles } from '#lib/verification/roles';
@@ -92,6 +92,18 @@ function getStagesLeft({ config, member, row }: Subject): Array<VerificationStag
 }
 
 /**
+ * Takes the roles that are not there anymore out of the stages, so a deleted role keeps nobody from being let in.
+ */
+function forgetGoneRoles(guildId: Snowflake, stages: ReadonlyArray<VerificationStage>): Promise<Array<VerificationStage>> {
+	return Promise.all(
+		stages.map(async (stage) => {
+			const gone = stage.roleId !== null && (await getVerificationRoleProblem(guildId, stage.roleId)) === 'unknown';
+			return gone ? { ...stage, roleId: null } : stage;
+		})
+	);
+}
+
+/**
  * What letting a member in did.
  */
 export interface VerificationLetIn {
@@ -125,7 +137,7 @@ export function letInVerificationMember(
 
 		const { guild, t, config, member, row } = subject.value;
 		const { settings } = config;
-		const stages = getStagesLeft(subject.value);
+		const stages = await forgetGoneRoles(guildId, getStagesLeft(subject.value));
 		const admits = row === null || row.flag !== null;
 		const problem = await findAdmissionRoleProblem(t, guildId, settings, [
 			...(admits ? [settings.verificationPendingRole, settings.verificationVerifiedRole] : []),

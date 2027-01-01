@@ -145,9 +145,10 @@ and the member joins again as a new stay. The "rows of this stay" logic of `sele
 
 One scheduled task, `verificationTimeLimit`, replaces `joinGuardCheckpointTimeout` and `onboardingTimeLimit`. The
 job reads the row again under the lock and acts only while it still waits on the same stage, and it throws when
-Discord refuses so it is tried again. A flagged member of a server with a pending role who lost it, or who got the
-verified one, was let in by hand: the row is resolved as `Verified` by a moderator and no role is changed. The
-check is for those members only, since the others never had the pending role.
+Discord refuses so it is tried again. When the time of a flagged member runs out, one who lost the pending role, or
+who got the verified one, was let in by hand: the row is resolved as `Verified` by a moderator and no role is changed.
+The check is for those members only, since the others never had the pending role, and only the job makes it: a mute, a
+change of the setting, or a stage that gives the verified role moves those roles too.
 
 ### The cases outside a join
 
@@ -248,7 +249,8 @@ One migration, planned for the DDL and finished by hand with `rawSql` for the co
   The posted message is the one of the Onboarding when it has one, else the one of the Join Guard.
 - **The switch**: on when the Join Guard was on, or the Onboarding was, or the Anti-Raid is on and
   `join-guard.checkpoint` was. **The half that was off stays off**, so no server gets rules or stages it had turned
-  off: the rules are copied disabled when the Join Guard was off, and the stages when the Onboarding was.
+  off: the rules are copied disabled when the Join Guard was off, and the stages when the Onboarding was. When the
+  merged module ends up off, both keep what they had, since switching it on would otherwise let in everyone who waits.
 - **Rules**: every row, with its ID, so the queue keeps naming them.
 - **Stages**: every Onboarding stage as `Everyone`, with its ID. For a guild whose `join-guard.checkpoint` was on, a
   `Trust` stage, `Flagged`, enabled, at position 0 with the others moved by one: time limit `checkpoint_timeout`,
@@ -266,6 +268,13 @@ One migration, planned for the DDL and finished by hand with `rawSql` for the co
       when the stage kicks. The latest row is carried whatever its age, so the button knows who is in already.
 - **Requests**: none. A request that is not done when the migration runs is refused by the site's own timeout, and
   the member presses again.
+
+The rows of the Onboarding are split into stays first. The bot marked who left only when they waited, so a stage that was
+passed and comes up again starts a new stay too. The Onboarding row of the same join as a checkpoint row is written after
+it, and one of an earlier join is left out.
+
+The bot of before runs until the new one is up, so it may hold members after the copy. The first `clientReady` has them
+wait in the verification (`fetchUncopiedVerificationMembers`, the last day only), and it goes with the old tables.
 
 The jobs of the queue are not in the database. On the first `clientReady` after the release, the bot schedules a
 `verificationTimeLimit` job for every `Waiting` row with a deadline (what `syncOnboardingTimeLimits` does today),

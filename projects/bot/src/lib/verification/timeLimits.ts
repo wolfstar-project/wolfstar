@@ -1,11 +1,18 @@
 import { isOfCurrentStay, getCurrentStage, getVerificationDeadline, getVerificationFailureReason, isLetInByHand } from '#lib/verification/flow';
 import { scheduleVerificationJob } from '#lib/verification/jobs';
-import { failVerificationStageLocked, fetchVerificationGuildMember, resolveLetInByHand, settleVerificationLocked } from '#lib/verification/members';
+import {
+	beginVerificationLocked,
+	failVerificationStageLocked,
+	fetchVerificationGuildMember,
+	resolveLetInByHand,
+	settleVerificationLocked
+} from '#lib/verification/members';
 import { fetchGuildVerificationConfig, withVerificationMemberLock } from '#lib/verification/store';
 import { container } from '@wolfstar/http-framework';
 import type { Snowflake } from 'discord-api-types/v10';
 import {
 	fetchGuildIdsWithWaitingVerificationMembers,
+	fetchUncopiedVerificationMembers,
 	fetchVerificationMember,
 	fetchWaitingVerificationMembers,
 	updateWaitingVerificationMember
@@ -66,7 +73,7 @@ export async function runVerificationTimeLimit(rowId: string, runAt: number): Pr
 			return 'Off';
 		}
 
-		if (isLetInByHand(member.roles.ids, config.settings, row)) {
+		if (isLetInByHand(member.roles.ids, config.settings, row, config.stages)) {
 			await resolveLetInByHand(member, config, row);
 			return 'LetIn';
 		}
@@ -235,6 +242,42 @@ export async function restoreVerificationTimeLimits(isOwnGuild: (guildId: Snowfl
 			await applyVerificationStages(guildId, 'the bot started');
 		}
 	}
+}
+
+/**
+ * How far back the members who started to wait in the two old modules are looked for: only the ones of the last moments
+ * of the bot of before were not copied.
+ */
+const UncopiedWindow = 86_400_000;
+
+/**
+ * Has the members the bot of before the merge held after the migration copied the others wait in the verification. They
+ * have the pending role, and nothing else would let them in or remove them.
+ *
+ * @param isOwnGuild - Whether this process has a guild, with the sharder on.
+ * @returns How many wait now.
+ */
+export async function carryUncopiedVerificationMembers(isOwnGuild: (guildId: Snowflake) => boolean): Promise<number> {
+	const members = await fetchUncopiedVerificationMembers(container.prisma.orm, Date.now() - UncopiedWindow);
+	let carried = 0;
+	for (const { guildId, userId, flag } of members) {
+		if (!isOwnGuild(guildId)) {
+			continue;
+		}
+
+		try {
+			const step = await withVerificationMemberLock(guildId, userId, async () => {
+				const member = await fetchVerificationGuildMember(guildId, userId);
+				return member === null ? null : beginVerificationLocked(member, await fetchGuildVerificationConfig(guildId), flag);
+			});
+			if (step !== null) {
+				carried++;
+			}
+		} catch (error) {
+			container.logger.error(`[Verification] Could not carry the member ${userId} of ${guildId}:`, error);
+		}
+	}
+	return carried;
 }
 
 /**

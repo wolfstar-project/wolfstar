@@ -1,5 +1,6 @@
 import type { GuildVerificationConfig } from '#lib/verification/store';
 import type {
+	UncopiedVerificationMember,
 	VerificationMember,
 	VerificationMemberChanges,
 	VerificationMemberCreateData,
@@ -107,6 +108,7 @@ export const databaseMock = {
 		}
 		return left;
 	}),
+	fetchUncopiedVerificationMembers: vi.fn(async () => [] as Array<UncopiedVerificationMember>),
 	deleteVerificationMember: vi.fn(async (_db: unknown, id: string) => table.delete(id))
 };
 

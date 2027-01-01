@@ -1,13 +1,13 @@
 import { isOwnGuild } from '#lib/database/settings/dashboard';
-import { removeRetiredVerificationJobs, restoreVerificationTimeLimits } from '#lib/verification/timeLimits';
+import { carryUncopiedVerificationMembers, removeRetiredVerificationJobs, restoreVerificationTimeLimits } from '#lib/verification/timeLimits';
 import { getLogPrefix } from '#utils/functions';
 import { isWorker } from '#utils/worker';
 import { EventGatewayListener, RegisterAsGatewayListener } from '@wolfstar/plugin-gateway';
 
 /**
- * Gives the members who wait in the verification their time limit once the client is ready: each process does it for the
- * guilds it has, and the first one also removes the jobs of the Join Guard and the Onboarding, which the verification
- * took the place of. A worker of the broker has no guild of its own, and does neither.
+ * Gives the members who wait in the verification their time limit once the client is ready, and has the ones the bot of
+ * before the merge held last wait in it: each process does it for the guilds it has. The first one also removes the jobs
+ * of the Join Guard and the Onboarding, which the verification took the place of. A worker of the broker has no guild of its own, and does neither.
  */
 @RegisterAsGatewayListener('clientReady', { once: true })
 export class UserListener extends EventGatewayListener<'clientReady'> {
@@ -19,6 +19,8 @@ export class UserListener extends EventGatewayListener<'clientReady'> {
 		const { logger, shard } = this.container;
 		try {
 			await restoreVerificationTimeLimits(isOwnGuild);
+			const carried = await carryUncopiedVerificationMembers(isOwnGuild);
+			logger.debug(`[Verification] ${carried} members the modules of before held wait in the verification`);
 			if (!shard || shard.id === 0) {
 				const removed = await removeRetiredVerificationJobs();
 				logger.debug(`[Verification] Removed ${removed} jobs of the modules the verification took the place of`);

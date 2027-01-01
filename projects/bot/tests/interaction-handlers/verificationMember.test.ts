@@ -7,8 +7,20 @@ import { UserInteractionHandler as OldButton } from '#root/interaction-handlers/
 import { UserInteractionHandler } from '#root/interaction-handlers/verificationMember';
 import { container, ModalSubmitInteraction } from '@wolfstar/http-framework';
 import { ButtonStyle, ComponentType } from 'discord-api-types/v10';
-import { addRow, state, table } from '../lib/verification/database';
-import { createConfig, createMember, createRow, createStage, guild, guildId, minute, userId } from '../lib/verification/fixtures';
+import { addRow, state, storeMock, table } from '../lib/verification/database';
+import {
+	createConfig,
+	createMember,
+	createRow,
+	createStage,
+	flag,
+	guild,
+	guildId,
+	minute,
+	pendingRole,
+	userId,
+	verifiedRole
+} from '../lib/verification/fixtures';
 import type { MemberState } from '../lib/verification/fixtures';
 
 vi.mock('wolfstar-database', async (importOriginal) => ({
@@ -20,7 +32,11 @@ vi.mock('#lib/moderation/actions/index', () => ({ ModerationActions: { kick: { a
 vi.mock('#lib/moderation/common', () => ({ fetchGuildT: vi.fn(async () => (key: string) => key) }));
 vi.mock('#lib/database', () => ({ fetchUserReportEnabled: vi.fn(async () => true) }));
 vi.mock('#utils/functions', () => ({ getModeration: vi.fn(async () => ({ createLock: () => () => undefined })) }));
-vi.mock('#lib/verification/permissions', () => ({ getVerificationRoleProblem: vi.fn(async () => null) }));
+vi.mock('#lib/verification/permissions', () => ({
+	getVerificationRoleProblem: vi.fn(async () => null),
+	getMissingVerificationPermissions: vi.fn(async () => []),
+	getVerificationTargetProblem: vi.fn(async () => null)
+}));
 vi.mock('#lib/verification/log', async (importOriginal) => ({
 	...(await importOriginal<object>()),
 	sendVerificationLog: vi.fn()
@@ -112,6 +128,18 @@ describe('the button of the verification message', () => {
 			})
 		);
 		expect(current().status).toBe('Waiting');
+	});
+
+	test('GIVEN a join that gives them the pending role while they press THEN their roles are read after it', async () => {
+		vi.mocked(storeMock.withVerificationMemberLock).mockImplementationOnce(async (_guildId, _userId, callback) => {
+			member.roleIds = [pendingRole];
+			addRow(createRow({ flag }));
+			return callback();
+		});
+		await start();
+
+		expect(current()).toMatchObject({ status: 'Verified', resolution: 'Stages' });
+		expect(member.roleIds).toEqual([verifiedRole]);
 	});
 
 	test('GIVEN the module off THEN nothing starts', async () => {

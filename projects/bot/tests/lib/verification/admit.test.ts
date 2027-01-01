@@ -158,6 +158,18 @@ describe('letInVerificationMember', () => {
 		expect(table.get(row.id)!.status).toBe('Waiting');
 	});
 
+	test('GIVEN a stage whose role was deleted THEN the member is let in without it', async () => {
+		state.config = createConfig([createStage('1', { roleId: stageRole })]);
+		member!.roleIds = [];
+		const row = addRow(createRow());
+		vi.mocked(getVerificationRoleProblem).mockImplementation(async (_guildId, roleId) => (roleId === stageRole ? 'unknown' : null));
+
+		expect(await letIn()).toEqual({ ok: true, value: { changed: true } });
+		expect(table.get(row.id)).toMatchObject({ status: 'Verified', passedStages: ['1'] });
+		expect(member!.roleIds).toEqual([]);
+		vi.mocked(getVerificationRoleProblem).mockResolvedValue(null);
+	});
+
 	test('GIVEN a role the bot cannot manage THEN no role changes, and the member keeps waiting', async () => {
 		const row = addRow(createRow({ flag }));
 		vi.mocked(getVerificationRoleProblem).mockResolvedValueOnce('above');

@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Client } from 'pg';
 import { createDatabase } from '../src/client.ts';
+import { fetchUncopiedVerificationMembers } from '../src/settings/verification/carry.ts';
 import {
 	countVerificationMembers,
 	createVerificationMember,
@@ -14,6 +15,7 @@ import {
 	leaveVerificationMember,
 	updateWaitingVerificationMember
 } from '../src/settings/verification/members.ts';
+import { clearVerificationRoles } from '../src/settings/verification/rules.ts';
 import {
 	completeVerificationRequest,
 	fetchPendingVerificationRequestIds,
@@ -34,6 +36,7 @@ const Both = 1n;
 const OnlyOnboarding = 2n;
 const OnlyJoinGuard = 3n;
 const OnlyAntiRaid = 4n;
+const Neither = 5n;
 
 interface MemberRow {
 	guild: string;
@@ -99,23 +102,33 @@ describe.skipIf(!serverUrl)('the migration that makes the Join Guard and the Onb
 		await prisma('db', 'migrate', '--no-advance-ref', '--to', Before);
 
 		await client.query(`
-			INSERT INTO "Guild" (id) VALUES (1), (2), (3), (4);
-			INSERT INTO "Modules" (id) VALUES (1), (2), (3), (4);
+			INSERT INTO "Guild" (id) VALUES (1), (2), (3), (4), (5), (6);
+			INSERT INTO "Modules" (id) VALUES (1), (2), (3), (4), (5), (6);
 			INSERT INTO "GuildJoinGuard" (id, enabled, checkpoint, log_channel_id, pending_role_id, verified_role_id, checkpoint_channel_id, checkpoint_message_id, checkpoint_timeout, minimum_trust, allowed_users)
-				VALUES (1, true, true, 11, 12, 13, 14, 15, 86400, 2, '{99}'), (3, true, true, NULL, NULL, NULL, 34, 35, 0, 1, '{}'), (4, false, true, NULL, NULL, NULL, NULL, NULL, 3600, 1, '{}');
+				VALUES (1, true, true, 11, 12, 13, 14, 15, 86400, 2, '{99}'), (3, true, true, NULL, NULL, NULL, 34, 35, 0, 1, '{}'), (4, false, true, NULL, NULL, NULL, NULL, NULL, 3600, 1, '{}'), (5, false, false, NULL, NULL, NULL, NULL, NULL, 3600, 1, '{}'),
+					(6, true, true, NULL, NULL, NULL, NULL, NULL, 3600, 1, '{}');
 			INSERT INTO "GuildAntiRaid" (id, enabled) VALUES (4, true);
-			INSERT INTO "GuildOnboarding" (id, enabled, log_channel_id, channel_id, message_id, revision) VALUES (1, false, 21, 22, 23, 7), (2, true, 24, 25, 26, 3);
-			INSERT INTO "GuildJoinGuardRule" (id, guild_id, name, send_to_checkpoint, hard_action) VALUES (41, 1, 'New', true, NULL), (42, 4, 'Old', false, 'Ban');
+			INSERT INTO "GuildOnboarding" (id, enabled, log_channel_id, channel_id, message_id, revision) VALUES (1, false, 21, 22, 23, 7), (2, true, 24, 25, 26, 3), (5, false, NULL, NULL, NULL, 0), (6, true, NULL, NULL, NULL, 0);
+			INSERT INTO "GuildJoinGuardRule" (id, guild_id, name, send_to_checkpoint, hard_action) VALUES (41, 1, 'New', true, NULL), (42, 4, 'Old', false, 'Ban'), (43, 5, 'Ready', false, 'Kick');
 			INSERT INTO "GuildOnboardingStage" (id, guild_id, position, name, trigger, challenge, max_attempts, time_limit, role_id, failure_action, created_at) VALUES
 				(51, 1, 0, 'trust CHECK', 'Join', 'Button', 3, 600, 61, 'Kick', '2026-12-01'),
 				(52, 2, 0, 'First', 'Join', 'Button', 3, 600, NULL, 'Kick', '2026-12-01'),
 				(53, 2, 1, 'Second', 'NativeOnboarding', 'Emoji', 2, 0, NULL, 'None', '2026-12-01'),
-				(54, 2, 2, 'Off', 'Join', 'Button', 3, 600, NULL, 'None', '2026-12-01');
+				(54, 2, 2, 'Off', 'Join', 'Button', 3, 600, NULL, 'None', '2026-12-01'),
+				(55, 5, 0, 'Ready', 'Join', 'Button', 3, 600, NULL, 'None', '2026-12-01'),
+				(56, 6, 0, 'A', 'Join', 'Button', 3, 600, NULL, 'None', '2026-12-01'),
+				(57, 6, 1, 'B', 'Join', 'Button', 3, 600, NULL, 'None', '2026-12-01');
 			UPDATE "GuildOnboardingStage" SET enabled = false WHERE id = 54;
 			INSERT INTO "JoinGuardCheckpoint" (guild_id, user_id, rule_id, rule_name, status, resolution, case_id, account_created_at, default_avatar, generated_name, created_at, expires_at, resolved_at) VALUES
 				(1, 101, 41, 'New', 'Waiting', NULL, NULL, '2026-12-20', true, false, '2026-12-30 10:00', '2026-12-31 12:00', NULL),
 				(1, 102, 41, 'New', 'Kicked', 'Timeout', 5, '2026-12-20', true, false, '2026-12-29 10:00', '2026-12-30 10:00', '2026-12-30 10:00'),
-				(3, 103, NULL, 'Gone', 'Waiting', NULL, NULL, '2026-12-20', true, false, '2026-12-30 10:00', NULL, NULL);
+				(3, 103, NULL, 'Gone', 'Waiting', NULL, NULL, '2026-12-20', true, false, '2026-12-30 10:00', NULL, NULL),
+				-- Flagged in an earlier stay, or in the one they are in:
+				(6, 601, NULL, 'New', 'Verified', 'Checkpoint', NULL, '2026-12-20', true, false, '2026-12-28 10:00', '2026-12-28 11:00', '2026-12-28 10:30'),
+				(6, 602, NULL, 'New', 'Verified', 'Checkpoint', NULL, '2026-12-20', true, false, '2026-12-30 10:00:03', '2026-12-30 11:00', '2026-12-30 10:30'),
+				(6, 603, NULL, 'New', 'Waiting', NULL, NULL, '2026-12-20', true, false, '2026-12-30 10:00:03', '2026-12-30 11:00', NULL),
+				(6, 604, NULL, 'New', 'Waiting', NULL, NULL, '2026-12-20', true, false, '2026-12-30 10:00:03', '2026-12-30 11:00', NULL),
+				(6, 605, NULL, 'New', 'Verified', 'Checkpoint', NULL, '2026-12-20', true, false, '2026-12-30 10:00', '2026-12-30 11:00', '2026-12-30 10:30');
 			INSERT INTO "OnboardingVerification" (guild_id, user_id, stage_id, stage_name, status, attempts, created_at, resolved_at) VALUES
 				(1, 101, 51, 'trust CHECK', 'Waiting', 1, '2026-12-30 10:01', NULL),
 				-- Waits on the second stage:
@@ -137,7 +150,27 @@ describe.skipIf(!serverUrl)('the migration that makes the Join Guard and the Onb
 				(2, 206, 52, 'First', 'Left', 0, '2026-12-29 10:00', '2026-12-29 10:01'),
 				-- Passed everything before the second stage was there:
 				(2, 207, 52, 'First', 'Passed', 0, '2026-11-01 10:00', '2026-11-01 10:01'),
-				(2, 208, 52, 'First', 'Waiting', 0, '2026-12-30 10:00', NULL);
+				(2, 208, 52, 'First', 'Waiting', 0, '2026-12-30 10:00', NULL),
+				-- Passed everything, left, and joined again. Nothing says they left, but the first stage that came up again:
+				(2, 209, 52, 'First', 'Passed', 0, '2026-12-20 10:00', '2026-12-20 10:01'),
+				(2, 209, 53, 'Second', 'Passed', 0, '2026-12-20 10:02', '2026-12-20 10:03'),
+				(2, 209, 52, 'First', 'Waiting', 0, '2026-12-30 10:00', NULL),
+				-- The same, and they passed the first one again:
+				(2, 210, 52, 'First', 'Passed', 0, '2026-12-20 10:00', '2026-12-20 10:01'),
+				(2, 210, 53, 'Second', 'Passed', 0, '2026-12-20 10:02', '2026-12-20 10:03'),
+				(2, 210, 52, 'First', 'Passed', 0, '2026-12-30 10:00', '2026-12-30 10:01'),
+				-- Passed every stage, two days after the checkpoint of an earlier stay:
+				(6, 601, 56, 'A', 'Passed', 0, '2026-12-30 10:00', '2026-12-30 10:01'),
+				(6, 601, 57, 'B', 'Passed', 0, '2026-12-30 10:01', '2026-12-30 10:02'),
+				-- Failed a stage, and passed the checkpoint of the same join after:
+				(6, 602, 56, 'A', 'Failed', 3, '2026-12-30 10:00', '2026-12-30 10:05'),
+				-- Passed the first stage of the join they wait at the checkpoint for, or only of an earlier one:
+				(6, 603, 56, 'A', 'Passed', 0, '2026-12-30 10:00', '2026-12-30 10:01'),
+				(6, 603, 57, 'B', 'Waiting', 0, '2026-12-30 10:01', NULL),
+				(6, 604, 56, 'A', 'Passed', 0, '2026-12-20 10:00', '2026-12-20 10:01'),
+				(6, 604, 57, 'B', 'Passed', 0, '2026-12-20 10:01', '2026-12-20 10:02'),
+				-- Failed a stage in an earlier stay than the one they passed the checkpoint in:
+				(6, 605, 56, 'A', 'Failed', 3, '2026-12-20 10:00', '2026-12-20 10:05');
 		`);
 
 		await prisma('db', 'migrate', '--no-advance-ref');
@@ -156,22 +189,31 @@ describe.skipIf(!serverUrl)('the migration that makes the Join Guard and the Onb
 			{ id: 1, enabled: true, log: 11, pending: 12, channel: 22, message: 23, revision: 7, trust: 2, allowed: [99] },
 			{ id: 2, enabled: true, log: 24, pending: null, channel: 25, message: 26, revision: 3, trust: 1, allowed: [] },
 			{ id: 3, enabled: true, log: null, pending: null, channel: 34, message: 35, revision: 0, trust: 1, allowed: [] },
-			{ id: 4, enabled: true, log: null, pending: null, channel: null, message: null, revision: 0, trust: 1, allowed: [] }
+			{ id: 4, enabled: true, log: null, pending: null, channel: null, message: null, revision: 0, trust: 1, allowed: [] },
+			{ id: 5, enabled: false, log: null, pending: null, channel: null, message: null, revision: 0, trust: 1, allowed: [] },
+			{ id: 6, enabled: true, log: null, pending: null, channel: null, message: null, revision: 0, trust: 1, allowed: [] }
 		]);
 	});
 
 	test('the half that was off stays off, and the rules keep their ID', async () => {
 		expect(await read(`SELECT id::int, enabled, verify, hard_action::text AS action FROM "GuildVerificationRule" ORDER BY id`)).toEqual([
 			{ id: 41, enabled: true, verify: true, action: null },
-			{ id: 42, enabled: false, verify: false, action: 'Ban' }
+			{ id: 42, enabled: false, verify: false, action: 'Ban' },
+			{ id: 43, enabled: true, verify: false, action: 'Kick' }
 		]);
 		expect(await read(`SELECT enabled FROM "GuildVerificationStage" WHERE id = 51`)).toEqual([{ enabled: false }]);
+	});
+
+	test('GIVEN a guild with both modules off THEN what was ready stays ready for when it is switched on', async () => {
+		expect(await read(`SELECT name, enabled FROM "GuildVerificationStage" WHERE guild_id = ${Neither}`)).toEqual([
+			{ name: 'Ready', enabled: true }
+		]);
 	});
 
 	test('the checkpoint is the first stage, for the flagged members, with a name of its own', async () => {
 		expect(
 			await read(`SELECT guild_id::int AS guild, name, position, audience::text, challenge::text, time_limit AS "limit", failure_action::text AS failure
-				FROM "GuildVerificationStage" WHERE guild_id <> ${OnlyOnboarding} ORDER BY guild_id, position`)
+				FROM "GuildVerificationStage" WHERE guild_id IN (1, 3, 4) ORDER BY guild_id, position`)
 		).toEqual([
 			{ guild: 1, name: 'Trust check 2', position: 0, audience: 'Flagged', challenge: 'Trust', limit: 86_400, failure: 'Kick' },
 			{ guild: 1, name: 'trust CHECK', position: 1, audience: 'Everyone', challenge: 'Button', limit: 600, failure: 'Kick' },
@@ -227,7 +269,22 @@ describe.skipIf(!serverUrl)('the migration that makes the Join Guard and the Onb
 		expect(rows.has('206')).toBe(false);
 		expect(rows.get('207')).toMatchObject({ status: 'Verified' });
 		expect(rows.get('208')).toMatchObject({ status: 'Waiting', stage: 'First', started: '2026-12-30 10:00:00', expires: '2026-12-30 10:10:00' });
+		// What they passed before they joined again is asked again:
+		expect(rows.get('209')).toMatchObject({ status: 'Waiting', stage: 'First', passed: [] });
+		expect(rows.get('210')).toMatchObject({ status: 'Waiting', stage: 'Second', started: null, passed: passedFirst });
 		expect([...rows.values()].every((row) => !row.flagged)).toBe(true);
+	});
+
+	test('GIVEN members of both modules THEN their latest row is what they have left to do since they last joined', async () => {
+		// The last row of a user wins, as it does in the bot:
+		const rows = new Map((await readMembers(6n)).map((row) => [row.user, row]));
+		const [a, b] = ['56', '57'];
+
+		expect(rows.get('601')).toMatchObject({ status: 'Verified', flagged: false, passed: [a, b] });
+		expect(rows.get('602')).toMatchObject({ status: 'Failed', flagged: false, stage: 'A' });
+		expect(rows.get('603')).toMatchObject({ status: 'Waiting', flagged: true, stage: 'Trust check', passed: [a] });
+		expect(rows.get('604')).toMatchObject({ status: 'Waiting', flagged: true, stage: 'Trust check', passed: [] });
+		expect(rows.get('605')).toMatchObject({ status: 'Verified', flagged: true });
 	});
 
 	test('the new rules and stages get an ID of their own', async () => {
@@ -237,8 +294,8 @@ describe.skipIf(!serverUrl)('the migration that makes the Join Guard and the Onb
 		const [stage] = await read<{ id: number }>(
 			`INSERT INTO "GuildVerificationStage" (guild_id, position, name, trigger, challenge) VALUES (${OnlyAntiRaid}, 1, 'Next', 'Join', 'Button') RETURNING id::int`
 		);
-		expect(rule!.id).toBe(43);
-		expect(stage!.id).toBeGreaterThan(54);
+		expect(rule!.id).toBe(44);
+		expect(stage!.id).toBeGreaterThan(57);
 	});
 
 	test('GIVEN a member who waits THEN the database refuses a second row that waits', async () => {
@@ -332,6 +389,30 @@ describe.skipIf(!serverUrl)('the migration that makes the Join Guard and the Onb
 			expect(await fetchVerificationMember(db.orm, row!.id)).toMatchObject({ status: 'Kicked', resolution: 'TimeLimit', caseId: 7 });
 			expect(await leaveVerificationMember(db, guildId, userId)).toEqual([]);
 			expect(await countVerificationMembers(db.orm, guildId, Date.now() - 60_000)).toEqual({ stopped: 2, verified: 0, failed: 1, waiting: 0 });
+		});
+
+		test('GIVEN members the bot of before held after the migration THEN only the ones with no newer row are read', async () => {
+			await client.query(`
+				INSERT INTO "JoinGuardCheckpoint" (guild_id, user_id, rule_name, status, account_created_at, default_avatar, generated_name) VALUES
+					(${guildId}, 911, 'Late', 'Waiting', '2026-12-20', true, false);
+				INSERT INTO "OnboardingVerification" (guild_id, user_id, stage_name, status) VALUES (${guildId}, 911, 'A', 'Waiting'), (${guildId}, 912, 'A', 'Waiting'), (${guildId}, 913, 'A', 'Passed')`);
+			const read = async () =>
+				(await fetchUncopiedVerificationMembers(db.orm, Date.now() - 60_000)).filter((member) => member.guildId === guildId);
+
+			expect(await read()).toMatchObject([
+				{ userId: '911', flag: { ruleName: 'Late', ruleId: null } },
+				{ userId: '912', flag: null }
+			]);
+
+			await createVerificationMember(db, { guildId, userId: '911', flag: null, state: { stage: trust, startedAt: 1, expiresAt: null } });
+			expect(await read()).toMatchObject([{ userId: '912' }]);
+		});
+
+		test('GIVEN a role that is deleted THEN the rules and the stages that gave it forget it', async () => {
+			await client.query(`UPDATE "GuildVerificationStage" SET role_id = 77 WHERE id = ${trust.id}`);
+			await client.query(`INSERT INTO "GuildVerificationRule" (guild_id, name, role_id) VALUES (${guildId}, 'Gives', 77)`);
+			expect(await clearVerificationRoles(db, guildId, '77')).toBe(2);
+			expect(await clearVerificationRoles(db, guildId, '77')).toBe(0);
 		});
 
 		test('GIVEN a request of the website THEN it is done once', async () => {

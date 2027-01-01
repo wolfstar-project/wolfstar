@@ -90,19 +90,20 @@ export class UserInteractionHandler extends InteractionHandler {
 			return reply(`${Root}:off`);
 		}
 
-		const member = await fetchVerificationGuildMember(guildId, interaction.user.id);
-		if (member === null) {
-			return reply(`${Root}:notMember`);
-		}
-
-		if (action.verb === 'start') {
-			if (action.guildId !== guildId) {
-				return { kind: 'Reply', body: renderVerificationNotice(getDefaultExpiredReply()) };
-			}
-			return this.start(member, interaction.user.id, config, t);
+		if (action.verb === 'start' && action.guildId !== guildId) {
+			return { kind: 'Reply', body: renderVerificationNotice(getDefaultExpiredReply()) };
 		}
 
 		return withVerificationMemberLock(guildId, interaction.user.id, async () => {
+			// Read under the lock: the join that holds it may be giving them the pending role.
+			const member = await fetchVerificationGuildMember(guildId, interaction.user.id);
+			if (member === null) {
+				return reply(`${Root}:notMember`);
+			}
+			if (action.verb === 'start') {
+				return this.startLocked(member, config, t);
+			}
+
 			const row = await fetchVerificationMember(this.container.prisma.orm, action.rowId);
 			if (
 				row === null ||
@@ -154,58 +155,50 @@ export class UserInteractionHandler extends InteractionHandler {
 
 	/**
 	 * The button of the verification message: it starts the member's stage when it can start, one they failed again, and
-	 * shows its challenge.
+	 * shows its challenge. Called under the lock of the member.
 	 */
-	private async start(member: GuildMember, userId: Snowflake, config: GuildVerificationConfig, t: Translator): Promise<Answer> {
-		return withVerificationMemberLock(member.guildId, userId, async () => {
-			const step = await advanceVerificationLocked(member, config, { retry: true });
-			const reply = (key: TranslationKey, options?: Record<string, string | number>): Answer => ({
-				kind: 'Reply',
-				body: renderVerificationNotice(t(key, options))
-			});
-			if (step === null || step.kind === 'Done') {
-				return reply(`${Root}:done`);
-			}
-			if (step.kind === 'AwaitNativeOnboarding') {
-				return reply(`${Root}:awaitNative`, { stage: step.stage.name });
-			}
-			if (step.kind === 'Failed') {
-				return reply(`${Root}:failedFinal`, { stage: step.stageName });
-			}
-			if (step.kind === 'Refused') {
-				return reply(`${Root}:notLetIn`);
-			}
-
-			const { stage, row } = step;
-			const guild = await this.container.gatewayClient.guilds.fetch(member.guildId);
-			const failure = getVerificationFailureReason(stage, row, Date.now());
-			if (failure !== null) {
-				return this.fail(guild, config, stage, row, failure, t);
-			}
-
-			switch (stage.challenge) {
-				case 'Button':
-					return this.answer(guild, member, config, stage, row, true, t, false);
-				case 'Emoji':
-					return { kind: 'Reply', body: renderVerificationEmojiChallenge(t, stage, row) };
-				case 'Question':
-					return { kind: 'Modal', body: renderVerificationQuestionModal(t, stage, row) };
-				case 'Captcha':
-				case 'Trust':
-					// The website checks the member, and asks the bot to pass them (`lib/verification/requests.ts`):
-					return {
-						kind: 'Reply',
-						body: renderVerificationNotice(
-							t(stage.challenge === 'Captcha' ? `${Root}:captcha` : `${Root}:trust`, { stage: stage.name }),
-							{
-								kind: 'Link',
-								label: t(stage.challenge === 'Captcha' ? `${Root}:captchaButton` : `${Root}:trustButton`),
-								url: getVerificationPageUrl(stage.guildId)
-							}
-						)
-					};
-			}
+	private async startLocked(member: GuildMember, config: GuildVerificationConfig, t: Translator): Promise<Answer> {
+		const step = await advanceVerificationLocked(member, config);
+		const reply = (key: TranslationKey, options?: Record<string, string | number>): Answer => ({
+			kind: 'Reply',
+			body: renderVerificationNotice(t(key, options))
 		});
+		if (step === null || step.kind === 'Done') {
+			return reply(`${Root}:done`);
+		}
+		if (step.kind === 'AwaitNativeOnboarding') {
+			return reply(`${Root}:awaitNative`, { stage: step.stage.name });
+		}
+		if (step.kind === 'Refused') {
+			return reply(`${Root}:notLetIn`);
+		}
+
+		const { stage, row } = step;
+		const guild = await this.container.gatewayClient.guilds.fetch(member.guildId);
+		const failure = getVerificationFailureReason(stage, row, Date.now());
+		if (failure !== null) {
+			return this.fail(guild, config, stage, row, failure, t);
+		}
+
+		switch (stage.challenge) {
+			case 'Button':
+				return this.answer(guild, member, config, stage, row, true, t, false);
+			case 'Emoji':
+				return { kind: 'Reply', body: renderVerificationEmojiChallenge(t, stage, row) };
+			case 'Question':
+				return { kind: 'Modal', body: renderVerificationQuestionModal(t, stage, row) };
+			case 'Captcha':
+			case 'Trust':
+				// The website checks the member, and asks the bot to pass them (`lib/verification/requests.ts`):
+				return {
+					kind: 'Reply',
+					body: renderVerificationNotice(t(stage.challenge === 'Captcha' ? `${Root}:captcha` : `${Root}:trust`, { stage: stage.name }), {
+						kind: 'Link',
+						label: t(stage.challenge === 'Captcha' ? `${Root}:captchaButton` : `${Root}:trustButton`),
+						url: getVerificationPageUrl(stage.guildId)
+					})
+				};
+		}
 	}
 
 	/**

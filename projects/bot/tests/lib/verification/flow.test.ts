@@ -90,27 +90,34 @@ describe('isOfCurrentStay', () => {
 });
 
 describe('isLetInByHand', () => {
-	const flagged = { flag };
+	const flagged = { flag, passedStages: [] };
 
 	test('GIVEN a flagged member who lost the pending role, or got the verified one THEN they were let in', () => {
-		expect(isLetInByHand([pendingRole], settings, flagged)).toBe(false);
-		expect(isLetInByHand([], settings, flagged)).toBe(true);
-		expect(isLetInByHand([pendingRole, verifiedRole], settings, flagged)).toBe(true);
+		expect(isLetInByHand([pendingRole], settings, flagged, [])).toBe(false);
+		expect(isLetInByHand([], settings, flagged, [])).toBe(true);
+		expect(isLetInByHand([pendingRole, verifiedRole], settings, flagged, [])).toBe(true);
 	});
 
 	test('GIVEN a member no rule flagged THEN the roles say nothing, they never had them', () => {
-		expect(isLetInByHand([], settings, { flag: null })).toBe(false);
-		expect(isLetInByHand([verifiedRole], settings, { flag: null })).toBe(false);
+		expect(isLetInByHand([], settings, { flag: null, passedStages: [] }, [])).toBe(false);
+		expect(isLetInByHand([verifiedRole], settings, { flag: null, passedStages: [] }, [])).toBe(false);
 	});
 
 	test('GIVEN no role set THEN nothing says so', () => {
-		expect(isLetInByHand([], { verificationPendingRole: null, verificationVerifiedRole: null }, flagged)).toBe(false);
+		expect(isLetInByHand([], { verificationPendingRole: null, verificationVerifiedRole: null }, flagged, [])).toBe(false);
+	});
+
+	test('GIVEN a stage they passed that gives the verified role THEN holding it says nothing', () => {
+		const stages = [createStage('1', { roleId: verifiedRole })];
+		const roles = [pendingRole, verifiedRole];
+		expect(isLetInByHand(roles, settings, { flag, passedStages: ['1'] }, stages)).toBe(false);
+		expect(isLetInByHand(roles, settings, flagged, stages)).toBe(true);
 	});
 
 	test('GIVEN one role that is both THEN only losing it says so', () => {
 		const same = { verificationPendingRole: pendingRole, verificationVerifiedRole: pendingRole };
-		expect(isLetInByHand([pendingRole], same, flagged)).toBe(false);
-		expect(isLetInByHand([], same, flagged)).toBe(true);
+		expect(isLetInByHand([pendingRole], same, flagged, [])).toBe(false);
+		expect(isLetInByHand([], same, flagged, [])).toBe(true);
 	});
 });
 

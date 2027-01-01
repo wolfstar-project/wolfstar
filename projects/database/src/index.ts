@@ -45,6 +45,7 @@ export * from './settings/reports/types.js';
 export * from './settings/storage.js';
 export * from './settings/time.js';
 export * from './settings/types.js';
+export * from './settings/verification/carry.js';
 export * from './settings/verification/members.js';
 export * from './settings/verification/requests.js';
 export * from './settings/verification/rule-types.js';
