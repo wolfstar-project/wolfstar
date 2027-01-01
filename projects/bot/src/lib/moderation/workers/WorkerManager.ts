@@ -8,10 +8,16 @@ import type {
 } from '#lib/moderation/workers/types';
 import { WorkerHandler } from '#lib/moderation/workers/WorkerHandler';
 
+/**
+ * The most threads started when `WORKER_COUNT` is unset. `cpus()` counts the CPUs of the host, which in a container can
+ * be far more than the bot is given, and every thread holds its own memory.
+ */
+const MaximumDefaultWorkers = 2;
+
 export class WorkerManager {
 	public readonly workers: WorkerHandler[] = [];
 
-	public constructor(count = Number(process.env.WORKER_COUNT ?? cpus().length)) {
+	public constructor(count = Number(process.env.WORKER_COUNT ?? Math.min(cpus().length, MaximumDefaultWorkers))) {
 		for (let i = 0; i < count; ++i) {
 			this.workers.push(new WorkerHandler());
 		}

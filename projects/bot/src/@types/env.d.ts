@@ -242,7 +242,7 @@ export type CoercedEnvSchema = {
   
   /**
    * **WORKER_COUNT**  
-   * Number of threads that run the message filters. Defaults to the number of CPUs when unset.  
+   * Number of threads that run the message filters. Defaults to the number of CPUs, 2 at most, when unset.  
    * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M26%2012h-4v2h4v2h-3v2h3v2h-4v2h4a2.003%202.003%200%200%200%202-2v-6a2%202%200%200%200-2-2m-7%2010h-6v-4a2%202%200%200%201%202-2h2v-2h-4v-2h4a2%202%200%200%201%202%202v2a2%202%200%200%201-2%202h-2v2h4ZM8%2020v-8H6v1H4v2h2v5H4v2h6v-2z%22%2F%3E%3C%2Fsvg%3E)   
    */
   WORKER_COUNT?: number;
@@ -419,11 +419,11 @@ export type CoercedEnvSchema = {
   
 };
 
-type _CoercedEnvSchema_66c11859 = CoercedEnvSchema;
+type _CoercedEnvSchema_60c8aa09 = CoercedEnvSchema;
 
 declare module 'varlock/env' {
-  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_66c11859> {}
-  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_66c11859, 'CLIENT_NAME' | 'CLIENT_VERSION' | 'CLIENT_OWNERS' | 'CLIENT_ID' | 'UPDATES_ANNOUNCEMENT_CHANNEL_ID' | 'DISCORD_PUBLIC_KEY' | 'HTTP_ADDRESS' | 'HTTP_PORT' | 'API_ENABLED' | 'API_HOST' | 'API_PORT' | 'API_ORIGIN' | 'API_PREFIX' | 'OAUTH_COOKIE' | 'OAUTH_REDIRECT_URI' | 'OAUTH_SCOPE' | 'OAUTH_DOMAIN_OVERWRITE' | 'REDIS_HOST' | 'REDIS_PORT' | 'REDIS_DB' | 'COMMAND_RULES_CONVERT_NODES' | 'GUILD_CLEANUP_CONFIRM_RECORDED_BEFORE' | 'BROKER_ENABLED' | 'BROKER_STREAM' | 'BROKER_MAX_LENGTH' | 'BOT_MODE' | 'BROKER_GROUP' | 'BROKER_CONSUMER' | 'SHARDER_ENABLED' | 'SHARDER_CLUSTERS' | 'SHARDER_TOTAL_SHARDS' | 'WORKER_COUNT' | 'RING_URL' | 'CDN_URL' | 'CDN_UPLOAD_URL' | 'LOG_LEVEL' | 'WEBHOOK_ERROR_ID' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT' | 'INFLUX_ENABLED' | 'INFLUX_URL' | 'INFLUX_ORG' | 'INFLUX_BUCKET' | 'NODE_ENV'>> {}
+  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_60c8aa09> {}
+  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_60c8aa09, 'CLIENT_NAME' | 'CLIENT_VERSION' | 'CLIENT_OWNERS' | 'CLIENT_ID' | 'UPDATES_ANNOUNCEMENT_CHANNEL_ID' | 'DISCORD_PUBLIC_KEY' | 'HTTP_ADDRESS' | 'HTTP_PORT' | 'API_ENABLED' | 'API_HOST' | 'API_PORT' | 'API_ORIGIN' | 'API_PREFIX' | 'OAUTH_COOKIE' | 'OAUTH_REDIRECT_URI' | 'OAUTH_SCOPE' | 'OAUTH_DOMAIN_OVERWRITE' | 'REDIS_HOST' | 'REDIS_PORT' | 'REDIS_DB' | 'COMMAND_RULES_CONVERT_NODES' | 'GUILD_CLEANUP_CONFIRM_RECORDED_BEFORE' | 'BROKER_ENABLED' | 'BROKER_STREAM' | 'BROKER_MAX_LENGTH' | 'BOT_MODE' | 'BROKER_GROUP' | 'BROKER_CONSUMER' | 'SHARDER_ENABLED' | 'SHARDER_CLUSTERS' | 'SHARDER_TOTAL_SHARDS' | 'WORKER_COUNT' | 'RING_URL' | 'CDN_URL' | 'CDN_UPLOAD_URL' | 'LOG_LEVEL' | 'WEBHOOK_ERROR_ID' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT' | 'INFLUX_ENABLED' | 'INFLUX_URL' | 'INFLUX_ORG' | 'INFLUX_BUCKET' | 'NODE_ENV'>> {}
 }
 
 
@@ -433,17 +433,17 @@ export type EnvSchemaAsStrings = {
       : (NonNullable<CoercedEnvSchema[Property]> extends boolean ? ('true' | 'false') : string)
 };
 
-type _EnvSchemaAsStrings_66c11859 = EnvSchemaAsStrings;
+type _EnvSchemaAsStrings_60c8aa09 = EnvSchemaAsStrings;
 declare global {
 
   // add types for global import.meta.env
-  interface ImportMetaEnv extends _EnvSchemaAsStrings_66c11859 {}
+  interface ImportMetaEnv extends _EnvSchemaAsStrings_60c8aa09 {}
   interface ImportMeta {
     readonly env: ImportMetaEnv;
   }
 
   // add types for global process.env
   namespace NodeJS {
-    interface ProcessEnv extends _EnvSchemaAsStrings_66c11859 {}
+    interface ProcessEnv extends _EnvSchemaAsStrings_60c8aa09 {}
   }
 }
