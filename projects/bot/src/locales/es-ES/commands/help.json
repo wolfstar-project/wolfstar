@@ -12,9 +12,7 @@
 		"reminder": "El propietario, los usuarios y roles inmunes y yo nunca se contabilizan. Las aplicaciones solo se reportan mientras `anti-nuke.watch-bots` está desactivado."
 	},
 	"/antiraid": {
-		"examples": ["mostrar", "habilitar", "Inicio", "fin", "deshabilitar"],
-		"extendedHelp": "Muestra y cambia el sistema Anti-Raid, que cuenta a los miembros que se unen. Cuando más de `anti-raid.threshold` se unen en un plazo de `anti-raid.window` segundos, el servidor entra en modo raid durante `anti-raid.duration` segundos: los miembros que se unan mientras tanto quedan retenidos en el punto de control del Join Guard, o son expulsados con `anti-raid.kick-members`, y se notifica al canal de registro mencionando el rol de alerta.\n`start` y `end` inician y finalizan manualmente el modo raid. Los usuarios y roles permitidos por el Join Guard nunca quedan retenidos.",
-		"reminder": "El punto de control solo retiene a los miembros cuando la Protección de acceso lo tiene activado. Los moderadores admiten a los miembros retenidos desde el panel o con `/verify`."
+		"examples": ["mostrar", "habilitar", "Inicio", "fin", "deshabilitar"]
 	},
 	"/appeal": {
 		"examples": [
@@ -95,11 +93,6 @@
 	},
 	"/info": {
 		"extendedHelp": "Muestra qué es WolfStar, cuánto tiempo llevan activos el host y el bot, y la CPU y la memoria que usa el bot, con enlaces al servidor de soporte, al repositorio y a la página de donaciones, y para invitar al bot cuando tenga un enlace de invitación. Solo tú ves la respuesta."
-	},
-	"/joinguard": {
-		"examples": ["mostrar", "habilitar", "botón posterior", "deshabilitar"],
-		"extendedHelp": "Muestra y activa o desactiva la protección de entrada, que comprueba a cada miembro que entra según las reglas del servidor: una cuenta creada hace unas horas, sin avatar, un nombre que parece generado, un texto en su nombre o una aplicación que no está verificada. Cada regla que coincida con un miembro le asigna un rol, alerta a los moderadores, envía un mensaje directo, lo envía al punto de control de wolfstar.rocks o lo expulsa o veta según corresponda, y todo se notifica en el canal `join-guard.log-channel`.\nLas reglas se editan en el panel de control. `post-button` publica el botón del punto de control en `join-guard.checkpoint-channel`, y volver a publicarlo lo edita.",
-		"reminder": "Un miembro que espera en el punto de control es expulsado cuando se agota el tiempo para verificarlo, a menos que se le permita entrar mientras tanto."
 	},
 	"/kick": {
 		"examples": ["usuario:@Pete motivo:Grosero con los demás miembros", "usuario:@Pete archivo:true"],
@@ -187,7 +180,6 @@
 	},
 	"/settings": {
 		"examples": ["servidor", "usuario"],
-		"extendedHelp": "Abre un menú de ajustes. `server` es el menú de ajustes del servidor, para los administradores y una alternativa rápida al [panel de control](https://wolfstar.rocks): los registros, la moderación, los roles, la moderación automática y el resto, con una opción para exportar e importar los ajustes como archivo.\n`user` son tus propios ajustes, los mismos en todos los servidores, como si te envío mensajes directos sobre la moderación.",
 		"reminder": "Un menú se cierra 15 minutos después de usarse por última vez: ejecuta el comando de nuevo para abrirlo."
 	},
 	"/slowmode": {
@@ -214,8 +206,7 @@
 		"extendedHelp": "Levanta una restricción de `/restrict` de un miembro antes de que termine: los archivos adjuntos, las inserciones, los emojis externos, las reacciones o los canales de voz vuelven a estar disponibles para esa persona."
 	},
 	"/verify": {
-		"examples": ["usuario:@Pete"],
-		"extendedHelp": "Deja pasar a un miembro por el control de acceso: le quito el rol pendiente, le doy el rol de verificado y el miembro deja de esperar en el punto de control, en tu nombre. También funciona con un miembro al que el control nunca detuvo."
+		"examples": ["usuario:@Pete"]
 	},
 	"/vmute": {
 		"examples": ["añadir usuario:@Pete duración:30m motivo:Reproducir ruidos fuertes", "remove usuario:@Pete"],

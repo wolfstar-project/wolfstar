@@ -9,7 +9,7 @@ import type { GuildDataValue, ReadonlyGuildData } from 'wolfstar-database';
  * `null` resetting a key to its default.
  *
  * @remarks Each value is validated on the settings as they end up, the other changes applied: what depends on another
- * key (the pending and the verified roles of the join guard cannot be one role) is checked on the end state, so a write
+ * key (the pending and the verified roles of the verification cannot be one role) is checked on the end state, so a write
  * that swaps two values is accepted and one that makes them collide is not.
  *
  * @param settings - The settings of the guild, as they are.

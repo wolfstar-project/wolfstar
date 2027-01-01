@@ -70,7 +70,8 @@ const ModuleEmojis: Record<string, EmojiKey> = {
 	automod: 'ModuleAutomod',
 	commands: 'ModuleCommands',
 	honeypot: 'ModuleHoneypot',
-	'join-guard': 'ModuleJoinGuard',
+	// Uploaded with this name before the Join Guard became the verification:
+	verification: 'ModuleJoinGuard',
 	'anti-nuke': 'ModuleAntiNuke',
 	'anti-raid': 'ModuleAntiRaid',
 	logs: 'ModuleLogs',

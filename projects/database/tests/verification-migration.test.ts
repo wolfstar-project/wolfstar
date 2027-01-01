@@ -4,6 +4,23 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Client } from 'pg';
+import { createDatabase } from '../src/client.ts';
+import {
+	countVerificationMembers,
+	createVerificationMember,
+	fetchGuildIdsWithWaitingVerificationMembers,
+	fetchLatestVerificationMember,
+	fetchVerificationMember,
+	leaveVerificationMember,
+	updateWaitingVerificationMember
+} from '../src/settings/verification/members.ts';
+import {
+	completeVerificationRequest,
+	fetchPendingVerificationRequestIds,
+	fetchUnprocessedVerificationRequest
+} from '../src/settings/verification/requests.ts';
+import { createVerificationStage, deleteVerificationStage, fetchVerificationConfig, writeVerification } from '../src/settings/verification/stages.ts';
+import type { VerificationFlag, VerificationStage, VerificationStageInput } from '../src/settings/verification/types.ts';
 
 /**
  * A Postgres server the test makes a database on, and drops, see `upgrade.test.ts`.
@@ -48,7 +65,9 @@ describe.skipIf(!serverUrl)('the migration that makes the Join Guard and the Onb
 		child.stdout.on('data', (chunk) => (output += chunk));
 		child.stderr.on('data', (chunk) => (output += chunk));
 		const [status] = await once(child, 'close');
-		if (status !== 0) {throw new Error(`prisma ${args.join(' ')} exited with ${status}:\n${output}`);}
+		if (status !== 0) {
+			throw new Error(`prisma ${args.join(' ')} exited with ${status}:\n${output}`);
+		}
 	}
 
 	async function onServer(sql: string) {
@@ -226,5 +245,104 @@ describe.skipIf(!serverUrl)('the migration that makes the Join Guard and the Onb
 		await expect(client.query(`INSERT INTO "VerificationMember" (guild_id, user_id, status) VALUES (1, 101, 'Waiting')`)).rejects.toThrow(
 			'VerificationMember_guild_id_user_id_waiting_key'
 		);
+	});
+
+	describe('the storage on the tables it makes', () => {
+		const guildId = '900';
+		const userId = '901';
+		const input: VerificationStageInput = {
+			name: 'One',
+			enabled: true,
+			audience: 'Everyone',
+			trigger: 'Join',
+			challenge: 'Button',
+			question: null,
+			answers: [],
+			maxAttempts: 3,
+			timeLimit: 600,
+			roleId: null,
+			failureAction: 'None',
+			failureTimeout: null
+		};
+		const flag: VerificationFlag = {
+			ruleId: '41',
+			ruleName: 'New',
+			accountCreatedAt: 1_700_000_000_000,
+			defaultAvatar: true,
+			generatedName: false
+		};
+
+		let db: ReturnType<typeof createDatabase>;
+		let one: VerificationStage;
+		let trust: VerificationStage;
+
+		beforeAll(async () => {
+			db = createDatabase(url.href);
+			const first = await writeVerification(db, guildId, 0, createVerificationStage(input, true));
+			const second = await writeVerification(
+				db,
+				guildId,
+				1,
+				createVerificationStage({ ...input, name: 'Trust', challenge: 'Trust', audience: 'Flagged' }, true)
+			);
+			if (!first.ok || !second.ok) {
+				throw new Error('The stages could not be made.');
+			}
+			one = first.value;
+			trust = second.value;
+		}, 30_000);
+
+		afterAll(() => db?.close());
+
+		test('GIVEN a member who waits THEN each change is made once, from where the caller read them', async () => {
+			const row = await createVerificationMember(db, { guildId, userId, flag, state: { stage: trust, startedAt: 1000, expiresAt: 601_000 } });
+			expect(row).toMatchObject({ status: 'Waiting', stageId: trust.id, stageStartedAt: 1000, expiresAt: 601_000, flag, passedStages: [] });
+
+			const move = { state: { stage: one, startedAt: null, expiresAt: null }, passedStages: [trust.id], trust: 2, linkedAccounts: 1 };
+			expect(await updateWaitingVerificationMember(db, row, move)).toBe(true);
+			expect(await updateWaitingVerificationMember(db, row, move)).toBe(false);
+
+			const moved = await fetchLatestVerificationMember(db.orm, guildId, userId);
+			expect(moved).toMatchObject({ id: row.id, stageId: one.id, stageStartedAt: null, expiresAt: null, passedStages: [trust.id], trust: 2 });
+
+			expect(await updateWaitingVerificationMember(db, moved!, { attempts: 1 })).toBe(true);
+			expect(await updateWaitingVerificationMember(db, moved!, { attempts: 1 })).toBe(false);
+		});
+
+		test('GIVEN a member who waits THEN a new row ends the one before, and one of a deleted rule keeps its name', async () => {
+			const before = await fetchLatestVerificationMember(db.orm, guildId, userId);
+			const row = await createVerificationMember(db, {
+				guildId,
+				userId,
+				flag: { ...flag, ruleId: '999999' },
+				state: { stage: one, startedAt: null, expiresAt: null }
+			});
+			expect((await fetchVerificationMember(db.orm, before!.id))?.status).toBe('Left');
+			expect(row.flag).toEqual({ ...flag, ruleId: null });
+			expect(await fetchGuildIdsWithWaitingVerificationMembers(db.orm)).toContain(guildId);
+		});
+
+		test('GIVEN a stage that is deleted THEN the member still waits, with no stage, and can be moved or ended', async () => {
+			const config = await fetchVerificationConfig(db.orm, guildId);
+			expect(await writeVerification(db, guildId, config.message.revision, deleteVerificationStage(one.id))).toMatchObject({ ok: true });
+
+			const row = await fetchLatestVerificationMember(db.orm, guildId, userId);
+			expect(row).toMatchObject({ status: 'Waiting', stageId: null, stageName: 'One' });
+			expect(await updateWaitingVerificationMember(db, row!, { state: { status: 'Kicked', resolution: 'TimeLimit', caseId: 7 } })).toBe(true);
+			expect(await fetchVerificationMember(db.orm, row!.id)).toMatchObject({ status: 'Kicked', resolution: 'TimeLimit', caseId: 7 });
+			expect(await leaveVerificationMember(db, guildId, userId)).toEqual([]);
+			expect(await countVerificationMembers(db.orm, guildId, Date.now() - 60_000)).toEqual({ stopped: 2, verified: 0, failed: 1, waiting: 0 });
+		});
+
+		test('GIVEN a request of the website THEN it is done once', async () => {
+			const [{ id }] = await read<{ id: string }>(
+				`INSERT INTO "VerificationRequest" (guild_id, kind, user_id, member_row_id, stage_id, trust) VALUES (${guildId}, 'Trust', 1, 2, 3, 3) RETURNING id::text`
+			);
+			expect(await fetchPendingVerificationRequestIds(db.orm, Date.now() + 86_400_000, 10)).toContain(id);
+			expect(await fetchUnprocessedVerificationRequest(db.orm, id)).toMatchObject({ kind: 'Trust', memberRowId: '2', stageId: '3', trust: 3 });
+			expect(await completeVerificationRequest(db, id, null)).toBe(true);
+			expect(await completeVerificationRequest(db, id, null)).toBe(false);
+			expect(await fetchUnprocessedVerificationRequest(db.orm, id)).toBeNull();
+		});
 	});
 });

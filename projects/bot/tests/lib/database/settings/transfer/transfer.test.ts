@@ -18,7 +18,6 @@ import { renderConfigurationIssues, renderConfigurationPreview } from '#lib/data
 import { UserSerializer as AppealThreadSerializer } from '#root/serializers/appealThread';
 import { UserSerializer as BooleanSerializer } from '#root/serializers/boolean';
 import { UserSerializer as HoneypotActionSerializer } from '#root/serializers/honeypotAction';
-import { UserSerializer as JoinGuardTimeoutSerializer } from '#root/serializers/joinGuardTimeout';
 import { UserSerializer as TimeFormatSerializer } from '#root/serializers/timeFormat';
 import { UserSerializer as TimezoneSerializer } from '#root/serializers/timezone';
 import { UserSerializer as MessageUpdateStyleSerializer } from '#root/serializers/messageUpdateStyle';
@@ -103,7 +102,6 @@ beforeAll(async () => {
 		commandMatch: CommandMatchSerializer,
 		language: LanguageSerializer,
 		honeypotAction: HoneypotActionSerializer,
-		joinGuardTimeout: JoinGuardTimeoutSerializer,
 		timezone: TimezoneSerializer,
 		timeFormat: TimeFormatSerializer,
 		messageUpdateStyle: MessageUpdateStyleSerializer
@@ -147,15 +145,13 @@ describe('configuration file', () => {
 				'honeypot.recent-delete',
 				'honeypot.chaos-name',
 				'honeypot.ensure-deletion',
-				'join-guard.enabled',
-				'join-guard.direct-message',
-				'join-guard.direct-message-content',
-				'join-guard.checkpoint',
-				'join-guard.checkpoint-timeout',
-				'join-guard.minimum-trust',
-				'join-guard.captcha',
-				'join-guard.connections',
-				'join-guard.shared-bans',
+				'verification.enabled',
+				'verification.direct-message',
+				'verification.direct-message-content',
+				'verification.minimum-trust',
+				'verification.captcha',
+				'verification.connections',
+				'verification.shared-bans',
 				'anti-raid.enabled',
 				'anti-raid.threshold',
 				'anti-raid.window',
@@ -165,7 +161,6 @@ describe('configuration file', () => {
 				'anti-raid.lockdown',
 				'anti-raid.raise-verification',
 				'anti-raid.slowmode',
-				'onboarding.enabled',
 				'appeals.enabled',
 				'appeals.bans',
 				'appeals.mutes',
@@ -213,6 +208,38 @@ describe('configuration file', () => {
 			expect(findPortableKey('modules.automod')?.property).toBe('modulesAutomod');
 			expect(findPortableKey('modulesAutomod')).toBeNull();
 			expect(findPortableKey('roles.admin')).toBeNull();
+		});
+	});
+
+	describe('a file of before the Join Guard and the Onboarding became the verification', () => {
+		async function read(settings: Record<string, unknown>) {
+			const parsed = await parseOk({ version: ConfigurationFileVersion, settings });
+			return Object.fromEntries(parsed.settings!.map(({ key, value }) => [key.property, value]));
+		}
+
+		test('GIVEN the settings of the Join Guard THEN the ones the verification kept have its names, and the checkpoint is left out', async () => {
+			const settings = await read({
+				'join-guard.enabled': true,
+				'join-guard.minimum-trust': 3,
+				'join-guard.direct-message-content': 'Hi',
+				'join-guard.checkpoint': true,
+				'join-guard.checkpoint-timeout': 3600
+			});
+
+			expect(settings).toEqual({
+				verificationEnabled: true,
+				verificationMinimumTrust: 3,
+				verificationDirectMessageContent: 'Hi'
+			});
+		});
+
+		test.each([
+			[{ 'join-guard.enabled': false, 'onboarding.enabled': true }, true],
+			[{ 'join-guard.enabled': false, 'onboarding.enabled': false }, false],
+			[{ 'onboarding.enabled': true }, true],
+			[{ 'onboarding.enabled': true, 'verification.enabled': false }, false]
+		])('GIVEN the switches %o THEN the verification is on: %s', async (settings, enabled) => {
+			await expect(read(settings)).resolves.toEqual({ verificationEnabled: enabled });
 		});
 	});
 

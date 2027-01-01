@@ -13,6 +13,7 @@ import {
 	type LegacyConversion,
 	type LegacyNotice
 } from '#lib/database/settings/transfer/legacy';
+import { upgradeVerificationSettings } from '#lib/database/settings/transfer/verification';
 import type { SchemaKey } from '#lib/database/settings/schema/SchemaKey';
 import { checkAutoModerationRuleOptions, parseAutoModerationRulePatch } from '#lib/moderation/automod/validation';
 import { AutoModerationOnInfraction } from '#lib/moderation/structures/AutoModerationOnInfraction';
@@ -143,7 +144,7 @@ async function parseSettings(section: unknown, version: number, context: ParseCo
 
 	// The settings of the bot before V7, which only a file of version 1 has, are converted after the others:
 	const legacy: Record<string, unknown> = {};
-	for (const [name, value] of Object.entries(section)) {
+	for (const [name, value] of upgradeVerificationSettings(new Map(Object.entries(section)))) {
 		if (RemovedSettings.has(name)) continue;
 
 		const path = `settings.${name}`;
@@ -332,7 +333,6 @@ function getJsonType(key: SchemaKey) {
 		case 'integer':
 		case 'number':
 		case 'timespan':
-		case 'joinGuardTimeout':
 			return { name: 'number', matches: (value: unknown) => typeof value === 'number' };
 		default:
 			return { name: 'text', matches: (value: unknown) => typeof value === 'string' };

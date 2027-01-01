@@ -6,7 +6,8 @@ import type { AntiRaidMode } from '#lib/moderation/antiraid/mode';
 import { getAntiRaidResponse, getAntiRaidTriggerLine } from '#lib/moderation/antiraid/render';
 import { formatAntiNukeSeconds } from '#lib/moderation/antinuke/render';
 import { readAntiRaidSettings } from '#lib/moderation/antiraid/store';
-import { readJoinGuardConfig } from '#lib/moderation/joinguard/store';
+import { canVerificationHold } from '#lib/verification/flow';
+import { readVerificationConfig } from '#lib/verification/store';
 import type { Translator } from '#lib/structures/commands/utils';
 import { Emojis } from '#utils/emojis';
 import { renderStatus } from '#utils/status';
@@ -26,8 +27,8 @@ const Root = AntiRaidRoot;
 export interface AntiRaidSummary {
 	readonly settings: AntiRaidSettings;
 	readonly mode: AntiRaidMode | null;
-	/** Whether the checkpoint of the Join Guard, which holds the members in raid mode, is on. */
-	readonly checkpoint: boolean;
+	/** Whether the verification, which holds the members in raid mode, is on and has a stage for the flagged ones. */
+	readonly canHold: boolean;
 	/** The permissions the bot lacks for what raid mode does to the members, without which it cannot act. */
 	readonly missingKick: boolean;
 	/** The permissions of the server the steps of raid mode need, as the bot has them. */
@@ -42,10 +43,10 @@ export interface AntiRaidSummary {
  * @param guildId - The guild.
  */
 export async function readAntiRaidSummary(guildId: Snowflake): Promise<AntiRaidSummary> {
-	const [settings, mode, { settings: joinGuard }, me, guildSettings] = await Promise.all([
+	const [settings, mode, verification, me, guildSettings] = await Promise.all([
 		readAntiRaidSettings(guildId),
 		getAntiRaidMode(guildId),
-		readJoinGuardConfig(guildId),
+		readVerificationConfig(guildId),
 		container.gatewayClient.members.fetchMe(guildId),
 		readSettings(guildId)
 	]);
@@ -53,7 +54,7 @@ export async function readAntiRaidSummary(guildId: Snowflake): Promise<AntiRaidS
 	return {
 		settings,
 		mode,
-		checkpoint: joinGuard.joinGuardCheckpoint,
+		canHold: canVerificationHold(verification),
 		missingKick: settings.antiRaidKickMembers && !permissions.has(PermissionFlagsBits.KickMembers),
 		permissions: {
 			manageGuild: permissions.has(PermissionFlagsBits.ManageGuild),
@@ -73,7 +74,7 @@ function getOnOff(t: Translator, value: boolean) {
  */
 export function renderAntiRaidSummary(t: Translator, summary: AntiRaidSummary) {
 	const { settings, mode } = summary;
-	const response = getAntiRaidResponse(settings, summary.checkpoint);
+	const response = getAntiRaidResponse(settings, summary.canHold);
 	const none = t(`${Root}:showNone`);
 	const block = (...lines: Array<string>): Array<APIComponentInContainer> => [
 		{ type: ComponentType.Separator, divider: true, spacing: SeparatorSpacingSize.Small },
@@ -81,8 +82,8 @@ export function renderAntiRaidSummary(t: Translator, summary: AntiRaidSummary) {
 	];
 
 	const problems: Array<string> = [];
-	if (settings.antiRaidEnabled && response === 'CheckpointOff') {
-		problems.push(t(`${Root}:showProblemCheckpoint`));
+	if (settings.antiRaidEnabled && response === 'VerifyOff') {
+		problems.push(t(`${Root}:showProblemVerify`));
 	}
 	if (summary.missingKick) {
 		problems.push(t(`${Root}:showProblemKick`));

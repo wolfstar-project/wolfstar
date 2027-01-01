@@ -39,9 +39,8 @@ describe('createWebsiteListener', () => {
 	const target = {
 		settingsUpdate: vi.fn(),
 		invalidateAllSettings: vi.fn(),
-		joinGuardRequest: vi.fn(),
-		appealRequest: vi.fn(),
-		onboardingRequest: vi.fn()
+		verificationRequest: vi.fn(),
+		appealRequest: vi.fn()
 	};
 
 	beforeEach(() => vi.clearAllMocks());
@@ -85,39 +84,30 @@ describe('createWebsiteListener', () => {
 		await listener.stop();
 	});
 
-	test('GIVEN a request of the onboarding THEN the target is told its ID', async () => {
+	test('GIVEN a request of the verification THEN the target is told its ID', async () => {
 		const { client, listener } = await listen();
 
-		client.emit('notification', { channel: DatabaseNotificationChannels.OnboardingRequest, payload: ' 42 ' });
+		client.emit('notification', { channel: DatabaseNotificationChannels.VerificationRequest, payload: ' 42 ' });
 
-		expect(target.onboardingRequest).toHaveBeenCalledWith('42');
-		await listener.stop();
-	});
-
-	test('GIVEN a request of the join guard THEN the target is told its ID', async () => {
-		const { client, listener } = await listen();
-
-		client.emit('notification', { channel: DatabaseNotificationChannels.JoinGuardRequest, payload: ' 42 ' });
-
-		expect(target.joinGuardRequest).toHaveBeenCalledWith('42');
+		expect(target.verificationRequest).toHaveBeenCalledWith('42');
 		await listener.stop();
 	});
 });
 
 describe('targets', () => {
-	test('GIVEN the shard manager THEN the writes go to every shard, and the requests of the join guard to the first one', async () => {
+	test('GIVEN the shard manager THEN the writes go to every shard, and the requests to the first one', async () => {
 		const manager = { broadcast: vi.fn(async () => undefined), send: vi.fn(async () => undefined) };
 		const target = createShardManagerWebsiteTarget(manager, { info: vi.fn(), warn: vi.fn(), error: vi.fn() });
 
 		target.settingsUpdate({ guildId, keys: ['logsWebhooks'] });
 		target.invalidateAllSettings();
-		target.joinGuardRequest('42');
-		target.onboardingRequest('43');
+		target.verificationRequest('42');
+		target.appealRequest('43');
 
 		expect(manager.broadcast).toHaveBeenCalledWith({ type: 'settingsUpdate', guildId, keys: ['logsWebhooks'] });
 		expect(manager.broadcast).toHaveBeenCalledWith({ type: 'settingsInvalidateAll' });
-		expect(manager.send).toHaveBeenCalledWith(0, { type: 'joinGuardRequest', requestId: '42' });
-		expect(manager.send).toHaveBeenCalledWith(0, { type: 'onboardingRequest', requestId: '43' });
+		expect(manager.send).toHaveBeenCalledWith(0, { type: 'verificationRequest', requestId: '42' });
+		expect(manager.send).toHaveBeenCalledWith(0, { type: 'appealRequest', requestId: '43' });
 	});
 
 	test('GIVEN one process THEN the writes are handled here as a shard would, and the requests are queued', () => {
@@ -127,17 +117,17 @@ describe('targets', () => {
 		onShardMessage('settingsUpdate', updates);
 		onShardMessage('settingsInvalidateAll', invalidations);
 		const enqueue = vi.fn();
-		const enqueueOnboarding = vi.fn();
-		const target = createLocalWebsiteTarget(enqueue, vi.fn(), enqueueOnboarding);
+		const enqueueAppeal = vi.fn();
+		const target = createLocalWebsiteTarget(enqueue, enqueueAppeal);
 
 		target.settingsUpdate({ guildId, keys: ['logsWebhooks'] });
 		target.invalidateAllSettings();
-		target.joinGuardRequest('42');
-		target.onboardingRequest('43');
+		target.verificationRequest('42');
+		target.appealRequest('43');
 
 		expect(updates).toHaveBeenCalledWith({ type: 'settingsUpdate', guildId, keys: ['logsWebhooks'] });
 		expect(invalidations).toHaveBeenCalledTimes(1);
 		expect(enqueue).toHaveBeenCalledWith('42');
-		expect(enqueueOnboarding).toHaveBeenCalledWith('43');
+		expect(enqueueAppeal).toHaveBeenCalledWith('43');
 	});
 });

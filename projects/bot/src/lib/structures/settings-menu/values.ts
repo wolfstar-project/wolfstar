@@ -30,10 +30,9 @@ export const ModulesGroupPath = 'modules';
  */
 export const OwnTableModuleSwitches = [
 	'appealsEnabled',
-	'joinGuardEnabled',
+	'verificationEnabled',
 	'antiNukeEnabled',
-	'antiRaidEnabled',
-	'onboardingEnabled'
+	'antiRaidEnabled'
 ] as const satisfies readonly SchemaDataKey[];
 
 /**

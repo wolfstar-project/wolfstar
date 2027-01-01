@@ -1,14 +1,14 @@
 import { SchemaGroup, type NonEmptyArray } from '#lib/database/settings/schema/SchemaGroup';
 import { SchemaKey, type ConfigurableKeyValueOptions } from '#lib/database/settings/schema/SchemaKey';
 import {
-	JoinGuardMinimumTrustLimits,
 	AntiRaidDurationLimits,
 	AntiRaidSlowmodeLimits,
 	AntiRaidThresholdLimits,
 	AntiRaidWindowLimits,
 	MaximumAntiNukeImmuneEntries,
-	MaximumJoinGuardDirectMessageLength,
 	MaximumModerationResponseLength,
+	MaximumVerificationDirectMessageLength,
+	VerificationMinimumTrustLimits,
 	type GuildDataKey
 } from 'wolfstar-database';
 import type { TypedT } from '#lib/types';
@@ -117,61 +117,48 @@ export function getConfiguration() {
 		honeypotChaosName: { type: 'boolean', name: 'honeypot.chaos-name', description: 'settings:honeypotChaosName' },
 		honeypotEnsureDeletion: { type: 'boolean', name: 'honeypot.ensure-deletion', description: 'settings:honeypotEnsureDeletion' },
 
-		// Join Guard. The rules are rows of their own, which the dashboard edits:
-		joinGuardEnabled: { type: 'boolean', name: 'join-guard.enabled', description: 'settings:joinGuardEnabled' },
-		joinGuardLogChannel: { type: 'guildTextChannel', name: 'join-guard.log-channel', description: 'settings:joinGuardLogChannel' },
-		joinGuardDirectMessage: {
+		// Verification. The rules, the stages and the message are rows of their own, which `/settings verification` and the
+		// dashboard edit:
+		verificationEnabled: { type: 'boolean', name: 'verification.enabled', description: 'settings:verificationEnabled' },
+		verificationLogChannel: { type: 'guildTextChannel', name: 'verification.log-channel', description: 'settings:verificationLogChannel' },
+		verificationDirectMessage: {
 			type: 'boolean',
-			name: 'join-guard.direct-message',
-			description: 'settings:joinGuardDirectMessage',
+			name: 'verification.direct-message',
+			description: 'settings:verificationDirectMessage',
 			default: true
 		},
-		joinGuardDirectMessageContent: {
+		verificationDirectMessageContent: {
 			type: 'string',
-			name: 'join-guard.direct-message-content',
-			description: 'settings:joinGuardDirectMessageContent',
+			name: 'verification.direct-message-content',
+			description: 'settings:verificationDirectMessageContent',
 			minimum: 1,
-			maximum: MaximumJoinGuardDirectMessageLength
+			maximum: MaximumVerificationDirectMessageLength
 		},
-		joinGuardCheckpoint: { type: 'boolean', name: 'join-guard.checkpoint', description: 'settings:joinGuardCheckpoint' },
-		joinGuardPendingRole: { type: 'manageableRole', name: 'join-guard.pending-role', description: 'settings:joinGuardPendingRole' },
-		joinGuardVerifiedRole: { type: 'manageableRole', name: 'join-guard.verified-role', description: 'settings:joinGuardVerifiedRole' },
-		joinGuardCheckpointChannel: {
-			type: 'guildTextChannel',
-			name: 'join-guard.checkpoint-channel',
-			description: 'settings:joinGuardCheckpointChannel'
-		},
-		// The message of the button the bot posted, which only the bot writes:
-		joinGuardCheckpointMessage: {
-			type: 'notAllowed',
-			name: 'join-guard.checkpoint-message',
-			description: 'settings:dashboardOnlyKey',
-			dashboardOnly: true
-		},
-		joinGuardCheckpointTimeout: {
-			type: 'joinGuardTimeout',
-			name: 'join-guard.checkpoint-timeout',
-			description: 'settings:joinGuardCheckpointTimeout',
-			default: 86_400
-		},
-		joinGuardMinimumTrust: {
+		verificationPendingRole: { type: 'manageableRole', name: 'verification.pending-role', description: 'settings:verificationPendingRole' },
+		verificationVerifiedRole: { type: 'manageableRole', name: 'verification.verified-role', description: 'settings:verificationVerifiedRole' },
+		verificationMinimumTrust: {
 			type: 'integer',
-			name: 'join-guard.minimum-trust',
-			description: 'settings:joinGuardMinimumTrust',
-			minimum: JoinGuardMinimumTrustLimits.minimum,
-			maximum: JoinGuardMinimumTrustLimits.maximum,
+			name: 'verification.minimum-trust',
+			description: 'settings:verificationMinimumTrust',
+			minimum: VerificationMinimumTrustLimits.minimum,
+			maximum: VerificationMinimumTrustLimits.maximum,
 			default: 1
 		},
-		joinGuardCaptcha: { type: 'boolean', name: 'join-guard.captcha', description: 'settings:joinGuardCaptcha', default: true },
-		joinGuardConnections: { type: 'boolean', name: 'join-guard.connections', description: 'settings:joinGuardConnections', default: true },
-		joinGuardSharedBans: { type: 'boolean', name: 'join-guard.shared-bans', description: 'settings:joinGuardSharedBans', default: true },
-		joinGuardAllowedUsers: {
+		verificationCaptcha: { type: 'boolean', name: 'verification.captcha', description: 'settings:verificationCaptcha', default: true },
+		verificationConnections: {
+			type: 'boolean',
+			name: 'verification.connections',
+			description: 'settings:verificationConnections',
+			default: true
+		},
+		verificationSharedBans: { type: 'boolean', name: 'verification.shared-bans', description: 'settings:verificationSharedBans', default: true },
+		verificationAllowedUsers: {
 			type: 'user',
-			name: 'join-guard.allowed-users',
-			description: 'settings:joinGuardAllowedUsers',
+			name: 'verification.allowed-users',
+			description: 'settings:verificationAllowedUsers',
 			array: true
 		},
-		joinGuardAllowedRoles: { type: 'role', name: 'join-guard.allowed-roles', description: 'settings:joinGuardAllowedRoles', array: true },
+		verificationAllowedRoles: { type: 'role', name: 'verification.allowed-roles', description: 'settings:verificationAllowedRoles', array: true },
 
 		// Anti-Nuke. The policies and the incidents are rows of their own; only the owner and the immune users write these
 		// keys, and only the owner the immune lists (`getAntiNukeWriteDenial`):
@@ -235,9 +222,6 @@ export function getConfiguration() {
 			maximum: AntiRaidSlowmodeLimits.maximum,
 			default: 0
 		},
-
-		// Onboarding. The stages, the log channel and the verification message are rows of their own, which `/settings onboarding` and the dashboard edit:
-		onboardingEnabled: { type: 'boolean', name: 'onboarding.enabled', description: 'settings:onboardingEnabled' },
 
 		// Appeals
 		appealsEnabled: { type: 'boolean', name: 'appeals.enabled', description: 'settings:appealsEnabled' },

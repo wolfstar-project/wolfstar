@@ -2,7 +2,7 @@ import { Urls } from '#utils/constants';
 import { envParseString } from '@wolfstar/env-utilities';
 
 /**
- * The website the links the bot writes lead to: an appeal, the checkpoint of the join guard, a dashboard. It is the
+ * The website the links the bot writes lead to: an appeal, the page of the verification, a dashboard. It is the
  * origin the API answers (`API_ORIGIN`), which has to be the website for the website to call it, so a bot that pairs with
  * another website (the alpha one, a local one) links there and not to the production website. When the API answers any
  * origin (`*`, the default) or `API_ORIGIN` is not a URL, it is {@linkcode Urls.Website}.

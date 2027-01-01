@@ -1,0 +1,17 @@
+{
+	"rule": "{{status}} **{{name}}**: {{conditions}} → {{actions}}",
+	"conditionAccountAge": "un account più recente di {{duration}}",
+	"conditionDefaultAvatar": "nessun avatar",
+	"conditionGeneratedName": "un nome generato",
+	"conditionNameContains": "un nome con {{text}}",
+	"conditionUnverifiedBot": "un'app non verificata",
+	"conditionNone": "nessuna condizione, mai soddisfatta",
+	"actionRole": "dai {{role}}",
+	"actionDirectMessage": "messaggio diretto",
+	"actionAlert": "avvisa in {{channel}}",
+	"actionKick": "espulsione",
+	"actionBan": "vieta",
+	"actionNone": "nulla",
+	"verifyName": "verifica",
+	"verifyFailed": "Non ho potuto far entrare {{user}}: {{error}}"
+}

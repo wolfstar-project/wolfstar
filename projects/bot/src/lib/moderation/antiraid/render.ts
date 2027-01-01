@@ -13,19 +13,19 @@ const Root = 'events/anti-raid';
 type AntiRaidMessage = Pick<RESTPostAPIChannelMessageJSONBody, 'components' | 'flags' | 'allowed_mentions'>;
 
 /**
- * Whether the members who join during a raid mode are held at the checkpoint or kicked.
+ * Whether the members who join during a raid mode are held in the verification or kicked.
  */
-export type AntiRaidResponse = 'Kick' | 'Checkpoint' | 'CheckpointOff';
+export type AntiRaidResponse = 'Kick' | 'Verify' | 'VerifyOff';
 
 /**
- * What the Anti-Raid does to the members who join in raid mode, from the settings: the checkpoint only works when the
- * Join Guard has it on.
+ * What the Anti-Raid does to the members who join in raid mode, from the settings: they are held only when
+ * the verification can hold them, see `canVerificationHold`.
  */
-export function getAntiRaidResponse(settings: { antiRaidKickMembers: boolean }, checkpoint: boolean): AntiRaidResponse {
+export function getAntiRaidResponse(settings: { antiRaidKickMembers: boolean }, canHold: boolean): AntiRaidResponse {
 	if (settings.antiRaidKickMembers) {
 		return 'Kick';
 	}
-	return checkpoint ? 'Checkpoint' : 'CheckpointOff';
+	return canHold ? 'Verify' : 'VerifyOff';
 }
 
 /**
@@ -41,10 +41,10 @@ function getResponseLine(t: Translator, response: AntiRaidResponse): string {
 	switch (response) {
 		case 'Kick':
 			return t(`${Root}:responseKick`);
-		case 'Checkpoint':
-			return t(`${Root}:responseCheckpoint`);
-		case 'CheckpointOff':
-			return t(`${Root}:responseCheckpointOff`);
+		case 'Verify':
+			return t(`${Root}:responseVerify`);
+		case 'VerifyOff':
+			return t(`${Root}:responseVerifyOff`);
 	}
 }
 

@@ -25,7 +25,7 @@ beforeEach(() => {
 
 describe('createTracedListener with the OpenTelemetry SDK', () => {
 	it('keeps the span of the listener active after an await, so what it runs is its child', async () => {
-		const traced = createTracedListener('guildMemberAdd', 'joinGuard', async () => {
+		const traced = createTracedListener('guildMemberAdd', 'verification', async () => {
 			await sleep(1);
 			trace.getTracer('test').startSpan('pg.query').end();
 		});
@@ -33,7 +33,7 @@ describe('createTracedListener with the OpenTelemetry SDK', () => {
 		await traced();
 
 		const [child, parent] = exporter.getFinishedSpans();
-		expect(parent?.name).toBe('listener guildMemberAdd joinGuard');
+		expect(parent?.name).toBe('listener guildMemberAdd verification');
 		expect(child?.name).toBe('pg.query');
 		expect(child?.parentSpanContext?.spanId).toBe(parent?.spanContext().spanId);
 		expect(child?.spanContext().traceId).toBe(parent?.spanContext().traceId);
