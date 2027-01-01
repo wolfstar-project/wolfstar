@@ -196,8 +196,8 @@ and for a `Captcha` or a `Trust` stage it answers with the link to `/verify/<gui
 
 ### Commands
 
-- `/settings verification` opens the panel, which is the panel of `/settings onboarding` with the stages, the
-  message and the switch, plus what `/joinguard show` shows: the rules to read, the counts of the week and what
+- The module is a page of `/settings server`, as the other modules are. Its `Stages and message` entry opens the
+  panel: the one `/settings onboarding` had, with the stages, the message and the switch, plus what `/joinguard show` shows: the rules to read, the counts of the week and what
   keeps the module from working.
 - `/verify user:` lets a member in by hand, see **The cases outside a join**.
 - `/joinguard` and `/settings onboarding` go. The rules are still edited on the dashboard only.

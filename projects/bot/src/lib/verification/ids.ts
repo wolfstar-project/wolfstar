@@ -2,7 +2,8 @@ import { decodeCustomIdContent, encodeCustomId } from '@wolfstar/http-framework-
 import type { Snowflake } from 'discord-api-types/v10';
 
 /**
- * The name of the interaction handler of the panel, `/settings verification`, which is also the first part of its IDs.
+ * The name of the interaction handler of the panel, which the page of the module in `/settings server` opens. It is also
+ * the first part of its IDs.
  */
 export const VerificationPanelHandlerName = 'verification';
 

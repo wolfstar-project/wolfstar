@@ -528,7 +528,6 @@ declare module '@wolfstar/http-framework' {
     };
     'settings server': {};
     'settings user': {};
-    'settings verification': {};
     'slowmode': {
       duration: string;
     };

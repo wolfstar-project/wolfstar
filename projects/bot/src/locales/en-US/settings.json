@@ -65,7 +65,7 @@
 	"honeypotRecentDelete": "Whether a softban or a ban deletes what the member sent in the last 15 minutes instead of the last hour, which keeps more of the history of the channels.",
 	"honeypotChaosName": "Whether the daily name of the honeypot channel is made of random characters instead of a name from my list, against the bots that keep a list of channel names. It takes the place of the random name while it is on, and does not rename the channel immediately.",
 	"honeypotEnsureDeletion": "Whether I look for what the member left in the channels two minutes after the action and delete it, since a ban does not always delete everything.",
-	"verificationEnabled": "Whether I check the members who join against the rules, which the dashboard edits, and have them pass the stages before they are in. Set the stages up with `/settings verification` or on the dashboard.",
+	"verificationEnabled": "Whether I check the members who join against the rules, which the dashboard edits, and have them pass the stages before they are in. Set the stages up with `/settings server` or on the dashboard.",
 	"verificationLogChannel": "The channel I report the verification to: who a rule stopped and what it saw, what I did, and who passed or failed a stage.",
 	"verificationDirectMessage": "Whether I tell the members a rule stops why, in a direct message, with the link to their stage when they are held. A rule can also ask for the message itself.",
 	"verificationDirectMessageContent": "What the direct message says, 500 characters at most. Write the word server between curly brackets where the name of the server goes. When this is not set, I write my own.",

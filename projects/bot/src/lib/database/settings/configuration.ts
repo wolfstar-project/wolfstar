@@ -117,8 +117,8 @@ export function getConfiguration() {
 		honeypotChaosName: { type: 'boolean', name: 'honeypot.chaos-name', description: 'settings:honeypotChaosName' },
 		honeypotEnsureDeletion: { type: 'boolean', name: 'honeypot.ensure-deletion', description: 'settings:honeypotEnsureDeletion' },
 
-		// Verification. The rules, the stages and the message are rows of their own, which `/settings verification` and the
-		// dashboard edit:
+		// Verification. The rules, the stages and the message are rows of their own, which the panel the page of
+		// this group opens and the dashboard edit:
 		verificationEnabled: { type: 'boolean', name: 'verification.enabled', description: 'settings:verificationEnabled' },
 		verificationLogChannel: { type: 'guildTextChannel', name: 'verification.log-channel', description: 'settings:verificationLogChannel' },
 		verificationDirectMessage: {

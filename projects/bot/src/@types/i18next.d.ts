@@ -915,6 +915,8 @@ declare module "i18next" {
         menuAppealFormsEmpty: "None yet: the members get the default question. Forms are built on the dashboard.";
         menuAppealFormDisabled: "disabled";
         menuAutomodRulesDescription: "Create and configure the rules of the auto-moderation.";
+        menuVerificationStages: "Stages and message";
+        menuVerificationStagesDescription: "Set the stages new members pass, and post the message they start from.";
         menuTransferTitle: "Export and import";
         menuTransferDescription: "Save the configuration of the server to a file, or apply a file exported from this server or another one.";
         menuExportButton: "Export";
@@ -937,8 +939,6 @@ declare module "i18next" {
         settingsDescription: "Open the settings menu of the server or your own.";
         settingsServerName: "server";
         settingsServerDescription: "Open the settings menu of the server.";
-        settingsVerificationName: "verification";
-        settingsVerificationDescription: "Open the verification panel: the stages new members pass before they are in.";
         settingsUserName: "user";
         settingsUserDescription: "Open your own settings.";
         menuUserTitle: "Your settings";
@@ -1222,8 +1222,8 @@ declare module "i18next" {
           reminder: "This needs **{{ManageNicknames, permissions}}**, and I only rename the members whose highest role is below mine, never the owner of the server.";
         };
         "/settings": {
-          extendedHelp: "Opens a settings menu. `server` is the menu of the settings of the server, for the administrators and a quick alternative to the [dashboard](https://wolfstar.rocks): the logs, the moderation, the roles, the auto-moderation and the rest, with an export and an import of the settings as a file.\n`verification` is the panel of the verification: the stages new members pass before they are in, and the rules that flag a member, which the dashboard edits. A rule can hold a member on the stages for the flagged members, give a role, alert the moderators, send a direct message, or kick or ban them as a case.\n`user` is your own settings, the same in every server, such as whether I send you the direct messages of the moderation.";
-          examples: ["server", "verification", "user"];
+          extendedHelp: "Opens a settings menu. `server` is the menu of the settings of the server, for the administrators and a quick alternative to the [dashboard](https://wolfstar.rocks): the logs, the moderation, the roles, the auto-moderation and the rest, with an export and an import of the settings as a file.\nThe page of the verification opens the stages new members pass before they are in, and lists the rules that flag a member, which the dashboard edits. A rule can hold a member on the stages for the flagged members, give a role, alert the moderators, send a direct message, or kick or ban them as a case.\n`user` is your own settings, the same in every server, such as whether I send you the direct messages of the moderation.";
+          examples: ["server", "user"];
           reminder: "A menu closes 15 minutes after it was last used: run the command again to open it.";
         };
         "/slowmode": {
@@ -2555,6 +2555,7 @@ declare module "i18next" {
         create: "Create stage";
         logClear: "No log channel";
         reload: "Reload";
+        settings: "Settings";
         pickStage: "Open a stage";
         pickLogChannel: "Log channel";
         pickPostMessage: "Post the verification message in…";
@@ -3878,7 +3879,7 @@ declare module "i18next" {
         honeypotRecentDelete: "Whether a softban or a ban deletes what the member sent in the last 15 minutes instead of the last hour, which keeps more of the history of the channels.";
         honeypotChaosName: "Whether the daily name of the honeypot channel is made of random characters instead of a name from my list, against the bots that keep a list of channel names. It takes the place of the random name while it is on, and does not rename the channel immediately.";
         honeypotEnsureDeletion: "Whether I look for what the member left in the channels two minutes after the action and delete it, since a ban does not always delete everything.";
-        verificationEnabled: "Whether I check the members who join against the rules, which the dashboard edits, and have them pass the stages before they are in. Set the stages up with `/settings verification` or on the dashboard.";
+        verificationEnabled: "Whether I check the members who join against the rules, which the dashboard edits, and have them pass the stages before they are in. Set the stages up with `/settings server` or on the dashboard.";
         verificationLogChannel: "The channel I report the verification to: who a rule stopped and what it saw, what I did, and who passed or failed a stage.";
         verificationDirectMessage: "Whether I tell the members a rule stops why, in a direct message, with the link to their stage when they are held. A rule can also ask for the message itself.";
         verificationDirectMessageContent: "What the direct message says, 500 characters at most. Write the word server between curly brackets where the name of the server goes. When this is not set, I write my own.";

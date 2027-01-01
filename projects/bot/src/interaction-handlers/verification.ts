@@ -54,7 +54,8 @@ type ComponentInteraction = Exclude<InteractionHandler.Interaction, InteractionH
 type PanelPage = { readonly kind: 'Home' } | { readonly kind: 'Stage'; readonly stageId: string };
 
 /**
- * Handles the panel of the verification, `/settings verification`, see `lib/verification/panel.ts`.
+ * Handles the panel of the verification, which the page of the module in `/settings server` opens, see
+ * `lib/verification/panel.ts`.
  *
  * @remarks
  *
@@ -76,7 +77,7 @@ export class UserInteractionHandler extends InteractionHandler {
 			return fail(t('commands/conf:menuWrongUser'));
 		}
 		if (interaction.member === undefined || !(await canManageServerSettingsFrom({ guildId, member: interaction.member }))) {
-			return fail(t('preconditions:administrator', { command: { name: 'settings verification' } }));
+			return fail(t('preconditions:administrator', { command: { name: 'settings server' } }));
 		}
 
 		if (interaction instanceof ModalSubmitInteraction) {

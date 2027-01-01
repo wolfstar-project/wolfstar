@@ -180,8 +180,8 @@
 		"reminder": "This needs **{{ManageNicknames, permissions}}**, and I only rename the members whose highest role is below mine, never the owner of the server."
 	},
 	"/settings": {
-		"extendedHelp": "Opens a settings menu. `server` is the menu of the settings of the server, for the administrators and a quick alternative to the [dashboard](https://wolfstar.rocks): the logs, the moderation, the roles, the auto-moderation and the rest, with an export and an import of the settings as a file.\n`verification` is the panel of the verification: the stages new members pass before they are in, and the rules that flag a member, which the dashboard edits. A rule can hold a member on the stages for the flagged members, give a role, alert the moderators, send a direct message, or kick or ban them as a case.\n`user` is your own settings, the same in every server, such as whether I send you the direct messages of the moderation.",
-		"examples": ["server", "verification", "user"],
+		"extendedHelp": "Opens a settings menu. `server` is the menu of the settings of the server, for the administrators and a quick alternative to the [dashboard](https://wolfstar.rocks): the logs, the moderation, the roles, the auto-moderation and the rest, with an export and an import of the settings as a file.\nThe page of the verification opens the stages new members pass before they are in, and lists the rules that flag a member, which the dashboard edits. A rule can hold a member on the stages for the flagged members, give a role, alert the moderators, send a direct message, or kick or ban them as a case.\n`user` is your own settings, the same in every server, such as whether I send you the direct messages of the moderation.",
+		"examples": ["server", "user"],
 		"reminder": "A menu closes 15 minutes after it was last used: run the command again to open it."
 	},
 	"/slowmode": {
