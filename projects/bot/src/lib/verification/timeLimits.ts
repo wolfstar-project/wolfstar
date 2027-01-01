@@ -5,9 +5,11 @@ import {
 	failVerificationStageLocked,
 	fetchCurrentVerificationRow,
 	fetchVerificationGuildMember,
+	isRecentJoin,
 	resolveLetInByHand,
 	settleVerificationLocked
 } from '#lib/verification/members';
+import type { VerificationStep } from '#lib/verification/members';
 import { fetchGuildVerificationConfig, withVerificationMemberLock } from '#lib/verification/store';
 import { container } from '@wolfstar/http-framework';
 import type { Snowflake } from 'discord-api-types/v10';
@@ -128,8 +130,12 @@ export interface VerificationSyncResult {
  *
  * @remarks Call it after every write of the stages, the panel's and the dashboard's. A member whose stage did not start
  * (it waits for Discord's onboarding, or for the button) has no time limit to schedule.
+ *
+ * @param guildId - The guild.
+ * @param resumed - Whether the module was just switched on: what a member passed while it was off started no stage after
+ * it, so theirs starts now, see {@linkcode moveVerificationMember}.
  */
-export async function syncVerificationTimeLimits(guildId: Snowflake): Promise<VerificationSyncResult> {
+export async function syncVerificationTimeLimits(guildId: Snowflake, resumed = false): Promise<VerificationSyncResult> {
 	// The rows are read before the stages: a member starts a stage only once it exists, so the stage of every row read is
 	// in the stages read after, unless it was deleted. Read the other way, a stage created in between would look deleted.
 	const rows = await fetchWaitingVerificationMembers(container.prisma.orm, guildId);
@@ -148,8 +154,16 @@ export async function syncVerificationTimeLimits(guildId: Snowflake): Promise<Ve
 		try {
 			const stage = getCurrentStage(config.stages, row);
 			if (stage === null || stage.id !== row.stageId) {
-				if (await moveVerificationMember(row)) {
+				if ((await moveVerificationMember(row, resumed)) !== null) {
 					moved++;
+				}
+				continue;
+			}
+
+			if (resumed && row.stageStartedAt === null) {
+				const step = await moveVerificationMember(row, resumed);
+				if (step !== null && 'row' in step && step.row.expiresAt !== null) {
+					scheduled++;
 				}
 				continue;
 			}
@@ -173,26 +187,35 @@ export async function syncVerificationTimeLimits(guildId: Snowflake): Promise<Ve
 }
 
 /**
- * Brings a member whose stage is gone to the one they have to pass now, on the row and the stages as they are then.
+ * Brings a member whose stage is gone, or did not start, to the one they have to pass now, on the row and the stages as
+ * they are then.
  *
- * @returns Whether the member still waited on a stage that is gone.
+ * @remarks A stage that did not start only starts when the module is switched on, for a flagged member or one who joined
+ * less than a day ago. The others may have been in the guild for long (the migration copied some with nothing started),
+ * and no time limit removes who was there before: theirs starts when they press the button.
+ *
+ * @param resumed - Whether the module was just switched on.
+ * @returns Where the member is, `null` when they no longer waited.
  */
-async function moveVerificationMember({ id, guildId, userId }: VerificationMember): Promise<boolean> {
+async function moveVerificationMember(
+	{ id, guildId, userId }: VerificationMember,
+	resumed: boolean
+): Promise<VerificationStep | { kind: 'Left' } | null> {
 	return withVerificationMemberLock(guildId, userId, async () => {
 		const row = await fetchVerificationMember(container.prisma.orm, id);
 		if (row === null || row.status !== 'Waiting') {
-			return false;
+			return null;
 		}
 
 		const member = await fetchVerificationGuildMember(guildId, userId);
 		if (member === null || !isOfCurrentStay(row, member.joinedTimestamp)) {
 			await leaveRow(row);
-			return true;
+			return { kind: 'Left' };
 		}
 
 		const config = await fetchGuildVerificationConfig(guildId);
-		await settleVerificationLocked(member, config, row, { start: row.stageStartedAt !== null });
-		return true;
+		const start = row.stageStartedAt !== null || (resumed && (row.flag !== null || isRecentJoin(member)));
+		return settleVerificationLocked(member, config, row, { start });
 	});
 }
 
@@ -202,10 +225,11 @@ async function moveVerificationMember({ id, guildId, userId }: VerificationMembe
  *
  * @param guildId - The guild.
  * @param why - What made it run, for the log.
+ * @param resumed - Whether the module was just switched on.
  */
-export async function applyVerificationStages(guildId: Snowflake, why: string): Promise<void> {
+export async function applyVerificationStages(guildId: Snowflake, why: string, resumed = false): Promise<void> {
 	try {
-		const { scheduled, moved } = await syncVerificationTimeLimits(guildId);
+		const { scheduled, moved } = await syncVerificationTimeLimits(guildId, resumed);
 		container.logger.debug(`[Verification] ${guildId}, ${why}: ${scheduled} time limits scheduled, ${moved} members moved`);
 	} catch (error) {
 		container.logger.error(`[Verification] Could not apply the stages of ${guildId} to the members who wait (${why}):`, error);
@@ -228,7 +252,7 @@ export async function resumeVerification(guildId: Snowflake, previous: boolean, 
 	if (previous || !next) {
 		return;
 	}
-	await applyVerificationStages(guildId, 'the module is on again');
+	await applyVerificationStages(guildId, 'the module is on again', true);
 }
 
 /**

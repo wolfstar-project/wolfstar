@@ -144,7 +144,7 @@ export async function advanceVerificationLocked(member: GuildMember, config: Gui
 }
 
 /**
- * How long after they joined a member with no row still counts as one who is joining.
+ * How long after they joined a member still counts as one who is joining.
  */
 const RecentJoin = 86_400_000;
 
@@ -185,14 +185,16 @@ export async function startAfterNativeOnboarding(guildId: Snowflake, userId: Sno
 	});
 }
 
+/**
+ * Whether a member joined less than a day ago.
+ */
+export function isRecentJoin(member: Pick<GuildMember, 'joinedTimestamp'>): boolean {
+	return member.joinedTimestamp !== null && Date.now() - member.joinedTimestamp < RecentJoin;
+}
+
 function isJoiningWithNoRow(member: GuildMember, userId: Snowflake, config: GuildVerificationConfig): boolean {
 	const first = getCurrentStage(config.stages, { flag: null, passedStages: [], stageId: null });
-	return (
-		first?.trigger === 'NativeOnboarding' &&
-		member.joinedTimestamp !== null &&
-		Date.now() - member.joinedTimestamp < RecentJoin &&
-		!isVerificationAllowed(config.settings, userId, member.roles.ids)
-	);
+	return first?.trigger === 'NativeOnboarding' && isRecentJoin(member) && !isVerificationAllowed(config.settings, userId, member.roles.ids);
 }
 
 /**

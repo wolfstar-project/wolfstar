@@ -358,6 +358,65 @@ describe('guardJoiningMember', () => {
 		expect(createMessage).toHaveBeenCalledOnce();
 	});
 
+	test('GIVEN a rule that gives the pending role too, and a member let in meanwhile THEN the role does not come back', async () => {
+		configure([
+			createRule({
+				...young,
+				verify: true,
+				directMessage: true,
+				roleId: pendingRole
+			})
+		]);
+		const member = createMember();
+		// They pass their last stage while the bot writes to them:
+		send.mockImplementationOnce(async () => {
+			const [row] = rows();
+			table.set(row.id, {
+				...row,
+				status: 'Verified',
+				resolution: 'Stages'
+			});
+		});
+
+		await guardJoiningMember(member, now);
+
+		expect(member.roles.add).toHaveBeenCalledOnce();
+		expect(readLog()).toMatchObject({
+			outcome: { kind: 'Held' },
+			roles: [pendingRole]
+		});
+	});
+
+	test('GIVEN a rule that only gives the pending role THEN a member let in meanwhile does not get it, another one does', async () => {
+		configure(
+			[
+				createRule({
+					...young,
+					directMessage: true,
+					roleId: pendingRole
+				})
+			],
+			{},
+			[everyone]
+		);
+		const waits = createMember();
+		await guardJoiningMember(waits, now);
+		expect(waits.roles.add).toHaveBeenCalledWith(pendingRole, 'events/verification:ruleRoleReason');
+
+		table.clear();
+		send.mockImplementationOnce(async () => {
+			const [row] = rows();
+			table.set(row.id, {
+				...row,
+				status: 'Verified',
+				resolution: 'Moderator'
+			});
+		});
+		const letIn = createMember();
+		await guardJoiningMember(letIn, now);
+		expect(letIn.roles.add).not.toHaveBeenCalled();
+	});
+
 	test('GIVEN several rules THEN their roles and alerts all run', async () => {
 		configure([
 			createRule({ id: '1', ...young, roleId: '100', alertChannelId: '500' }),

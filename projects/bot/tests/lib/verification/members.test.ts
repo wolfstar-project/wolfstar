@@ -619,6 +619,57 @@ describe('the switch and the start of the bot', () => {
 	});
 
 	test.each([
+		['a member who joined today', () => undefined, {}],
+		['a flagged member who joined long ago', () => (member!.joinedAt = Date.now() - 30 * 86_400_000), { flag }]
+	])(
+		'GIVEN %s who passed a stage while the module was off THEN the next one starts with the switch, from then',
+		async (_name, arrange, overrides) => {
+			arrange();
+			setStages(createStage('1'), createStage('2', { timeLimit: 120 }));
+			const row = addRow(
+				createRow({
+					stageId: '2',
+					passedStages: ['1'],
+					stageStartedAt: null,
+					expiresAt: null,
+					...overrides
+				})
+			);
+
+			await resumeVerification(guildId, false, true);
+			const started = table.get(row.id)!;
+			expect(started).toMatchObject({
+				status: 'Waiting',
+				stageId: '2',
+				passedStages: ['1']
+			});
+			expect(started.stageStartedAt).toBeGreaterThan(Date.now() - minute);
+			expect(scheduledJobIds()).toEqual([jobOf(started, 120)]);
+		}
+	);
+
+	test('GIVEN a member nobody flagged who joined long ago THEN the switch starts no time limit that would remove them', async () => {
+		member!.joinedAt = Date.now() - 30 * 86_400_000;
+		const row = addRow(createRow({ stageStartedAt: null, expiresAt: null }));
+
+		await resumeVerification(guildId, false, true);
+		expect(table.get(row.id)).toEqual(row);
+		expect(createTask).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN a stage that waits for the onboarding of Discord THEN the switch does not start it before they completed it', async () => {
+		setStages(createStage('1', { trigger: 'NativeOnboarding' }));
+		const row = addRow(createRow({ stageStartedAt: null, expiresAt: null }));
+
+		await resumeVerification(guildId, false, true);
+		expect(table.get(row.id)!.stageStartedAt).toBeNull();
+
+		member!.completedOnboarding = true;
+		await resumeVerification(guildId, false, true);
+		expect(table.get(row.id)!.stageStartedAt).not.toBeNull();
+	});
+
+	test.each([
 		[true, true],
 		[true, false],
 		[false, false]

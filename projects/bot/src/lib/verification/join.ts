@@ -185,7 +185,7 @@ async function finishVerificationPlan(run: VerificationRun, { outcome, stage, di
 	const { guild, user, plan, errors } = run;
 	const directMessage = sent ?? (await tellMember(run, outcome.kind, stage));
 	const removed = outcome.kind === 'Banned' || outcome.kind === 'Kicked';
-	const roles = removed ? [] : await giveRoles(run);
+	const roles = removed ? [] : await giveRoles(run, outcome.kind === 'Held');
 	const alerts = await sendAlerts(run);
 	container.logger.debug(
 		`[Verification] ${user.id} of ${guild.id}: outcome ${outcome.kind}, direct message ${directMessage}, ${errors.length} errors`
@@ -362,12 +362,22 @@ async function scheduleOrDelete(rowId: string, expiresAt: number) {
 /**
  * Gives a member the roles of the rules they matched.
  *
+ * @remarks A rule can name the pending role. By now the member may have been let in, which took it, and nothing would take
+ * it again: one who is held has it already, and the others get it under their lock, unless they were verified.
+ *
+ * @param held - Whether the member was held, with the pending role.
  * @returns The roles given.
  */
-async function giveRoles(run: VerificationRun): Promise<Array<Snowflake>> {
-	const { t, errors } = run;
+async function giveRoles(run: VerificationRun, held: boolean): Promise<Array<Snowflake>> {
+	const { t, errors, member, user } = run;
+	const pending = run.config.settings.verificationPendingRole;
 	const given: Array<Snowflake> = [];
 	for (const roleId of run.plan.roles) {
+		if (held && roleId === pending) {
+			given.push(roleId);
+			continue;
+		}
+
 		const problem = await getVerificationRoleProblem(run.guild.id, roleId);
 		if (problem !== null) {
 			errors.push(t(`${Root}:errorRole`, { role: roleMention(roleId), reason: describeVerificationRoleProblem(t, problem) }));
@@ -376,7 +386,22 @@ async function giveRoles(run: VerificationRun): Promise<Array<Snowflake>> {
 
 		const rule = run.plan.rules.find((entry) => entry.roleId === roleId)?.name ?? '';
 		try {
-			await run.member.roles.add(roleId, t(`${Root}:ruleRoleReason`, { rule }));
+			const reason = t(`${Root}:ruleRoleReason`, { rule });
+			if (roleId === pending) {
+				const added = await withVerificationMemberLock(run.guild.id, user.id, async () => {
+					const row = await fetchCurrentVerificationRow(member, user.id);
+					if (row?.status === 'Verified') {
+						return false;
+					}
+					await member.roles.add(roleId, reason);
+					return true;
+				});
+				if (!added) {
+					continue;
+				}
+			} else {
+				await member.roles.add(roleId, reason);
+			}
 			given.push(roleId);
 		} catch (error) {
 			errors.push(describeVerificationError(t, 'Roles', error));

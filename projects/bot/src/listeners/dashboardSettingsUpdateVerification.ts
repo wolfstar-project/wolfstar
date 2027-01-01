@@ -6,10 +6,11 @@ import type { Snowflake } from 'discord-api-types/v10';
 
 /**
  * The keys the dashboard names when it writes the verification: `verification` for the stages, which are rows and not
- * keys of the settings, and `verificationEnabled` for the module's switch, since a module switched on again gives the
- * members who wait their time limit back.
+ * keys of the settings, and the module's switch, since a module switched on again gives the members who wait their time
+ * limit back.
  */
-const VerificationDashboardKeys = ['verification', 'verificationEnabled'];
+const SwitchKey = 'verificationEnabled';
+const VerificationDashboardKeys = ['verification', SwitchKey];
 
 /**
  * Makes the stages the dashboard saved apply to the members who wait, see `applyVerificationStages`: a limit made
@@ -21,6 +22,7 @@ export class UserListener extends Listener {
 		if (!VerificationDashboardKeys.some((key) => keys.includes(key))) {
 			return;
 		}
-		await applyVerificationStages(guildId, 'the dashboard wrote the stages');
+		// Only the keys that changed are named, and nothing is done while the module is off:
+		await applyVerificationStages(guildId, 'the dashboard wrote the stages', keys.includes(SwitchKey));
 	}
 }
