@@ -1,6 +1,7 @@
 import { dispatchShardMessage, onShardMessage, setShardMessageRelay, type ShardMessage, type ShardMessageType } from '#lib/sharder/messages';
 import { isGateway } from '#utils/worker';
 import { container } from '@wolfstar/http-framework';
+import type { Redis } from 'ioredis';
 import { randomUUID } from 'node:crypto';
 
 /**
@@ -73,6 +74,12 @@ export function shouldHandleRelayedShardMessage(relayed: RelayedShardMessage, se
 }
 
 /**
+ * The connection that hears the channel, closed when the relay starts again: a start that failed after it is tried again
+ * by the interactions server (`src/cloudflare.ts`).
+ */
+let currentSubscriber: Redis | null = null;
+
+/**
  * Carries what changed between the gateway and the other processes (workers), which are no shards and do not hear the
  * website, so a worker does not keep acting on the settings or the rules it cached before they changed.
  *
@@ -106,7 +113,9 @@ export async function startWorkerMessageRelay() {
 		onShardMessage('settingsInvalidateAll', (message) => publish(message));
 	}
 
+	currentSubscriber?.disconnect();
 	const subscriber = container.redis.duplicate();
+	currentSubscriber = subscriber;
 	subscriber.on('message', (channel: string, raw: string) => {
 		if (channel !== WorkerMessagesChannel) return;
 		const relayed = parseRelayedShardMessage(raw);

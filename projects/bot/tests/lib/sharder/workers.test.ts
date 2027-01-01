@@ -52,11 +52,11 @@ describe('the messages of the workers of the broker', () => {
 	describe('startWorkerMessageRelay', () => {
 		const original = { redis: container.redis, shard: container.shard };
 		const publish = vi.fn();
-		let subscriber: EventEmitter & { subscribe: ReturnType<typeof vi.fn> };
+		let subscriber: EventEmitter & { subscribe: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> };
 
 		beforeEach(() => {
 			publish.mockReset().mockResolvedValue(1);
-			subscriber = Object.assign(new EventEmitter(), { subscribe: vi.fn().mockResolvedValue(1) });
+			subscriber = Object.assign(new EventEmitter(), { subscribe: vi.fn().mockResolvedValue(1), disconnect: vi.fn() });
 			Object.assign(container, { redis: { publish, duplicate: () => subscriber }, shard: null });
 		});
 
@@ -97,6 +97,18 @@ describe('the messages of the workers of the broker', () => {
 			);
 			subscriber.emit('message', WorkerMessagesChannel, JSON.stringify({ ...sent, message: { type: 'roleRulesUpdate', guildId } }));
 			expect(handler).toHaveBeenCalledOnce();
+		});
+
+		test('GIVEN a start that is tried again THEN the connection of the first one is closed', async () => {
+			vi.stubEnv('BOT_MODE', 'interactions');
+			const first = subscriber;
+			await startWorkerMessageRelay();
+			expect(first.disconnect).not.toHaveBeenCalled();
+
+			subscriber = Object.assign(new EventEmitter(), { subscribe: vi.fn().mockResolvedValue(1), disconnect: vi.fn() });
+			await startWorkerMessageRelay();
+			expect(first.disconnect).toHaveBeenCalledOnce();
+			expect(subscriber.disconnect).not.toHaveBeenCalled();
 		});
 
 		test('GIVEN the channel connected again THEN every cached copy is dropped', async () => {

@@ -287,3 +287,7 @@ jobs:
 
             - name: 🏗️ Build project
               run: pnpm build
+
+            # Nothing deploys it yet, so only this tells when it stops building (`stars.cloudflare.config.ts`):
+            - name: ☁️ Build the interactions server for Cloudflare Workers
+              run: pnpm --filter wolfstar-bot build:cloudflare
