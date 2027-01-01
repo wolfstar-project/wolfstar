@@ -308,6 +308,8 @@ namespace public {
     modules       Modules                 @relation(fields:[id], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildHoneypot_id_fkey")
   }
 
+  // The eight models of the Join Guard and of the Onboarding below are read and written by nothing since
+  // `add_verification` copied them: they stay until wolfstar.rocks takes the contract, and a later migration drops them.
   // The settings of the join guard, which stops the members whose account looks like a raid or a spam bot when they
   // join, and of its checkpoint on wolfstar.rocks. The dashboard writes them too, with the same names.
   model GuildJoinGuard {
@@ -558,6 +560,140 @@ namespace public {
     guild          Guild               @relation(fields:[guildId], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "OnboardingRequest_guild_id_fkey", index: false)
 
     @@index([guildId, createdAt], map: "OnboardingRequest_guild_id_created_at_idx")
+  }
+
+  // The settings of the verification, which holds the members who join until they pass its stages (the Join Guard and
+  // the Onboarding, which it replaced). The dashboard writes them too, with the same names. `channelId`, `messageId` and
+  // `revision` are not settings: `revision` grows by one on every change of the message or of a stage, and a write only
+  // goes through with the revision its editor read (`UPDATE … WHERE revision = $read`).
+  model GuildVerification {
+    id                   BigInt    @id(map: "GuildVerification_pkey")
+    enabled              Boolean   @default(false)
+    logChannelId         BigInt?   @map("log_channel_id")
+    pendingRoleId        BigInt?   @map("pending_role_id")
+    verifiedRoleId       BigInt?   @map("verified_role_id")
+    directMessage        Boolean   @default(true) @map("direct_message")
+    directMessageContent String?   @map("direct_message_content")
+    minimumTrust         Int       @default(1) @map("minimum_trust")
+    captcha              Boolean   @default(true)
+    connections          Boolean   @default(true)
+    sharedBans           Boolean   @default(true) @map("shared_bans")
+    allowedUsers         BigInt?[] @default([]) @map("allowed_users")
+    allowedRoles         BigInt?[] @default([]) @map("allowed_roles")
+    channelId            BigInt?   @map("channel_id")
+    messageId            BigInt?   @map("message_id")
+    revision             Int       @default(0)
+    modules              Modules   @relation(fields:[id], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildVerification_id_fkey")
+  }
+
+  // A rule of the verification: every condition it sets must match, and then every action it sets is taken. `verify`
+  // flags the member, who then passes the stages for the flagged ones too. The names are unique per guild whatever
+  // their case, by an index made by hand (`add_verification`).
+  model GuildVerificationRule {
+    id             BigInt                           @id(map: "GuildVerificationRule_pkey") @default(autoincrement())
+    guildId        BigInt                           @map("guild_id")
+    name           String
+    enabled        Boolean                          @default(true)
+    accountAgeMax  Int?                             @map("account_age_max")
+    defaultAvatar  Boolean                          @default(false) @map("default_avatar")
+    generatedName  Boolean                          @default(false) @map("generated_name")
+    nameContains   String?                          @map("name_contains")
+    unverifiedBot  Boolean                          @default(false) @map("unverified_bot")
+    verify         Boolean                          @default(false)
+    roleId         BigInt?                          @map("role_id")
+    directMessage  Boolean                          @default(false) @map("direct_message")
+    alertChannelId BigInt?                          @map("alert_channel_id")
+    hardAction     pg.enum(VerificationHardAction)? @map("hard_action")
+    createdAt      TimestampString(3)               @default(now()) @map("created_at")
+    guild          Guild                            @relation(fields:[guildId], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildVerificationRule_guild_id_fkey", index: false)
+
+    @@index([guildId], map: "GuildVerificationRule_guild_id_idx")
+  }
+
+  // A stage of the verification, up to 6 per guild, run in `position` order then `id`. `Trust` is the page of the
+  // website that measures the account, one per guild at most. The names are unique per guild whatever their case; both
+  // are indexes made by hand (`add_verification`).
+  model GuildVerificationStage {
+    id             BigInt                             @id(map: "GuildVerificationStage_pkey") @default(autoincrement())
+    guildId        BigInt                             @map("guild_id")
+    position       Int
+    name           String
+    enabled        Boolean                            @default(true)
+    audience       pg.enum(VerificationStageAudience) @default("Everyone")
+    trigger        pg.enum(VerificationStageTrigger)
+    challenge      pg.enum(VerificationChallenge)
+    question       String?
+    answers        String?[]                          @default([])
+    maxAttempts    Int                                @default(3) @map("max_attempts")
+    timeLimit      Int                                @default(600) @map("time_limit")
+    roleId         BigInt?                            @map("role_id")
+    failureAction  pg.enum(VerificationFailureAction) @default("None") @map("failure_action")
+    failureTimeout Int?                               @map("failure_timeout")
+    createdAt      TimestampString(3)                 @default(now()) @map("created_at")
+    guild          Guild                              @relation(fields:[guildId], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "GuildVerificationStage_guild_id_fkey", index: false)
+
+    @@index([guildId, position], map: "GuildVerificationStage_guild_id_position_idx")
+  }
+
+  // Where a member is in the verification, one row per stay, written by the bot only. A member has one `Waiting` row per
+  // guild at most, by a partial unique index made by hand (`add_verification`). The names of the stage and of the rule
+  // are kept, since both may be deleted. A row that waits with no `stageStartedAt` has a stage that did not start yet.
+  model VerificationMember {
+    id               BigInt                           @id(map: "VerificationMember_pkey") @default(autoincrement())
+    guildId          BigInt                           @map("guild_id")
+    userId           BigInt                           @map("user_id")
+    status           pg.enum(VerificationStatus)
+    resolution       pg.enum(VerificationResolution)?
+    stageId          BigInt?                          @map("stage_id")
+    stageName        String?                          @map("stage_name")
+    attempts         Int                              @default(0)
+    stageStartedAt   TimestampString(3)?              @map("stage_started_at")
+    expiresAt        TimestampString(3)?              @map("expires_at")
+    passedStages     BigInt?[]                        @default([]) @map("passed_stages")
+    flagged          Boolean                          @default(false)
+    ruleId           BigInt?                          @map("rule_id")
+    ruleName         String?                          @map("rule_name")
+    accountCreatedAt TimestampString(3)?              @map("account_created_at")
+    defaultAvatar    Boolean                          @default(false) @map("default_avatar")
+    generatedName    Boolean                          @default(false) @map("generated_name")
+    trust            Int?
+    linkedAccounts   Int                              @default(0) @map("linked_accounts")
+    moderatorId      BigInt?                          @map("moderator_id")
+    caseId           Int?                             @map("case_id")
+    createdAt        TimestampString(3)               @default(now()) @map("created_at")
+    resolvedAt       TimestampString(3)?              @map("resolved_at")
+    guild            Guild                            @relation(fields:[guildId], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "VerificationMember_guild_id_fkey", index: false)
+    stage            GuildVerificationStage?          @relation(fields:[stageId], references:[id], onDelete: SetNull, onUpdate: Cascade, map: "VerificationMember_stage_id_fkey", index: false)
+    rule             GuildVerificationRule?           @relation(fields:[ruleId], references:[id], onDelete: SetNull, onUpdate: Cascade, map: "VerificationMember_rule_id_fkey", index: false)
+
+    @@index([guildId, status, createdAt], map: "VerificationMember_guild_id_status_created_at_idx")
+    @@index([guildId, userId], map: "VerificationMember_guild_id_user_id_idx")
+    @@index([stageId], map: "VerificationMember_stage_id_idx")
+    @@index([ruleId], map: "VerificationMember_rule_id_idx")
+  }
+
+  // What the website asks the bot to do, announced with `NOTIFY verification_request, '<id>'` in the transaction that
+  // inserts it. `memberRowId` and `stageId` are the row the website read and the stage it was on, and the bot refuses a
+  // request whose row moved on. The ones not done yet are found by a partial index made by hand (`add_verification`).
+  // The bot writes `processedAt` once, and `error` as `<code>: <detail>` when it could not do it.
+  model VerificationRequest {
+    id             BigInt                           @id(map: "VerificationRequest_pkey") @default(autoincrement())
+    guildId        BigInt                           @map("guild_id")
+    kind           pg.enum(VerificationRequestKind)
+    userId         BigInt?                          @map("user_id")
+    memberRowId    BigInt?                          @map("member_row_id")
+    stageId        BigInt?                          @map("stage_id")
+    channelId      BigInt?                          @map("channel_id")
+    moderatorId    BigInt?                          @map("moderator_id")
+    trust          Int?
+    linkedAccounts Int?                             @map("linked_accounts")
+    reason         String?
+    createdAt      TimestampString(3)               @default(now()) @map("created_at")
+    processedAt    TimestampString(3)?              @map("processed_at")
+    error          String?
+    guild          Guild                            @relation(fields:[guildId], references:[id], onDelete: Cascade, onUpdate: Cascade, map: "VerificationRequest_guild_id_fkey", index: false)
+
+    @@index([guildId, createdAt], map: "VerificationRequest_guild_id_created_at_idx")
   }
 
   model GuildLogs {
@@ -988,6 +1124,60 @@ namespace public {
     Passed = "Passed"
     Failed = "Failed"
     Left = "Left"
+  }
+
+  native_enum VerificationHardAction {
+    Kick = "Kick"
+    Ban = "Ban"
+  }
+
+  native_enum VerificationStageAudience {
+    Everyone = "Everyone"
+    Flagged = "Flagged"
+  }
+
+  native_enum VerificationStageTrigger {
+    Join = "Join"
+    NativeOnboarding = "NativeOnboarding"
+  }
+
+  native_enum VerificationChallenge {
+    Button = "Button"
+    Emoji = "Emoji"
+    Question = "Question"
+    Captcha = "Captcha"
+    Trust = "Trust"
+  }
+
+  native_enum VerificationFailureAction {
+    None = "None"
+    Kick = "Kick"
+    Timeout = "Timeout"
+  }
+
+  native_enum VerificationStatus {
+    Waiting = "Waiting"
+    Verified = "Verified"
+    Failed = "Failed"
+    Kicked = "Kicked"
+    Banned = "Banned"
+    Left = "Left"
+  }
+
+  native_enum VerificationResolution {
+    Rule = "Rule"
+    Stages = "Stages"
+    TimeLimit = "TimeLimit"
+    Attempts = "Attempts"
+    Moderator = "Moderator"
+  }
+
+  native_enum VerificationRequestKind {
+    Trust = "Trust"
+    Captcha = "Captcha"
+    Verify = "Verify"
+    Kick = "Kick"
+    PostMessage = "PostMessage"
   }
 
   native_enum MessageUpdateStyle {

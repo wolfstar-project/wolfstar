@@ -1,0 +1,1369 @@
+[
+	{
+		"id": "createNativeEnumType.VerificationChallenge",
+		"label": "Create enum type \"VerificationChallenge\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "type",
+				"name": "VerificationChallenge"
+			}
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "create enum type \"VerificationChallenge\"",
+				"sql": "CREATE TYPE \"public\".\"VerificationChallenge\" AS ENUM ('Button', 'Emoji', 'Question', 'Captcha', 'Trust')",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "createNativeEnumType.VerificationFailureAction",
+		"label": "Create enum type \"VerificationFailureAction\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "type",
+				"name": "VerificationFailureAction"
+			}
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "create enum type \"VerificationFailureAction\"",
+				"sql": "CREATE TYPE \"public\".\"VerificationFailureAction\" AS ENUM ('None', 'Kick', 'Timeout')",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "createNativeEnumType.VerificationHardAction",
+		"label": "Create enum type \"VerificationHardAction\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "type",
+				"name": "VerificationHardAction"
+			}
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "create enum type \"VerificationHardAction\"",
+				"sql": "CREATE TYPE \"public\".\"VerificationHardAction\" AS ENUM ('Kick', 'Ban')",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "createNativeEnumType.VerificationRequestKind",
+		"label": "Create enum type \"VerificationRequestKind\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "type",
+				"name": "VerificationRequestKind"
+			}
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "create enum type \"VerificationRequestKind\"",
+				"sql": "CREATE TYPE \"public\".\"VerificationRequestKind\" AS ENUM ('Trust', 'Captcha', 'Verify', 'Kick', 'PostMessage')",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "createNativeEnumType.VerificationResolution",
+		"label": "Create enum type \"VerificationResolution\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "type",
+				"name": "VerificationResolution"
+			}
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "create enum type \"VerificationResolution\"",
+				"sql": "CREATE TYPE \"public\".\"VerificationResolution\" AS ENUM ('Rule', 'Stages', 'TimeLimit', 'Attempts', 'Moderator')",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "createNativeEnumType.VerificationStageAudience",
+		"label": "Create enum type \"VerificationStageAudience\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "type",
+				"name": "VerificationStageAudience"
+			}
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "create enum type \"VerificationStageAudience\"",
+				"sql": "CREATE TYPE \"public\".\"VerificationStageAudience\" AS ENUM ('Everyone', 'Flagged')",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "createNativeEnumType.VerificationStageTrigger",
+		"label": "Create enum type \"VerificationStageTrigger\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "type",
+				"name": "VerificationStageTrigger"
+			}
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "create enum type \"VerificationStageTrigger\"",
+				"sql": "CREATE TYPE \"public\".\"VerificationStageTrigger\" AS ENUM ('Join', 'NativeOnboarding')",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "createNativeEnumType.VerificationStatus",
+		"label": "Create enum type \"VerificationStatus\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "type",
+				"name": "VerificationStatus"
+			}
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "create enum type \"VerificationStatus\"",
+				"sql": "CREATE TYPE \"public\".\"VerificationStatus\" AS ENUM ('Waiting', 'Verified', 'Failed', 'Kicked', 'Banned', 'Left')",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "table.GuildVerification",
+		"label": "Create table \"GuildVerification\"",
+		"summary": "Creates table \"GuildVerification\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "GuildVerification"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"GuildVerification\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"GuildVerification\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "table \"GuildVerification\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"GuildVerification\"",
+				"sql": "CREATE TABLE \"public\".\"GuildVerification\" (\n  \"allowed_roles\" int8[] DEFAULT '{}' NOT NULL,\n  \"allowed_users\" int8[] DEFAULT '{}' NOT NULL,\n  \"captcha\" bool DEFAULT true NOT NULL,\n  \"channel_id\" int8,\n  \"connections\" bool DEFAULT true NOT NULL,\n  \"direct_message\" bool DEFAULT true NOT NULL,\n  \"direct_message_content\" text,\n  \"enabled\" bool DEFAULT false NOT NULL,\n  \"id\" int8 NOT NULL,\n  \"log_channel_id\" int8,\n  \"message_id\" int8,\n  \"minimum_trust\" int4 DEFAULT 1 NOT NULL,\n  \"pending_role_id\" int8,\n  \"revision\" int4 DEFAULT 0 NOT NULL,\n  \"shared_bans\" bool DEFAULT true NOT NULL,\n  \"verified_role_id\" int8,\n  CONSTRAINT \"GuildVerification_pkey\" PRIMARY KEY (\"id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"GuildVerification\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+				"params": ["\"public\".\"GuildVerification\"", "r", "p"],
+				"expectation": {
+					"expects": "present",
+					"object": "table \"GuildVerification\""
+				}
+			}
+		]
+	},
+	{
+		"id": "table.GuildVerificationRule",
+		"label": "Create table \"GuildVerificationRule\"",
+		"summary": "Creates table \"GuildVerificationRule\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "GuildVerificationRule"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"GuildVerificationRule\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"GuildVerificationRule\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "table \"GuildVerificationRule\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"GuildVerificationRule\"",
+				"sql": "CREATE TABLE \"public\".\"GuildVerificationRule\" (\n  \"account_age_max\" int4,\n  \"alert_channel_id\" int8,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"default_avatar\" bool DEFAULT false NOT NULL,\n  \"direct_message\" bool DEFAULT false NOT NULL,\n  \"enabled\" bool DEFAULT true NOT NULL,\n  \"generated_name\" bool DEFAULT false NOT NULL,\n  \"guild_id\" int8 NOT NULL,\n  \"hard_action\" \"VerificationHardAction\",\n  \"id\" BIGSERIAL NOT NULL,\n  \"name\" text NOT NULL,\n  \"name_contains\" text,\n  \"role_id\" int8,\n  \"unverified_bot\" bool DEFAULT false NOT NULL,\n  \"verify\" bool DEFAULT false NOT NULL,\n  CONSTRAINT \"GuildVerificationRule_pkey\" PRIMARY KEY (\"id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"GuildVerificationRule\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+				"params": ["\"public\".\"GuildVerificationRule\"", "r", "p"],
+				"expectation": {
+					"expects": "present",
+					"object": "table \"GuildVerificationRule\""
+				}
+			}
+		]
+	},
+	{
+		"id": "table.GuildVerificationStage",
+		"label": "Create table \"GuildVerificationStage\"",
+		"summary": "Creates table \"GuildVerificationStage\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "GuildVerificationStage"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"GuildVerificationStage\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"GuildVerificationStage\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "table \"GuildVerificationStage\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"GuildVerificationStage\"",
+				"sql": "CREATE TABLE \"public\".\"GuildVerificationStage\" (\n  \"answers\" text[] DEFAULT '{}' NOT NULL,\n  \"audience\" \"VerificationStageAudience\" DEFAULT 'Everyone'::\"VerificationStageAudience\" NOT NULL,\n  \"challenge\" \"VerificationChallenge\" NOT NULL,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"enabled\" bool DEFAULT true NOT NULL,\n  \"failure_action\" \"VerificationFailureAction\" DEFAULT 'None'::\"VerificationFailureAction\" NOT NULL,\n  \"failure_timeout\" int4,\n  \"guild_id\" int8 NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"max_attempts\" int4 DEFAULT 3 NOT NULL,\n  \"name\" text NOT NULL,\n  \"position\" int4 NOT NULL,\n  \"question\" text,\n  \"role_id\" int8,\n  \"time_limit\" int4 DEFAULT 600 NOT NULL,\n  \"trigger\" \"VerificationStageTrigger\" NOT NULL,\n  CONSTRAINT \"GuildVerificationStage_pkey\" PRIMARY KEY (\"id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"GuildVerificationStage\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+				"params": ["\"public\".\"GuildVerificationStage\"", "r", "p"],
+				"expectation": {
+					"expects": "present",
+					"object": "table \"GuildVerificationStage\""
+				}
+			}
+		]
+	},
+	{
+		"id": "table.VerificationMember",
+		"label": "Create table \"VerificationMember\"",
+		"summary": "Creates table \"VerificationMember\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "VerificationMember"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"VerificationMember\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"VerificationMember\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "table \"VerificationMember\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"VerificationMember\"",
+				"sql": "CREATE TABLE \"public\".\"VerificationMember\" (\n  \"account_created_at\" timestamp(3),\n  \"attempts\" int4 DEFAULT 0 NOT NULL,\n  \"case_id\" int4,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"default_avatar\" bool DEFAULT false NOT NULL,\n  \"expires_at\" timestamp(3),\n  \"flagged\" bool DEFAULT false NOT NULL,\n  \"generated_name\" bool DEFAULT false NOT NULL,\n  \"guild_id\" int8 NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"linked_accounts\" int4 DEFAULT 0 NOT NULL,\n  \"moderator_id\" int8,\n  \"passed_stages\" int8[] DEFAULT '{}' NOT NULL,\n  \"resolution\" \"VerificationResolution\",\n  \"resolved_at\" timestamp(3),\n  \"rule_id\" int8,\n  \"rule_name\" text,\n  \"stage_id\" int8,\n  \"stage_name\" text,\n  \"stage_started_at\" timestamp(3),\n  \"status\" \"VerificationStatus\" NOT NULL,\n  \"trust\" int4,\n  \"user_id\" int8 NOT NULL,\n  CONSTRAINT \"VerificationMember_pkey\" PRIMARY KEY (\"id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"VerificationMember\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+				"params": ["\"public\".\"VerificationMember\"", "r", "p"],
+				"expectation": {
+					"expects": "present",
+					"object": "table \"VerificationMember\""
+				}
+			}
+		]
+	},
+	{
+		"id": "table.VerificationRequest",
+		"label": "Create table \"VerificationRequest\"",
+		"summary": "Creates table \"VerificationRequest\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "VerificationRequest"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"VerificationRequest\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"VerificationRequest\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "table \"VerificationRequest\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"VerificationRequest\"",
+				"sql": "CREATE TABLE \"public\".\"VerificationRequest\" (\n  \"channel_id\" int8,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"error\" text,\n  \"guild_id\" int8 NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"kind\" \"VerificationRequestKind\" NOT NULL,\n  \"linked_accounts\" int4,\n  \"member_row_id\" int8,\n  \"moderator_id\" int8,\n  \"processed_at\" timestamp(3),\n  \"reason\" text,\n  \"stage_id\" int8,\n  \"trust\" int4,\n  \"user_id\" int8,\n  CONSTRAINT \"VerificationRequest_pkey\" PRIMARY KEY (\"id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"VerificationRequest\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+				"params": ["\"public\".\"VerificationRequest\"", "r", "p"],
+				"expectation": {
+					"expects": "present",
+					"object": "table \"VerificationRequest\""
+				}
+			}
+		]
+	},
+	{
+		"id": "index.GuildVerificationRule.GuildVerificationRule_guild_id_idx",
+		"label": "Create index \"GuildVerificationRule_guild_id_idx\" on \"GuildVerificationRule\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "GuildVerificationRule_guild_id_idx",
+				"table": "GuildVerificationRule"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"GuildVerificationRule_guild_id_idx\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"GuildVerificationRule_guild_id_idx\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "index \"GuildVerificationRule_guild_id_idx\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"GuildVerificationRule_guild_id_idx\"",
+				"sql": "CREATE INDEX \"GuildVerificationRule_guild_id_idx\" ON \"public\".\"GuildVerificationRule\" (\"guild_id\")",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"GuildVerificationRule_guild_id_idx\" exists on \"GuildVerificationRule\" with the planned definition",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+				"params": [
+					"\"public\".\"GuildVerificationRule_guild_id_idx\"",
+					"i",
+					"I",
+					"\"public\".\"GuildVerificationRule\"",
+					"btree",
+					"[\"guild_id\"]",
+					"[0]"
+				]
+			}
+		]
+	},
+	{
+		"id": "index.GuildVerificationStage.GuildVerificationStage_guild_id_position_idx",
+		"label": "Create index \"GuildVerificationStage_guild_id_position_idx\" on \"GuildVerificationStage\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "GuildVerificationStage_guild_id_position_idx",
+				"table": "GuildVerificationStage"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"GuildVerificationStage_guild_id_position_idx\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"GuildVerificationStage_guild_id_position_idx\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "index \"GuildVerificationStage_guild_id_position_idx\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"GuildVerificationStage_guild_id_position_idx\"",
+				"sql": "CREATE INDEX \"GuildVerificationStage_guild_id_position_idx\" ON \"public\".\"GuildVerificationStage\" (\"guild_id\", \"position\")",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"GuildVerificationStage_guild_id_position_idx\" exists on \"GuildVerificationStage\" with the planned definition",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+				"params": [
+					"\"public\".\"GuildVerificationStage_guild_id_position_idx\"",
+					"i",
+					"I",
+					"\"public\".\"GuildVerificationStage\"",
+					"btree",
+					"[\"guild_id\",\"position\"]",
+					"[0,0]"
+				]
+			}
+		]
+	},
+	{
+		"id": "index.VerificationMember.VerificationMember_guild_id_status_created_at_idx",
+		"label": "Create index \"VerificationMember_guild_id_status_created_at_idx\" on \"VerificationMember\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "VerificationMember_guild_id_status_created_at_idx",
+				"table": "VerificationMember"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"VerificationMember_guild_id_status_created_at_idx\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"VerificationMember_guild_id_status_created_at_idx\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "index \"VerificationMember_guild_id_status_created_at_idx\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"VerificationMember_guild_id_status_created_at_idx\"",
+				"sql": "CREATE INDEX \"VerificationMember_guild_id_status_created_at_idx\" ON \"public\".\"VerificationMember\" (\"guild_id\", \"status\", \"created_at\")",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"VerificationMember_guild_id_status_created_at_idx\" exists on \"VerificationMember\" with the planned definition",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+				"params": [
+					"\"public\".\"VerificationMember_guild_id_status_created_at_idx\"",
+					"i",
+					"I",
+					"\"public\".\"VerificationMember\"",
+					"btree",
+					"[\"guild_id\",\"status\",\"created_at\"]",
+					"[0,0,0]"
+				]
+			}
+		]
+	},
+	{
+		"id": "index.VerificationMember.VerificationMember_guild_id_user_id_idx",
+		"label": "Create index \"VerificationMember_guild_id_user_id_idx\" on \"VerificationMember\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "VerificationMember_guild_id_user_id_idx",
+				"table": "VerificationMember"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"VerificationMember_guild_id_user_id_idx\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"VerificationMember_guild_id_user_id_idx\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "index \"VerificationMember_guild_id_user_id_idx\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"VerificationMember_guild_id_user_id_idx\"",
+				"sql": "CREATE INDEX \"VerificationMember_guild_id_user_id_idx\" ON \"public\".\"VerificationMember\" (\"guild_id\", \"user_id\")",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"VerificationMember_guild_id_user_id_idx\" exists on \"VerificationMember\" with the planned definition",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+				"params": [
+					"\"public\".\"VerificationMember_guild_id_user_id_idx\"",
+					"i",
+					"I",
+					"\"public\".\"VerificationMember\"",
+					"btree",
+					"[\"guild_id\",\"user_id\"]",
+					"[0,0]"
+				]
+			}
+		]
+	},
+	{
+		"id": "index.VerificationMember.VerificationMember_rule_id_idx",
+		"label": "Create index \"VerificationMember_rule_id_idx\" on \"VerificationMember\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "VerificationMember_rule_id_idx",
+				"table": "VerificationMember"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"VerificationMember_rule_id_idx\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"VerificationMember_rule_id_idx\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "index \"VerificationMember_rule_id_idx\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"VerificationMember_rule_id_idx\"",
+				"sql": "CREATE INDEX \"VerificationMember_rule_id_idx\" ON \"public\".\"VerificationMember\" (\"rule_id\")",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"VerificationMember_rule_id_idx\" exists on \"VerificationMember\" with the planned definition",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+				"params": [
+					"\"public\".\"VerificationMember_rule_id_idx\"",
+					"i",
+					"I",
+					"\"public\".\"VerificationMember\"",
+					"btree",
+					"[\"rule_id\"]",
+					"[0]"
+				]
+			}
+		]
+	},
+	{
+		"id": "index.VerificationMember.VerificationMember_stage_id_idx",
+		"label": "Create index \"VerificationMember_stage_id_idx\" on \"VerificationMember\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "VerificationMember_stage_id_idx",
+				"table": "VerificationMember"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"VerificationMember_stage_id_idx\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"VerificationMember_stage_id_idx\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "index \"VerificationMember_stage_id_idx\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"VerificationMember_stage_id_idx\"",
+				"sql": "CREATE INDEX \"VerificationMember_stage_id_idx\" ON \"public\".\"VerificationMember\" (\"stage_id\")",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"VerificationMember_stage_id_idx\" exists on \"VerificationMember\" with the planned definition",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+				"params": [
+					"\"public\".\"VerificationMember_stage_id_idx\"",
+					"i",
+					"I",
+					"\"public\".\"VerificationMember\"",
+					"btree",
+					"[\"stage_id\"]",
+					"[0]"
+				]
+			}
+		]
+	},
+	{
+		"id": "index.VerificationRequest.VerificationRequest_guild_id_created_at_idx",
+		"label": "Create index \"VerificationRequest_guild_id_created_at_idx\" on \"VerificationRequest\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "VerificationRequest_guild_id_created_at_idx",
+				"table": "VerificationRequest"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"VerificationRequest_guild_id_created_at_idx\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"VerificationRequest_guild_id_created_at_idx\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "index \"VerificationRequest_guild_id_created_at_idx\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"VerificationRequest_guild_id_created_at_idx\"",
+				"sql": "CREATE INDEX \"VerificationRequest_guild_id_created_at_idx\" ON \"public\".\"VerificationRequest\" (\"guild_id\", \"created_at\")",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"VerificationRequest_guild_id_created_at_idx\" exists on \"VerificationRequest\" with the planned definition",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+				"params": [
+					"\"public\".\"VerificationRequest_guild_id_created_at_idx\"",
+					"i",
+					"I",
+					"\"public\".\"VerificationRequest\"",
+					"btree",
+					"[\"guild_id\",\"created_at\"]",
+					"[0,0]"
+				]
+			}
+		]
+	},
+	{
+		"id": "foreignKey.GuildVerification.GuildVerification_id_fkey",
+		"label": "Add foreign key \"GuildVerification_id_fkey\" on \"GuildVerification\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "foreignKey",
+				"name": "GuildVerification_id_fkey",
+				"table": "GuildVerification"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure FK \"GuildVerification_id_fkey\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["GuildVerification_id_fkey", "public", "\"public\".\"GuildVerification\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "FK \"GuildVerification_id_fkey\" on \"GuildVerification\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "add FK \"GuildVerification_id_fkey\"",
+				"sql": "ALTER TABLE \"public\".\"GuildVerification\"\nADD CONSTRAINT \"GuildVerification_id_fkey\"\nFOREIGN KEY (\"id\")\nREFERENCES \"public\".\"Modules\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify FK \"GuildVerification_id_fkey\" exists with the planned columns, referenced table and actions",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+				"params": [
+					"GuildVerification_id_fkey",
+					"public",
+					"\"public\".\"GuildVerification\"",
+					"f",
+					"[\"id\"]",
+					"\"public\".\"Modules\"",
+					"[\"id\"]",
+					"c",
+					"c"
+				]
+			}
+		]
+	},
+	{
+		"id": "foreignKey.GuildVerificationRule.GuildVerificationRule_guild_id_fkey",
+		"label": "Add foreign key \"GuildVerificationRule_guild_id_fkey\" on \"GuildVerificationRule\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "foreignKey",
+				"name": "GuildVerificationRule_guild_id_fkey",
+				"table": "GuildVerificationRule"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure FK \"GuildVerificationRule_guild_id_fkey\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["GuildVerificationRule_guild_id_fkey", "public", "\"public\".\"GuildVerificationRule\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "FK \"GuildVerificationRule_guild_id_fkey\" on \"GuildVerificationRule\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "add FK \"GuildVerificationRule_guild_id_fkey\"",
+				"sql": "ALTER TABLE \"public\".\"GuildVerificationRule\"\nADD CONSTRAINT \"GuildVerificationRule_guild_id_fkey\"\nFOREIGN KEY (\"guild_id\")\nREFERENCES \"public\".\"Guild\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify FK \"GuildVerificationRule_guild_id_fkey\" exists with the planned columns, referenced table and actions",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+				"params": [
+					"GuildVerificationRule_guild_id_fkey",
+					"public",
+					"\"public\".\"GuildVerificationRule\"",
+					"f",
+					"[\"guild_id\"]",
+					"\"public\".\"Guild\"",
+					"[\"id\"]",
+					"c",
+					"c"
+				]
+			}
+		]
+	},
+	{
+		"id": "foreignKey.GuildVerificationStage.GuildVerificationStage_guild_id_fkey",
+		"label": "Add foreign key \"GuildVerificationStage_guild_id_fkey\" on \"GuildVerificationStage\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "foreignKey",
+				"name": "GuildVerificationStage_guild_id_fkey",
+				"table": "GuildVerificationStage"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure FK \"GuildVerificationStage_guild_id_fkey\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["GuildVerificationStage_guild_id_fkey", "public", "\"public\".\"GuildVerificationStage\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "FK \"GuildVerificationStage_guild_id_fkey\" on \"GuildVerificationStage\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "add FK \"GuildVerificationStage_guild_id_fkey\"",
+				"sql": "ALTER TABLE \"public\".\"GuildVerificationStage\"\nADD CONSTRAINT \"GuildVerificationStage_guild_id_fkey\"\nFOREIGN KEY (\"guild_id\")\nREFERENCES \"public\".\"Guild\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify FK \"GuildVerificationStage_guild_id_fkey\" exists with the planned columns, referenced table and actions",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+				"params": [
+					"GuildVerificationStage_guild_id_fkey",
+					"public",
+					"\"public\".\"GuildVerificationStage\"",
+					"f",
+					"[\"guild_id\"]",
+					"\"public\".\"Guild\"",
+					"[\"id\"]",
+					"c",
+					"c"
+				]
+			}
+		]
+	},
+	{
+		"id": "foreignKey.VerificationMember.VerificationMember_guild_id_fkey",
+		"label": "Add foreign key \"VerificationMember_guild_id_fkey\" on \"VerificationMember\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "foreignKey",
+				"name": "VerificationMember_guild_id_fkey",
+				"table": "VerificationMember"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure FK \"VerificationMember_guild_id_fkey\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["VerificationMember_guild_id_fkey", "public", "\"public\".\"VerificationMember\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "FK \"VerificationMember_guild_id_fkey\" on \"VerificationMember\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "add FK \"VerificationMember_guild_id_fkey\"",
+				"sql": "ALTER TABLE \"public\".\"VerificationMember\"\nADD CONSTRAINT \"VerificationMember_guild_id_fkey\"\nFOREIGN KEY (\"guild_id\")\nREFERENCES \"public\".\"Guild\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify FK \"VerificationMember_guild_id_fkey\" exists with the planned columns, referenced table and actions",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+				"params": [
+					"VerificationMember_guild_id_fkey",
+					"public",
+					"\"public\".\"VerificationMember\"",
+					"f",
+					"[\"guild_id\"]",
+					"\"public\".\"Guild\"",
+					"[\"id\"]",
+					"c",
+					"c"
+				]
+			}
+		]
+	},
+	{
+		"id": "foreignKey.VerificationMember.VerificationMember_rule_id_fkey",
+		"label": "Add foreign key \"VerificationMember_rule_id_fkey\" on \"VerificationMember\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "foreignKey",
+				"name": "VerificationMember_rule_id_fkey",
+				"table": "VerificationMember"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure FK \"VerificationMember_rule_id_fkey\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["VerificationMember_rule_id_fkey", "public", "\"public\".\"VerificationMember\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "FK \"VerificationMember_rule_id_fkey\" on \"VerificationMember\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "add FK \"VerificationMember_rule_id_fkey\"",
+				"sql": "ALTER TABLE \"public\".\"VerificationMember\"\nADD CONSTRAINT \"VerificationMember_rule_id_fkey\"\nFOREIGN KEY (\"rule_id\")\nREFERENCES \"public\".\"GuildVerificationRule\" (\"id\")\nON DELETE SET NULL\nON UPDATE CASCADE"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify FK \"VerificationMember_rule_id_fkey\" exists with the planned columns, referenced table and actions",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+				"params": [
+					"VerificationMember_rule_id_fkey",
+					"public",
+					"\"public\".\"VerificationMember\"",
+					"f",
+					"[\"rule_id\"]",
+					"\"public\".\"GuildVerificationRule\"",
+					"[\"id\"]",
+					"n",
+					"c"
+				]
+			}
+		]
+	},
+	{
+		"id": "foreignKey.VerificationMember.VerificationMember_stage_id_fkey",
+		"label": "Add foreign key \"VerificationMember_stage_id_fkey\" on \"VerificationMember\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "foreignKey",
+				"name": "VerificationMember_stage_id_fkey",
+				"table": "VerificationMember"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure FK \"VerificationMember_stage_id_fkey\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["VerificationMember_stage_id_fkey", "public", "\"public\".\"VerificationMember\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "FK \"VerificationMember_stage_id_fkey\" on \"VerificationMember\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "add FK \"VerificationMember_stage_id_fkey\"",
+				"sql": "ALTER TABLE \"public\".\"VerificationMember\"\nADD CONSTRAINT \"VerificationMember_stage_id_fkey\"\nFOREIGN KEY (\"stage_id\")\nREFERENCES \"public\".\"GuildVerificationStage\" (\"id\")\nON DELETE SET NULL\nON UPDATE CASCADE"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify FK \"VerificationMember_stage_id_fkey\" exists with the planned columns, referenced table and actions",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+				"params": [
+					"VerificationMember_stage_id_fkey",
+					"public",
+					"\"public\".\"VerificationMember\"",
+					"f",
+					"[\"stage_id\"]",
+					"\"public\".\"GuildVerificationStage\"",
+					"[\"id\"]",
+					"n",
+					"c"
+				]
+			}
+		]
+	},
+	{
+		"id": "foreignKey.VerificationRequest.VerificationRequest_guild_id_fkey",
+		"label": "Add foreign key \"VerificationRequest_guild_id_fkey\" on \"VerificationRequest\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "foreignKey",
+				"name": "VerificationRequest_guild_id_fkey",
+				"table": "VerificationRequest"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure FK \"VerificationRequest_guild_id_fkey\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": ["VerificationRequest_guild_id_fkey", "public", "\"public\".\"VerificationRequest\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "FK \"VerificationRequest_guild_id_fkey\" on \"VerificationRequest\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "add FK \"VerificationRequest_guild_id_fkey\"",
+				"sql": "ALTER TABLE \"public\".\"VerificationRequest\"\nADD CONSTRAINT \"VerificationRequest_guild_id_fkey\"\nFOREIGN KEY (\"guild_id\")\nREFERENCES \"public\".\"Guild\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify FK \"VerificationRequest_guild_id_fkey\" exists with the planned columns, referenced table and actions",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+				"params": [
+					"VerificationRequest_guild_id_fkey",
+					"public",
+					"\"public\".\"VerificationRequest\"",
+					"f",
+					"[\"guild_id\"]",
+					"\"public\".\"Guild\"",
+					"[\"id\"]",
+					"c",
+					"c"
+				]
+			}
+		]
+	},
+	{
+		"id": "index.GuildVerificationRule.GuildVerificationRule_guild_id_lower_name_key",
+		"label": "Create the unique index on the names of the rules",
+		"summary": "Creates index \"GuildVerificationRule_guild_id_lower_name_key\" on \"GuildVerificationRule\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "GuildVerificationRule_guild_id_lower_name_key",
+				"table": "GuildVerificationRule"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"GuildVerificationRule_guild_id_lower_name_key\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"GuildVerificationRule_guild_id_lower_name_key\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"GuildVerificationRule_guild_id_lower_name_key\"",
+				"sql": "CREATE UNIQUE INDEX \"GuildVerificationRule_guild_id_lower_name_key\" ON \"public\".\"GuildVerificationRule\" (\"guild_id\", lower(\"name\"))",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"GuildVerificationRule_guild_id_lower_name_key\" exists",
+				"sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+				"params": ["\"public\".\"GuildVerificationRule_guild_id_lower_name_key\""]
+			}
+		]
+	},
+	{
+		"id": "index.GuildVerificationStage.GuildVerificationStage_guild_id_lower_name_key",
+		"label": "Create the unique index on the names of the stages",
+		"summary": "Creates index \"GuildVerificationStage_guild_id_lower_name_key\" on \"GuildVerificationStage\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "GuildVerificationStage_guild_id_lower_name_key",
+				"table": "GuildVerificationStage"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"GuildVerificationStage_guild_id_lower_name_key\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"GuildVerificationStage_guild_id_lower_name_key\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"GuildVerificationStage_guild_id_lower_name_key\"",
+				"sql": "CREATE UNIQUE INDEX \"GuildVerificationStage_guild_id_lower_name_key\" ON \"public\".\"GuildVerificationStage\" (\"guild_id\", lower(\"name\"))",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"GuildVerificationStage_guild_id_lower_name_key\" exists",
+				"sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+				"params": ["\"public\".\"GuildVerificationStage_guild_id_lower_name_key\""]
+			}
+		]
+	},
+	{
+		"id": "index.GuildVerificationStage.GuildVerificationStage_guild_id_trust_key",
+		"label": "Create the partial unique index on the Trust stage of a guild",
+		"summary": "Creates index \"GuildVerificationStage_guild_id_trust_key\" on \"GuildVerificationStage\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "GuildVerificationStage_guild_id_trust_key",
+				"table": "GuildVerificationStage"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"GuildVerificationStage_guild_id_trust_key\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"GuildVerificationStage_guild_id_trust_key\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"GuildVerificationStage_guild_id_trust_key\"",
+				"sql": "CREATE UNIQUE INDEX \"GuildVerificationStage_guild_id_trust_key\" ON \"public\".\"GuildVerificationStage\" (\"guild_id\") WHERE \"challenge\" = 'Trust'",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"GuildVerificationStage_guild_id_trust_key\" exists",
+				"sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+				"params": ["\"public\".\"GuildVerificationStage_guild_id_trust_key\""]
+			}
+		]
+	},
+	{
+		"id": "index.VerificationMember.VerificationMember_guild_id_user_id_waiting_key",
+		"label": "Create the partial unique index on the waiting member of a guild",
+		"summary": "Creates index \"VerificationMember_guild_id_user_id_waiting_key\" on \"VerificationMember\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "VerificationMember_guild_id_user_id_waiting_key",
+				"table": "VerificationMember"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"VerificationMember_guild_id_user_id_waiting_key\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"VerificationMember_guild_id_user_id_waiting_key\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"VerificationMember_guild_id_user_id_waiting_key\"",
+				"sql": "CREATE UNIQUE INDEX \"VerificationMember_guild_id_user_id_waiting_key\" ON \"public\".\"VerificationMember\" (\"guild_id\", \"user_id\") WHERE \"status\" = 'Waiting'",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"VerificationMember_guild_id_user_id_waiting_key\" exists",
+				"sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+				"params": ["\"public\".\"VerificationMember_guild_id_user_id_waiting_key\""]
+			}
+		]
+	},
+	{
+		"id": "index.VerificationRequest.VerificationRequest_created_at_pending_idx",
+		"label": "Create the partial index on the requests that are not handled yet",
+		"summary": "Creates index \"VerificationRequest_created_at_pending_idx\" on \"VerificationRequest\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "VerificationRequest_created_at_pending_idx",
+				"table": "VerificationRequest"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"VerificationRequest_created_at_pending_idx\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"VerificationRequest_created_at_pending_idx\""]
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"VerificationRequest_created_at_pending_idx\"",
+				"sql": "CREATE INDEX \"VerificationRequest_created_at_pending_idx\" ON \"public\".\"VerificationRequest\" (\"created_at\") WHERE \"processed_at\" IS NULL",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"VerificationRequest_created_at_pending_idx\" exists",
+				"sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+				"params": ["\"public\".\"VerificationRequest_created_at_pending_idx\""]
+			}
+		]
+	},
+	{
+		"id": "data.GuildVerification.copy",
+		"label": "Copy the settings of the Join Guard and of the Onboarding",
+		"summary": "Fills \"GuildVerification\" from the tables of the Join Guard and of the Onboarding",
+		"operationClass": "data",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "GuildVerification"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure \"GuildVerification\" is empty",
+				"sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"GuildVerification\") AS \"result\"",
+				"params": []
+			}
+		],
+		"execute": [
+			{
+				"description": "Copy the settings of the Join Guard and of the Onboarding",
+				"sql": "INSERT INTO \"public\".\"GuildVerification\"\n  (\"id\", \"enabled\", \"log_channel_id\", \"pending_role_id\", \"verified_role_id\", \"direct_message\", \"direct_message_content\", \"minimum_trust\",\n   \"captcha\", \"connections\", \"shared_bans\", \"allowed_users\", \"allowed_roles\", \"channel_id\", \"message_id\", \"revision\")\nSELECT COALESCE(g.\"id\", o.\"id\"),\n  COALESCE(g.\"enabled\", false) OR COALESCE(o.\"enabled\", false) OR (COALESCE(r.\"enabled\", false) AND COALESCE(g.\"checkpoint\", false)),\n  COALESCE(g.\"log_channel_id\", o.\"log_channel_id\"),\n  g.\"pending_role_id\",\n  g.\"verified_role_id\",\n  COALESCE(g.\"direct_message\", true),\n  g.\"direct_message_content\",\n  COALESCE(g.\"minimum_trust\", 1),\n  COALESCE(g.\"captcha\", true),\n  COALESCE(g.\"connections\", true),\n  COALESCE(g.\"shared_bans\", true),\n  COALESCE(g.\"allowed_users\", '{}'),\n  COALESCE(g.\"allowed_roles\", '{}'),\n  CASE WHEN o.\"message_id\" IS NOT NULL THEN o.\"channel_id\" WHEN g.\"checkpoint_message_id\" IS NOT NULL THEN g.\"checkpoint_channel_id\" END,\n  COALESCE(o.\"message_id\", g.\"checkpoint_message_id\"),\n  COALESCE(o.\"revision\", 0)\nFROM \"public\".\"GuildJoinGuard\" g\nFULL JOIN \"public\".\"GuildOnboarding\" o ON o.\"id\" = g.\"id\"\nLEFT JOIN \"public\".\"GuildAntiRaid\" r ON r.\"id\" = COALESCE(g.\"id\", o.\"id\")",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "data.GuildVerificationRule.copy",
+		"label": "Copy the rules of the Join Guard",
+		"summary": "Fills \"GuildVerificationRule\" from the tables of the Join Guard and of the Onboarding",
+		"operationClass": "data",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "GuildVerificationRule"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure \"GuildVerificationRule\" is empty",
+				"sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"GuildVerificationRule\") AS \"result\"",
+				"params": []
+			}
+		],
+		"execute": [
+			{
+				"description": "Copy the rules of the Join Guard",
+				"sql": "INSERT INTO \"public\".\"GuildVerificationRule\"\n  (\"id\", \"guild_id\", \"name\", \"enabled\", \"account_age_max\", \"default_avatar\", \"generated_name\", \"name_contains\", \"unverified_bot\", \"verify\",\n   \"role_id\", \"direct_message\", \"alert_channel_id\", \"hard_action\", \"created_at\")\nSELECT r.\"id\", r.\"guild_id\", r.\"name\", r.\"enabled\" AND COALESCE(g.\"enabled\", false), r.\"account_age_max\", r.\"default_avatar\",\n  r.\"generated_name\", r.\"name_contains\", r.\"unverified_bot\", r.\"send_to_checkpoint\", r.\"role_id\", r.\"direct_message\", r.\"alert_channel_id\",\n  r.\"hard_action\"::text::\"public\".\"VerificationHardAction\", r.\"created_at\"\nFROM \"public\".\"GuildJoinGuardRule\" r\nLEFT JOIN \"public\".\"GuildJoinGuard\" g ON g.\"id\" = r.\"guild_id\"",
+				"params": []
+			},
+			{
+				"description": "Copy the rules of the Join Guard",
+				"sql": "SELECT setval(pg_get_serial_sequence('\"public\".\"GuildVerificationRule\"', 'id'), (SELECT COALESCE(max(\"id\"), 0) + 1 FROM \"public\".\"GuildVerificationRule\"), false)",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "data.GuildVerificationStage.copy",
+		"label": "Copy the stages of the Onboarding, and make the checkpoint a stage",
+		"summary": "Fills \"GuildVerificationStage\" from the tables of the Join Guard and of the Onboarding",
+		"operationClass": "data",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "GuildVerificationStage"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure \"GuildVerificationStage\" is empty",
+				"sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"GuildVerificationStage\") AS \"result\"",
+				"params": []
+			}
+		],
+		"execute": [
+			{
+				"description": "Copy the stages of the Onboarding, and make the checkpoint a stage",
+				"sql": "INSERT INTO \"public\".\"GuildVerificationStage\"\n  (\"id\", \"guild_id\", \"position\", \"name\", \"enabled\", \"audience\", \"trigger\", \"challenge\", \"question\", \"answers\", \"max_attempts\", \"time_limit\",\n   \"role_id\", \"failure_action\", \"failure_timeout\", \"created_at\")\nSELECT s.\"id\", s.\"guild_id\", s.\"position\" + CASE WHEN COALESCE(g.\"checkpoint\", false) THEN 1 ELSE 0 END, s.\"name\",\n  s.\"enabled\" AND COALESCE(o.\"enabled\", false), 'Everyone', s.\"trigger\"::text::\"public\".\"VerificationStageTrigger\",\n  s.\"challenge\"::text::\"public\".\"VerificationChallenge\", s.\"question\", s.\"answers\", s.\"max_attempts\", s.\"time_limit\", s.\"role_id\",\n  s.\"failure_action\"::text::\"public\".\"VerificationFailureAction\", s.\"failure_timeout\", s.\"created_at\"\nFROM \"public\".\"GuildOnboardingStage\" s\nLEFT JOIN \"public\".\"GuildOnboarding\" o ON o.\"id\" = s.\"guild_id\"\nLEFT JOIN \"public\".\"GuildJoinGuard\" g ON g.\"id\" = s.\"guild_id\"",
+				"params": []
+			},
+			{
+				"description": "Copy the stages of the Onboarding, and make the checkpoint a stage",
+				"sql": "SELECT setval(pg_get_serial_sequence('\"public\".\"GuildVerificationStage\"', 'id'), (SELECT COALESCE(max(\"id\"), 0) + 1 FROM \"public\".\"GuildVerificationStage\"), false)",
+				"params": []
+			},
+			{
+				"description": "Copy the stages of the Onboarding, and make the checkpoint a stage",
+				"sql": "INSERT INTO \"public\".\"GuildVerificationStage\"\n  (\"guild_id\", \"position\", \"name\", \"enabled\", \"audience\", \"trigger\", \"challenge\", \"max_attempts\", \"time_limit\", \"failure_action\")\nSELECT g.\"id\", 0,\n  (SELECT n.\"name\"\n   FROM unnest(ARRAY['Trust check', 'Trust check 2', 'Trust check 3', 'Trust check 4', 'Trust check 5', 'Trust check 6']) WITH ORDINALITY AS n(\"name\", \"rank\")\n   WHERE NOT EXISTS (SELECT 1 FROM \"public\".\"GuildVerificationStage\" s WHERE s.\"guild_id\" = g.\"id\" AND lower(s.\"name\") = lower(n.\"name\"))\n   ORDER BY n.\"rank\" LIMIT 1),\n  true, 'Flagged', 'Join', 'Trust', 3, g.\"checkpoint_timeout\",\n  (CASE WHEN g.\"checkpoint_timeout\" = 0 THEN 'None' ELSE 'Kick' END)::\"public\".\"VerificationFailureAction\"\nFROM \"public\".\"GuildJoinGuard\" g\nWHERE g.\"checkpoint\"",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "data.VerificationMember.copy",
+		"label": "Copy where the members are, one row each",
+		"summary": "Fills \"VerificationMember\" from the tables of the Join Guard and of the Onboarding",
+		"operationClass": "data",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "VerificationMember"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure \"VerificationMember\" is empty",
+				"sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"VerificationMember\") AS \"result\"",
+				"params": []
+			}
+		],
+		"execute": [
+			{
+				"description": "Copy where the members are, one row each",
+				"sql": "WITH \"ends\" AS (\n  SELECT v.\"guild_id\", v.\"user_id\", max(v.\"id\") AS \"last_id\",\n    COALESCE(max(v.\"id\") FILTER (WHERE v.\"status\" = 'Left' OR (v.\"status\" = 'Failed' AND s.\"failure_action\" = 'Kick')), 0) AS \"end_id\"\n  FROM \"public\".\"OnboardingVerification\" v\n  LEFT JOIN \"public\".\"GuildOnboardingStage\" s ON s.\"id\" = v.\"stage_id\"\n  GROUP BY v.\"guild_id\", v.\"user_id\"\n), \"stays\" AS (\n  SELECT v.*, COALESCE(p.\"stages\", '{}') AS \"passed\"\n  FROM \"ends\" e\n  JOIN \"public\".\"OnboardingVerification\" v ON v.\"id\" = e.\"last_id\"\n  LEFT JOIN LATERAL (\n    SELECT array_agg(DISTINCT w.\"stage_id\") AS \"stages\"\n    FROM \"public\".\"OnboardingVerification\" w\n    WHERE w.\"guild_id\" = e.\"guild_id\" AND w.\"user_id\" = e.\"user_id\" AND w.\"id\" > e.\"end_id\" AND w.\"status\" = 'Passed' AND w.\"stage_id\" IS NOT NULL\n  ) p ON true\n  WHERE v.\"status\" <> 'Left'\n), \"rows\" AS (\n  SELECT c.\"guild_id\", c.\"user_id\", c.\"status\"::text AS \"status\",\n    (CASE c.\"resolution\"::text WHEN 'Checkpoint' THEN 'Stages' WHEN 'Timeout' THEN 'TimeLimit' ELSE c.\"resolution\"::text END) AS \"resolution\",\n    CASE WHEN c.\"status\" = 'Waiting' OR c.\"resolution\" IN ('Checkpoint', 'Timeout') THEN t.\"id\" END AS \"stage_id\",\n    CASE WHEN c.\"status\" = 'Waiting' OR c.\"resolution\" IN ('Checkpoint', 'Timeout') THEN t.\"name\" END AS \"stage_name\",\n    0 AS \"attempts\",\n    CASE WHEN c.\"status\" = 'Waiting' AND t.\"id\" IS NOT NULL\n      THEN COALESCE(CASE WHEN t.\"time_limit\" > 0 THEN c.\"expires_at\" - make_interval(secs => t.\"time_limit\") END, timezone('UTC', now())) END AS \"stage_started_at\",\n    CASE WHEN c.\"status\" = 'Waiting' AND t.\"time_limit\" > 0\n      THEN COALESCE(c.\"expires_at\", timezone('UTC', now()) + make_interval(secs => t.\"time_limit\")) END AS \"expires_at\",\n    CASE WHEN c.\"status\" = 'Waiting' THEN COALESCE(s.\"passed\", '{}') WHEN c.\"resolution\" = 'Checkpoint' AND t.\"id\" IS NOT NULL THEN ARRAY[t.\"id\"] ELSE '{}' END AS \"passed_stages\",\n    true AS \"flagged\", c.\"rule_id\", c.\"rule_name\", c.\"account_created_at\", c.\"default_avatar\", c.\"generated_name\", c.\"trust\", c.\"linked_accounts\",\n    c.\"moderator_id\", c.\"case_id\", c.\"created_at\", c.\"resolved_at\"\n  FROM \"public\".\"JoinGuardCheckpoint\" c\n  LEFT JOIN \"public\".\"GuildVerificationStage\" t ON t.\"guild_id\" = c.\"guild_id\" AND t.\"challenge\" = 'Trust'\n  LEFT JOIN \"stays\" s ON s.\"guild_id\" = c.\"guild_id\" AND s.\"user_id\" = c.\"user_id\"\n  UNION ALL\n  SELECT s.\"guild_id\", s.\"user_id\",\n    CASE WHEN s.\"status\" = 'Waiting' OR n.\"id\" IS NOT NULL THEN 'Waiting'\n      WHEN s.\"status\" = 'Passed' THEN 'Verified'\n      WHEN o.\"failure_action\" = 'Kick' THEN 'Kicked'\n      ELSE 'Failed' END,\n    CASE WHEN s.\"status\" = 'Waiting' OR n.\"id\" IS NOT NULL THEN NULL\n      WHEN s.\"status\" = 'Passed' THEN 'Stages'\n      WHEN s.\"attempts\" >= o.\"max_attempts\" THEN 'Attempts'\n      ELSE 'TimeLimit' END,\n    COALESCE(n.\"id\", s.\"stage_id\"), COALESCE(n.\"name\", s.\"stage_name\"),\n    CASE WHEN n.\"id\" IS NULL THEN s.\"attempts\" ELSE 0 END,\n    CASE WHEN n.\"id\" IS NULL THEN s.\"created_at\" END,\n    CASE WHEN s.\"status\" = 'Waiting' AND o.\"time_limit\" > 0 THEN s.\"created_at\" + make_interval(secs => o.\"time_limit\") END,\n    s.\"passed\", false, NULL, NULL, NULL, false, false, NULL, 0, NULL, NULL, s.\"created_at\",\n    CASE WHEN s.\"status\" = 'Waiting' OR n.\"id\" IS NOT NULL THEN NULL ELSE s.\"resolved_at\" END\n  FROM \"stays\" s\n  LEFT JOIN \"public\".\"GuildOnboardingStage\" o ON o.\"id\" = s.\"stage_id\"\n  LEFT JOIN LATERAL (\n    SELECT l.\"id\", l.\"name\"\n    FROM \"public\".\"GuildOnboardingStage\" l\n    JOIN \"public\".\"GuildOnboarding\" g ON g.\"id\" = l.\"guild_id\" AND g.\"enabled\"\n    WHERE s.\"status\" = 'Passed' AND l.\"guild_id\" = s.\"guild_id\" AND l.\"enabled\" AND l.\"id\" <> ALL (s.\"passed\") AND l.\"created_at\" <= s.\"resolved_at\"\n    ORDER BY l.\"position\", l.\"id\" LIMIT 1\n  ) n ON true\n  WHERE NOT EXISTS (\n    SELECT 1 FROM \"public\".\"JoinGuardCheckpoint\" c\n    WHERE c.\"guild_id\" = s.\"guild_id\" AND c.\"user_id\" = s.\"user_id\"\n      AND (c.\"status\" = 'Waiting' OR (c.\"status\" = 'Verified' AND s.\"status\" = 'Passed' AND n.\"id\" IS NULL))\n  )\n)\nINSERT INTO \"public\".\"VerificationMember\"\n  (\"guild_id\", \"user_id\", \"status\", \"resolution\", \"stage_id\", \"stage_name\", \"attempts\", \"stage_started_at\", \"expires_at\", \"passed_stages\",\n   \"flagged\", \"rule_id\", \"rule_name\", \"account_created_at\", \"default_avatar\", \"generated_name\", \"trust\", \"linked_accounts\", \"moderator_id\",\n   \"case_id\", \"created_at\", \"resolved_at\")\nSELECT \"guild_id\", \"user_id\", \"status\"::\"public\".\"VerificationStatus\", \"resolution\"::\"public\".\"VerificationResolution\", \"stage_id\", \"stage_name\",\n  \"attempts\", \"stage_started_at\", \"expires_at\", \"passed_stages\", \"flagged\", \"rule_id\", \"rule_name\", \"account_created_at\", \"default_avatar\",\n  \"generated_name\", \"trust\", \"linked_accounts\", \"moderator_id\", \"case_id\", \"created_at\", \"resolved_at\"\nFROM \"rows\"\nORDER BY \"status\" = 'Waiting', \"created_at\"",
+				"params": []
+			}
+		],
+		"postcheck": []
+	}
+]

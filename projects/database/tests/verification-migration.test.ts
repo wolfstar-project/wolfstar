@@ -1,0 +1,230 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { Client } from 'pg';
+
+/**
+ * A Postgres server the test makes a database on, and drops, see `upgrade.test.ts`.
+ */
+const serverUrl = process.env.MIGRATION_TEST_DATABASE_URL;
+
+const Before = '20261228T1530_name_foreign_key_indexes';
+
+// Guilds, by what they had on:
+const Both = 1n;
+const OnlyOnboarding = 2n;
+const OnlyJoinGuard = 3n;
+const OnlyAntiRaid = 4n;
+
+interface MemberRow {
+	guild: string;
+	user: string;
+	status: string;
+	resolution: string | null;
+	stage: string | null;
+	attempts: number;
+	started: string | null;
+	expires: string | null;
+	passed: Array<string>;
+	flagged: boolean;
+	rule: string | null;
+	case: number | null;
+}
+
+describe.skipIf(!serverUrl)('the migration that makes the Join Guard and the Onboarding one module', () => {
+	const name = `wolfstar_verification_${randomUUID().replaceAll('-', '')}`;
+	const url = new URL(serverUrl ?? 'postgres://localhost');
+	url.pathname = `/${name}`;
+	let client: Client;
+
+	async function prisma(...args: Array<string>) {
+		const child = spawn('pnpm', ['exec', 'prisma', ...args], {
+			cwd: fileURLToPath(new URL('../', import.meta.url)),
+			env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'production', DATABASE_URL: url.href }
+		});
+		let output = '';
+		child.stdout.on('data', (chunk) => (output += chunk));
+		child.stderr.on('data', (chunk) => (output += chunk));
+		const [status] = await once(child, 'close');
+		if (status !== 0) {throw new Error(`prisma ${args.join(' ')} exited with ${status}:\n${output}`);}
+	}
+
+	async function onServer(sql: string) {
+		const server = new Client({ connectionString: serverUrl });
+		await server.connect();
+		await server.query(sql).finally(() => server.end());
+	}
+
+	async function read<Row extends object>(sql: string) {
+		const { rows } = await client.query<Row>(sql);
+		return rows;
+	}
+
+	const readMembers = (guild: bigint) =>
+		read<MemberRow>(`SELECT guild_id::text AS guild, user_id::text AS "user", status::text, resolution::text, stage_name AS stage, attempts,
+			stage_started_at::text AS started, expires_at::text AS expires, passed_stages::text[] AS passed, flagged, rule_name AS rule, case_id AS "case"
+			FROM "VerificationMember" WHERE guild_id = ${guild} ORDER BY id`);
+
+	beforeAll(async () => {
+		await onServer(`CREATE DATABASE ${name}`);
+		client = new Client({ connectionString: url.href });
+		await client.connect();
+		await client.query(await readFile(new URL('../legacy/schema.sql', import.meta.url), 'utf8'));
+		await client.query('RESET ALL');
+
+		const renamed = JSON.parse(await readFile(new URL('../legacy/contract-hashes.json', import.meta.url), 'utf8')) as Record<string, string>;
+		const [{ hash }] = await read<{ hash: string }>(`SELECT core_hash AS hash FROM prisma_contract.marker WHERE space = 'app'`);
+		await prisma('db', 'sign', '--no-advance-ref', renamed[hash] ?? hash);
+		await prisma('db', 'migrate', '--no-advance-ref', '--to', Before);
+
+		await client.query(`
+			INSERT INTO "Guild" (id) VALUES (1), (2), (3), (4);
+			INSERT INTO "Modules" (id) VALUES (1), (2), (3), (4);
+			INSERT INTO "GuildJoinGuard" (id, enabled, checkpoint, log_channel_id, pending_role_id, verified_role_id, checkpoint_channel_id, checkpoint_message_id, checkpoint_timeout, minimum_trust, allowed_users)
+				VALUES (1, true, true, 11, 12, 13, 14, 15, 86400, 2, '{99}'), (3, true, true, NULL, NULL, NULL, 34, 35, 0, 1, '{}'), (4, false, true, NULL, NULL, NULL, NULL, NULL, 3600, 1, '{}');
+			INSERT INTO "GuildAntiRaid" (id, enabled) VALUES (4, true);
+			INSERT INTO "GuildOnboarding" (id, enabled, log_channel_id, channel_id, message_id, revision) VALUES (1, false, 21, 22, 23, 7), (2, true, 24, 25, 26, 3);
+			INSERT INTO "GuildJoinGuardRule" (id, guild_id, name, send_to_checkpoint, hard_action) VALUES (41, 1, 'New', true, NULL), (42, 4, 'Old', false, 'Ban');
+			INSERT INTO "GuildOnboardingStage" (id, guild_id, position, name, trigger, challenge, max_attempts, time_limit, role_id, failure_action, created_at) VALUES
+				(51, 1, 0, 'trust CHECK', 'Join', 'Button', 3, 600, 61, 'Kick', '2026-12-01'),
+				(52, 2, 0, 'First', 'Join', 'Button', 3, 600, NULL, 'Kick', '2026-12-01'),
+				(53, 2, 1, 'Second', 'NativeOnboarding', 'Emoji', 2, 0, NULL, 'None', '2026-12-01'),
+				(54, 2, 2, 'Off', 'Join', 'Button', 3, 600, NULL, 'None', '2026-12-01');
+			UPDATE "GuildOnboardingStage" SET enabled = false WHERE id = 54;
+			INSERT INTO "JoinGuardCheckpoint" (guild_id, user_id, rule_id, rule_name, status, resolution, case_id, account_created_at, default_avatar, generated_name, created_at, expires_at, resolved_at) VALUES
+				(1, 101, 41, 'New', 'Waiting', NULL, NULL, '2026-12-20', true, false, '2026-12-30 10:00', '2026-12-31 12:00', NULL),
+				(1, 102, 41, 'New', 'Kicked', 'Timeout', 5, '2026-12-20', true, false, '2026-12-29 10:00', '2026-12-30 10:00', '2026-12-30 10:00'),
+				(3, 103, NULL, 'Gone', 'Waiting', NULL, NULL, '2026-12-20', true, false, '2026-12-30 10:00', NULL, NULL);
+			INSERT INTO "OnboardingVerification" (guild_id, user_id, stage_id, stage_name, status, attempts, created_at, resolved_at) VALUES
+				(1, 101, 51, 'trust CHECK', 'Waiting', 1, '2026-12-30 10:01', NULL),
+				-- Waits on the second stage:
+				(2, 201, 52, 'First', 'Passed', 0, '2026-12-30 10:00', '2026-12-30 10:01'),
+				(2, 201, 53, 'Second', 'Waiting', 1, '2026-12-30 10:02', NULL),
+				-- Passed the first one, and waits for the onboarding of Discord:
+				(2, 202, 52, 'First', 'Passed', 0, '2026-12-30 10:00', '2026-12-30 10:01'),
+				-- Passed everything that is on:
+				(2, 203, 52, 'First', 'Passed', 0, '2026-12-30 10:00', '2026-12-30 10:01'),
+				(2, 203, 53, 'Second', 'Passed', 0, '2026-12-30 10:02', '2026-12-30 10:03'),
+				-- Failed, and may try again:
+				(2, 204, 52, 'First', 'Passed', 0, '2026-12-30 10:00', '2026-12-30 10:01'),
+				(2, 204, 53, 'Second', 'Failed', 2, '2026-12-30 10:02', '2026-12-30 10:03'),
+				-- Left, and joined again: what they passed before says nothing.
+				(2, 205, 52, 'First', 'Passed', 0, '2026-12-29 10:00', '2026-12-29 10:01'),
+				(2, 205, 53, 'Second', 'Left', 0, '2026-12-29 10:02', '2026-12-29 10:03'),
+				(2, 205, 52, 'First', 'Waiting', 0, '2026-12-30 10:00', NULL),
+				-- Left for good:
+				(2, 206, 52, 'First', 'Left', 0, '2026-12-29 10:00', '2026-12-29 10:01'),
+				-- Passed everything before the second stage was there:
+				(2, 207, 52, 'First', 'Passed', 0, '2026-11-01 10:00', '2026-11-01 10:01'),
+				(2, 208, 52, 'First', 'Waiting', 0, '2026-12-30 10:00', NULL);
+		`);
+
+		await prisma('db', 'migrate', '--no-advance-ref');
+	}, 180_000);
+
+	afterAll(async () => {
+		await client?.end();
+		await onServer(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+	});
+
+	test('the settings are one row, on when either module held members', async () => {
+		expect(
+			await read(`SELECT id::int, enabled, log_channel_id::int AS log, pending_role_id::int AS pending, channel_id::int AS channel, message_id::int AS message,
+				revision, minimum_trust AS trust, allowed_users::int[] AS allowed FROM "GuildVerification" ORDER BY id`)
+		).toEqual([
+			{ id: 1, enabled: true, log: 11, pending: 12, channel: 22, message: 23, revision: 7, trust: 2, allowed: [99] },
+			{ id: 2, enabled: true, log: 24, pending: null, channel: 25, message: 26, revision: 3, trust: 1, allowed: [] },
+			{ id: 3, enabled: true, log: null, pending: null, channel: 34, message: 35, revision: 0, trust: 1, allowed: [] },
+			{ id: 4, enabled: true, log: null, pending: null, channel: null, message: null, revision: 0, trust: 1, allowed: [] }
+		]);
+	});
+
+	test('the half that was off stays off, and the rules keep their ID', async () => {
+		expect(await read(`SELECT id::int, enabled, verify, hard_action::text AS action FROM "GuildVerificationRule" ORDER BY id`)).toEqual([
+			{ id: 41, enabled: true, verify: true, action: null },
+			{ id: 42, enabled: false, verify: false, action: 'Ban' }
+		]);
+		expect(await read(`SELECT enabled FROM "GuildVerificationStage" WHERE id = 51`)).toEqual([{ enabled: false }]);
+	});
+
+	test('the checkpoint is the first stage, for the flagged members, with a name of its own', async () => {
+		expect(
+			await read(`SELECT guild_id::int AS guild, name, position, audience::text, challenge::text, time_limit AS "limit", failure_action::text AS failure
+				FROM "GuildVerificationStage" WHERE guild_id <> ${OnlyOnboarding} ORDER BY guild_id, position`)
+		).toEqual([
+			{ guild: 1, name: 'Trust check 2', position: 0, audience: 'Flagged', challenge: 'Trust', limit: 86_400, failure: 'Kick' },
+			{ guild: 1, name: 'trust CHECK', position: 1, audience: 'Everyone', challenge: 'Button', limit: 600, failure: 'Kick' },
+			{ guild: 3, name: 'Trust check', position: 0, audience: 'Flagged', challenge: 'Trust', limit: 0, failure: 'None' },
+			{ guild: 4, name: 'Trust check', position: 0, audience: 'Flagged', challenge: 'Trust', limit: 3600, failure: 'Kick' }
+		]);
+		expect(await read(`SELECT position FROM "GuildVerificationStage" WHERE guild_id = ${OnlyOnboarding} ORDER BY position`)).toHaveLength(3);
+	});
+
+	test('GIVEN a member who waited in both modules THEN they wait once, at the checkpoint, until the deadline they had', async () => {
+		const rows = await readMembers(Both);
+		expect(rows).toHaveLength(2);
+		expect(rows[0]).toMatchObject({ user: '102', status: 'Kicked', resolution: 'TimeLimit', case: 5, stage: 'Trust check 2' });
+		expect(rows[1]).toEqual({
+			guild: '1',
+			user: '101',
+			status: 'Waiting',
+			resolution: null,
+			stage: 'Trust check 2',
+			attempts: 0,
+			started: '2026-12-30 12:00:00',
+			expires: '2026-12-31 12:00:00',
+			passed: [],
+			flagged: true,
+			rule: 'New',
+			case: null
+		});
+	});
+
+	test('GIVEN a checkpoint with no timeout THEN the member waits with no deadline', async () => {
+		const [row] = await readMembers(OnlyJoinGuard);
+		expect(row).toMatchObject({ user: '103', status: 'Waiting', expires: null, flagged: true, rule: 'Gone' });
+		expect(row!.started).not.toBeNull();
+	});
+
+	test('the members of the Onboarding are where they were', async () => {
+		const rows = new Map((await readMembers(OnlyOnboarding)).map((row) => [row.user, row]));
+		const passedFirst = ['52'];
+
+		expect(rows.get('201')).toMatchObject({
+			status: 'Waiting',
+			stage: 'Second',
+			attempts: 1,
+			started: '2026-12-30 10:02:00',
+			expires: null,
+			passed: passedFirst
+		});
+		// Nothing started for who waits for the onboarding of Discord, so no time limit runs:
+		expect(rows.get('202')).toMatchObject({ status: 'Waiting', stage: 'Second', started: null, expires: null, passed: passedFirst });
+		expect(rows.get('203')).toMatchObject({ status: 'Verified', resolution: 'Stages' });
+		expect(rows.get('204')).toMatchObject({ status: 'Failed', resolution: 'Attempts', stage: 'Second', passed: passedFirst });
+		expect(rows.get('205')).toMatchObject({ status: 'Waiting', stage: 'First', passed: [] });
+		expect(rows.has('206')).toBe(false);
+		expect(rows.get('207')).toMatchObject({ status: 'Verified' });
+		expect(rows.get('208')).toMatchObject({ status: 'Waiting', stage: 'First', started: '2026-12-30 10:00:00', expires: '2026-12-30 10:10:00' });
+		expect([...rows.values()].every((row) => !row.flagged)).toBe(true);
+	});
+
+	test('the new rules and stages get an ID of their own', async () => {
+		const [rule] = await read<{ id: number }>(
+			`INSERT INTO "GuildVerificationRule" (guild_id, name) VALUES (${OnlyAntiRaid}, 'Next') RETURNING id::int`
+		);
+		const [stage] = await read<{ id: number }>(
+			`INSERT INTO "GuildVerificationStage" (guild_id, position, name, trigger, challenge) VALUES (${OnlyAntiRaid}, 1, 'Next', 'Join', 'Button') RETURNING id::int`
+		);
+		expect(rule!.id).toBe(43);
+		expect(stage!.id).toBeGreaterThan(54);
+	});
+
+	test('GIVEN a member who waits THEN the database refuses a second row that waits', async () => {
+		await expect(client.query(`INSERT INTO "VerificationMember" (guild_id, user_id, status) VALUES (1, 101, 'Waiting')`)).rejects.toThrow(
+			'VerificationMember_guild_id_user_id_waiting_key'
+		);
+	});
+});
