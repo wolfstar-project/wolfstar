@@ -1,5 +1,5 @@
 import { convertGuildCommandRules } from '#lib/structures/commands-menu/convertGuild';
-import { isWorker } from '#utils/worker';
+import { isGateway } from '#utils/worker';
 import { envParseBoolean } from '@wolfstar/env-utilities';
 import { EventGatewayListener, RegisterAsGatewayListener } from '@wolfstar/plugin-gateway';
 import { fetchGuildIdsWithPermissionNodes } from 'wolfstar-database';
@@ -16,7 +16,7 @@ export class UserListener extends EventGatewayListener<'clientReady'> {
 		if (!envParseBoolean('COMMAND_RULES_CONVERT_NODES', false)) return;
 
 		const shard = this.container.shard ?? null;
-		if (isWorker() || (shard !== null && shard.id !== 0)) return;
+		if (!isGateway() || (shard !== null && shard.id !== 0)) return;
 
 		const { logger, prisma } = this.container;
 		const actorId = process.env.CLIENT_ID;

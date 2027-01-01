@@ -1,6 +1,6 @@
 import { encodeModerationRecordMetadata, getModerationRecordAction } from '#lib/moderation/managers/ModerationRecord';
 import type { TypeMetadata, TypeVariation } from '#utils/moderationConstants';
-import { isWorker } from '#utils/worker';
+import { isGateway } from '#utils/worker';
 import { container } from '@wolfstar/http-framework';
 import { Client } from 'pg';
 import { migrateLegacyDatabase } from 'wolfstar-database';
@@ -18,7 +18,7 @@ function encodeCase(type: number, metadata: number) {
  * what it could not do is logged and tried again at the next start.
  */
 export async function runLegacyMigration(): Promise<void> {
-	if (isWorker()) return;
+	if (!isGateway()) return;
 
 	const { logger } = container;
 	const client = new Client({ connectionString: process.env.DATABASE_URL });

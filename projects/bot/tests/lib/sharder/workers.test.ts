@@ -66,11 +66,17 @@ describe('the messages of the workers of the broker', () => {
 			Object.assign(container, original);
 		});
 
-		test('GIVEN the broker off THEN nothing is relayed', async () => {
+		test.each([
+			['gateway', false],
+			['interactions', true]
+		])('GIVEN the broker off and BOT_MODE=%s THEN what it changes is relayed', async (mode, worker) => {
+			vi.stubEnv('BROKER_ENABLED', 'false');
+			vi.stubEnv('BOT_MODE', mode);
 			await startWorkerMessageRelay();
 
 			broadcastShardMessage({ type: 'cleanupUpdate', guildId });
-			expect(publish).not.toHaveBeenCalled();
+			expect(publish).toHaveBeenCalledOnce();
+			expect(JSON.parse(publish.mock.calls[0][1])).toMatchObject({ worker, message: { type: 'cleanupUpdate', guildId } });
 		});
 
 		test('GIVEN a worker THEN it tells what it changes, and handles what the gateway changed', async () => {

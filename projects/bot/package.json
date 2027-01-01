@@ -16,6 +16,7 @@
 	},
 	"scripts": {
 		"build": "stars build",
+		"build:cloudflare": "stars build --config stars.cloudflare.config.ts",
 		"i18n:generate": "stars codegen",
 		"commands:size": "node scripts/checkCommandSizes.ts",
 		"typecheck": "stars typecheck",
@@ -53,10 +54,10 @@
 		"@wolfstar/plugin-broker": "^0.11.0",
 		"@wolfstar/plugin-cache": "^0.10.0",
 		"@wolfstar/plugin-gateway": "0.18.0",
-		"@wolfstar/plugin-i18next": "^5.0.0",
+		"@wolfstar/plugin-i18next": "5.1.0-next-20270101171557",
 		"@wolfstar/plugin-logger": "^0.7.0",
 		"@wolfstar/plugin-opentelemetry": "^0.1.0",
-		"@wolfstar/plugin-scheduled-tasks": "^0.6.0",
+		"@wolfstar/plugin-scheduled-tasks": "0.7.0-next-20270101171557",
 		"@wolfstar/plugin-sharder": "0.7.0",
 		"@wolfstar/plugin-subcommands-advanced": "^4.0.0",
 		"@wolfstar/shared-http-pieces": "^4.0.0",
@@ -81,7 +82,10 @@
 		"@rollup/plugin-alias": "6.1.0",
 		"@types/pg": "^8.23.1",
 		"@wolfstar/i18next-type-generator": "^3.1.10",
+		"nitro": "3.0.26122300",
 		"typescript": "^7.0.2",
+		"unenv": "2.0.0-rc.25",
+		"vite": "^8.4.6",
 		"vitest": "^5.1.2"
 	},
 	"varlock": {

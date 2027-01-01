@@ -5,19 +5,21 @@ import { LanguageFormatters } from '#utils/constants';
 import { time, TimestampStyles } from '@discordjs/formatters';
 import { i18next, type I18nextFormatter, type InternationalizationOptions } from '@wolfstar/plugin-i18next';
 import { GuildDefaultMessageNotifications, GuildExplicitContentFilter, GuildVerificationLevel, PermissionFlagsBits } from 'discord-api-types/v10';
-import type { InterpolationOptions } from 'i18next';
+import type { InterpolationOptions, Resource } from 'i18next';
 import { fileURLToPath } from 'node:url';
 
 /**
  * The options of the translations: where the locales are, the language of each guild, the formatters the locale files
  * use (`{{value, duration}}`, `{{value, permissions}}`…) and the variables every text can use (`{{GREENTICK}}`…).
+ *
+ * @param resources - The translations, where there are no files to read them from.
  */
-export function parseInternationalizationOptions(): InternationalizationOptions {
+export function parseInternationalizationOptions(resources?: Resource): InternationalizationOptions {
 	return {
 		defaultMissingKey: 'default',
 		defaultNS: 'globals',
 		defaultName: 'en-US',
-		defaultLanguageDirectory: fileURLToPath(new URL('../../locales', import.meta.url)),
+		...(resources ? { resources } : { defaultLanguageDirectory: fileURLToPath(new URL('../../locales', import.meta.url)) }),
 		fetchLanguage: async ({ guildId }) => {
 			if (!guildId) return 'en-US';
 			return (await readSettings(guildId)).language;

@@ -20,6 +20,8 @@ redis.local.conf
 
 # Ignore bwd folders
 dist/
+.output/
+.wrangler/
 
 # Ignore auto-generated files
 .config/*

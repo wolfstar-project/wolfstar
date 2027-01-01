@@ -3,7 +3,7 @@ import { runLegacyMigration } from '#lib/database/legacy';
 import { parseInternationalizationOptions } from '#lib/i18n/options';
 import { getLoggerOptions } from '#utils/logger';
 import { closeTelemetry } from '#utils/shutdown';
-import { isWorker } from '#utils/worker';
+import { isGateway } from '#utils/worker';
 import { envParseBoolean, envParseInteger, envParseString } from '@wolfstar/env-utilities';
 import { Client, container } from '@wolfstar/http-framework';
 import { ShardClient, ShardManager } from '@wolfstar/plugin-sharder';
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
  * Whether this process is the shard manager: with `SHARDER_ENABLED`, the process that is started spawns the shards
  * (`node:cluster` workers running this same script) and never connects to Discord itself.
  */
-export const isShardManager = () => envParseBoolean('SHARDER_ENABLED', false) && ShardClient.context === null && !isWorker();
+export const isShardManager = () => envParseBoolean('SHARDER_ENABLED', false) && ShardClient.context === null && isGateway();
 
 /**
  * Spawns the shards and supervises them, see `@wolfstar/plugin-sharder`.

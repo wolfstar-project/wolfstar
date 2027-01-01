@@ -1,4 +1,4 @@
-import { forwardsDispatches, isWorker } from '#utils/worker';
+import { forwardsDispatches, isGateway, isInteractionsServer, isWorker } from '#utils/worker';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -23,19 +23,21 @@ describe('worker', () => {
 	});
 
 	test.each([
-		['gateway', 'false', false, false],
-		['gateway', 'true', false, true],
-		['worker', 'true', true, false]
-	] as const)(
-		'GIVEN BOT_MODE=%s and BROKER_ENABLED=%s THEN it is a worker: %s, it forwards the dispatches: %s',
-		(mode, broker, worker, forwards) => {
-			process.env.BOT_MODE = mode;
-			process.env.BROKER_ENABLED = broker;
+		['gateway', 'false', false],
+		['gateway', 'true', true],
+		['worker', 'true', false],
+		['interactions', 'true', false]
+	] as const)('GIVEN BOT_MODE=%s and BROKER_ENABLED=%s THEN it has that role alone, and forwards the dispatches: %s', (mode, broker, forwards) => {
+		process.env.BOT_MODE = mode;
+		process.env.BROKER_ENABLED = broker;
 
-			expect(isWorker()).toBe(worker);
-			expect(forwardsDispatches()).toBe(forwards);
-		}
-	);
+		expect({ gateway: isGateway(), worker: isWorker(), interactions: isInteractionsServer() }).toEqual({
+			gateway: mode === 'gateway',
+			worker: mode === 'worker',
+			interactions: mode === 'interactions'
+		});
+		expect(forwardsDispatches()).toBe(forwards);
+	});
 
 	test('GIVEN the listeners of the gateway THEN only the events of the gateway itself skip RegisterAsDispatchListener', async () => {
 		const root = join(import.meta.dirname, '../../../src/listeners');
