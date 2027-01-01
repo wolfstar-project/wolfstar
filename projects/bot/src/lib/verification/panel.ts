@@ -5,9 +5,7 @@ import type { VerificationReadinessContext, VerificationStageBlocker } from '#li
 import { formatVerificationRule, formatVerificationSeconds, getVerificationDashboardUrl, VerificationPanelRoot } from '#lib/verification/rules';
 import type { GuildVerificationConfig } from '#lib/verification/store';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
-import { encodeSettingsMenuId } from '#lib/structures/settings-menu/ids';
 import { Colors } from '#utils/constants';
-import { getEmojiComponent } from '#utils/emojis';
 import { channelMention, roleMention } from '@discordjs/formatters';
 import { cutText } from '@sapphire/utilities';
 import {
@@ -228,14 +226,6 @@ export function renderVerificationPanel(context: VerificationPanelContext): APII
 			components: [text(summary), separator, ...stageLines.map((line) => text(line)), separator, text(rules)]
 		},
 		row(
-			// The page of the settings menu the panel is opened from:
-			{
-				type: ComponentType.Button,
-				style: ButtonStyle.Secondary,
-				label: t(`${Root}:settings`),
-				emoji: getEmojiComponent('ModuleGeneral'),
-				custom_id: encodeSettingsMenuId({ ownerId: context.ownerId, verb: 'view', target: 'verification', page: 0 })
-			},
 			{
 				type: ComponentType.Button,
 				style: enabled ? ButtonStyle.Danger : ButtonStyle.Success,
@@ -289,7 +279,7 @@ export function renderVerificationPanel(context: VerificationPanelContext): APII
 
 	return {
 		components: withNotice(context, components),
-		flags: MessageFlags.IsComponentsV2,
+		flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
 		allowed_mentions: { parse: [] }
 	};
 }
@@ -414,7 +404,7 @@ export function renderVerificationStagePage(
 
 	return {
 		components: withNotice(context, components),
-		flags: MessageFlags.IsComponentsV2,
+		flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
 		allowed_mentions: { parse: [] }
 	};
 }
@@ -490,7 +480,7 @@ export function renderVerificationConflict(t: Translator, ownerId: Snowflake): A
 			},
 			row({ type: ComponentType.Button, style: ButtonStyle.Primary, label: t(`${Root}:reload`), custom_id: reload })
 		],
-		flags: MessageFlags.IsComponentsV2,
+		flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
 		allowed_mentions: { parse: [] }
 	};
 }

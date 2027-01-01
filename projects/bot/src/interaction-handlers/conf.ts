@@ -15,6 +15,8 @@ import { canManageServerSettingsFrom, CommandPermissionLevel, hasCommandPermissi
 import { isHoneypotSettingsWrite, writeHoneypotSettings } from '#lib/moderation/honeypot/settings';
 import { AntiNukeDenialKeys, readAntiNukeWriteDenial } from '#lib/moderation/antinuke/access';
 import { getAntiNukeWriteDenial } from '#lib/moderation/antinuke/trust';
+import { renderVerificationPanel } from '#lib/verification/panel';
+import { loadVerificationPanel } from '#lib/verification/panelData';
 import { createTranslator, type Translator } from '#lib/structures/commands/utils';
 import { downloadConfigurationFile } from '#lib/database/settings/transfer/attachment';
 import { MaximumConfigurationFileSize } from '#lib/database/settings/transfer/format';
@@ -134,6 +136,8 @@ export class UserInteractionHandler extends InteractionHandler {
 				return this.exportFile(interaction, guildId, t);
 			case 'import':
 				return interaction.showModal(renderSettingsImportModal({ t, ownerId: action.ownerId }, action.page));
+			case 'verification':
+				return this.openVerification(interaction, guildId, t);
 		}
 
 		const key = this.getKey(action);
@@ -340,6 +344,17 @@ export class UserInteractionHandler extends InteractionHandler {
 		const deferred = await interaction.defer({ flags: MessageFlags.Ephemeral });
 		const message = await createConfigurationExportMessage(guildId, t);
 		return deferred.update(message);
+	}
+
+	/**
+	 * Answers with the panel of the stages of the verification, see `lib/verification/panel.ts`. It is only for who
+	 * clicked: the menu is a message the whole channel sees, and the panel says what the rules look for.
+	 */
+	private async openVerification(interaction: ComponentInteraction, guildId: Snowflake, t: Translator) {
+		// The panel reads Discord (the guild, its onboarding, the message, the roles), which may take longer than Discord waits:
+		const deferred = await interaction.defer({ flags: MessageFlags.Ephemeral });
+		const panel = await loadVerificationPanel(guildId, interaction.user.id, t);
+		return deferred.update(renderVerificationPanel({ ...panel, notice: null }));
 	}
 
 	/**

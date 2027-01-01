@@ -29,7 +29,6 @@ import {
 	SettingsImportTextInputId,
 	type SettingsMenuContext
 } from '#lib/structures/settings-menu';
-import { decodeVerificationPanelId } from '#lib/verification/ids';
 import { UserSerializer as NumberSerializer } from '#root/serializers/number';
 import { UserSerializer as SnowflakeSerializer } from '#root/serializers/snowflake';
 import { UserSerializer as StringSerializer } from '#root/serializers/string';
@@ -257,17 +256,17 @@ describe('settings menu', () => {
 	});
 
 	describe('the stages of the verification', () => {
-		const getPanelActions = (path: string) =>
+		const getVerbs = (path: string) =>
 			collectCustomIds(renderSettingsGroup(createContext(), resolveSettingGroup(path)!, 0).components!)
-				.filter((customId) => customId.startsWith('verification.'))
-				.map((customId) => decodeVerificationPanelId(customId.split('.').slice(1)));
+				.map((customId) => decodeSettingsMenuId(customId.split('.').slice(1)))
+				.map((action) => action?.verb);
 
-		test('GIVEN the page of the verification THEN it opens the panel of the stages, for who opened the menu', () => {
-			expect(getPanelActions('verification')).toEqual([expect.objectContaining({ ownerId: createContext().ownerId, verb: 'home' })]);
+		test('GIVEN the page of the verification THEN it opens the panel of the stages', () => {
+			expect(getVerbs('verification')).toContain('verification');
 		});
 
 		test('GIVEN another page THEN the panel is not on it', () => {
-			expect(getPanelActions('automod')).toEqual([]);
+			expect(getVerbs('automod')).not.toContain('verification');
 		});
 	});
 

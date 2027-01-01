@@ -1,4 +1,3 @@
-import { decodeSettingsMenuId } from '#lib/structures/settings-menu/ids';
 import { decodeVerificationPanelId, parseVerificationToggleTarget } from '#lib/verification/ids';
 import {
 	createVerificationStageInput,
@@ -67,19 +66,6 @@ describe('the switch of the module', () => {
 	test('GIVEN an ID with no target THEN it is refused', () => {
 		expect(parseVerificationToggleTarget('')).toBeNull();
 		expect(parseVerificationToggleTarget('maybe')).toBeNull();
-	});
-});
-
-describe('the way back to the settings', () => {
-	test('GIVEN the summary THEN a button shows the page of the module in the settings menu again', () => {
-		const buttons = renderVerificationPanel(context(true))
-			.components!.filter((component) => component.type === ComponentType.ActionRow)
-			.flatMap((row) => row.components) as Array<APIButtonComponentWithCustomId>;
-		const actions = buttons
-			.filter((button) => button.custom_id.startsWith('conf.'))
-			.map((button) => decodeSettingsMenuId(button.custom_id.split('.').slice(1)));
-
-		expect(actions).toEqual([expect.objectContaining({ ownerId: Owner, verb: 'view', target: 'verification' })]);
 	});
 });
 

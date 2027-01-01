@@ -2555,7 +2555,6 @@ declare module "i18next" {
         create: "Create stage";
         logClear: "No log channel";
         reload: "Reload";
-        settings: "Settings";
         pickStage: "Open a stage";
         pickLogChannel: "Log channel";
         pickPostMessage: "Post the verification message in…";

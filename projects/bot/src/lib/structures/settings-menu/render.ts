@@ -7,7 +7,6 @@ import { isTimeFormat, type ReadonlyGuildData } from 'wolfstar-database';
 import type { TranslationKey, Translator } from '#lib/structures/commands/utils';
 import { encodeSettingsMenuId, getSettingsMenuExpiry, SettingsMenuLifetime, type SettingsMenuVerb } from '#lib/structures/settings-menu/ids';
 import { encodeAutoModerationMenuId } from '#lib/structures/automod-menu/ids';
-import { encodeVerificationPanelId } from '#lib/verification/ids';
 import {
 	displaySettingValue,
 	getSelectableLanguages,
@@ -187,16 +186,13 @@ export function renderSettingsGroup(context: SettingsMenuContext, group: SchemaG
 		);
 	}
 
-	// The stages of the verification and its message are rows of their own too: their panel is opened from the page of the
-	// module. There is no separator, a full page with it would hold 41 components and Discord takes 40:
+	// The stages of the verification and its message are rows of their own too: the page of the
+	// module opens their panel. There is no separator, a full page with it would hold 41 components and Discord takes 40:
 	if (path === 'verification') {
 		body.push(
 			section(
 				`**${Emojis.ModuleJoinGuard} ${t('commands/conf:menuVerificationStages')}**\n${t('commands/conf:menuVerificationStagesDescription')}`,
-				// `home` reads the verification anew, whatever revision it carries:
-				button(encodeVerificationPanelId({ ownerId: context.ownerId, verb: 'home', revision: 0, stageId: '', extra: '' }), {
-					emoji: getEmojiComponent('ArrowRight')
-				})
+				button(id('verification', ''), { emoji: getEmojiComponent('ArrowRight') })
 			)
 		);
 	}
