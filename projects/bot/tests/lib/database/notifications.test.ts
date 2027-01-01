@@ -18,7 +18,7 @@ class FakeClient extends EventEmitter implements NotificationClient {
 	public async end() {}
 }
 
-const Listens = [`LISTEN ${DatabaseNotificationChannels.GuildSettingsUpdate}`, `LISTEN ${DatabaseNotificationChannels.JoinGuardRequest}`];
+const Listens = [`LISTEN ${DatabaseNotificationChannels.GuildSettingsUpdate}`, `LISTEN ${DatabaseNotificationChannels.VerificationRequest}`];
 
 describe('DatabaseNotificationListener', () => {
 	const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
@@ -45,7 +45,7 @@ describe('DatabaseNotificationListener', () => {
 				clients.push(client);
 				return client;
 			},
-			channels: { [DatabaseNotificationChannels.GuildSettingsUpdate]: settings, [DatabaseNotificationChannels.JoinGuardRequest]: requests },
+			channels: { [DatabaseNotificationChannels.GuildSettingsUpdate]: settings, [DatabaseNotificationChannels.VerificationRequest]: requests },
 			onListen,
 			logger,
 			initialBackoff: 1000,
@@ -61,7 +61,7 @@ describe('DatabaseNotificationListener', () => {
 
 		expect(clients[0].queries).toEqual(Listens);
 		expect(onListen).toHaveBeenCalledTimes(1);
-		clients[0].emit('notification', { channel: DatabaseNotificationChannels.JoinGuardRequest, payload: '12' });
+		clients[0].emit('notification', { channel: DatabaseNotificationChannels.VerificationRequest, payload: '12' });
 		clients[0].emit('notification', { channel: 'other', payload: '13' });
 
 		expect(requests).toHaveBeenCalledWith('12');

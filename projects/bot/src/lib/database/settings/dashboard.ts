@@ -38,8 +38,8 @@ export function parseDashboardSettingsUpdate(payload: string): DashboardSettings
 
 /**
  * The messages that drop a cache of the rows the dashboard writes next to the settings (the auto-moderation rules, the
- * automatic deletions, the reasons, the thresholds of warnings, the role rules, the join guard, the onboarding, the Anti-Nuke). The payload names
- * the keys of the settings only, so a write of the dashboard drops them all for its guild.
+ * automatic deletions, the reasons, the thresholds of warnings, the role rules, the verification, the Anti-Nuke, the
+ * Anti-Raid). The payload names the keys of the settings only, so a write of the dashboard drops them all for its guild.
  */
 export const DerivedCacheMessages = [
 	'automodRulesUpdate',
@@ -47,8 +47,7 @@ export const DerivedCacheMessages = [
 	'moderationReasonsUpdate',
 	'warnThresholdsUpdate',
 	'roleRulesUpdate',
-	'joinGuardUpdate',
-	'onboardingUpdate',
+	'verificationUpdate',
 	'antiNukeUpdate',
 	'antiRaidUpdate'
 ] as const satisfies readonly ShardMessageType[];

@@ -215,7 +215,7 @@ describe('settings menu', () => {
 			const actions = pages.map((customId) => decodeSettingsMenuId(customId.split('.').slice(1))).filter((action) => action !== null);
 
 			expect(actions).toContainEqual(expect.objectContaining({ verb: 'moduleToggle', target: 'appealsEnabled' }));
-			expect(actions).toContainEqual(expect.objectContaining({ verb: 'moduleToggle', target: 'joinGuardEnabled' }));
+			expect(actions).toContainEqual(expect.objectContaining({ verb: 'moduleToggle', target: 'verificationEnabled' }));
 			expect(actions).toContainEqual(expect.objectContaining({ verb: 'toggle', target: 'modulesReports' }));
 		});
 
@@ -252,6 +252,21 @@ describe('settings menu', () => {
 			const context = { ...createContext(), appealForms: [{ name: 'Bans', enabled: true }] };
 
 			expect(JSON.stringify(renderSettingsGroup(context, resolveSettingGroup('automod')!, 0).components)).not.toContain('Bans');
+		});
+	});
+
+	describe('the stages of the verification', () => {
+		const getVerbs = (path: string) =>
+			collectCustomIds(renderSettingsGroup(createContext(), resolveSettingGroup(path)!, 0).components!)
+				.map((customId) => decodeSettingsMenuId(customId.split('.').slice(1)))
+				.map((action) => action?.verb);
+
+		test('GIVEN the page of the verification THEN it opens the panel of the stages', () => {
+			expect(getVerbs('verification')).toContain('verification');
+		});
+
+		test('GIVEN another page THEN the panel is not on it', () => {
+			expect(getVerbs('automod')).not.toContain('verification');
 		});
 	});
 
@@ -359,7 +374,7 @@ describe('settings menu', () => {
 
 		test('GIVEN the module of the logs of the events THEN it is called Events, the other modules by their path', () => {
 			expect(getSettingTitle(resolveSettingGroup('logs')!)).toBe('Events');
-			expect(getSettingTitle(resolveSettingGroup('join-guard')!)).toBe('Join Guard');
+			expect(getSettingTitle(resolveSettingGroup('verification')!)).toBe('Verification');
 			expect(getSettingTitle(resolveSettingGroup('logs.ignore')!)).toBe('Ignore');
 		});
 

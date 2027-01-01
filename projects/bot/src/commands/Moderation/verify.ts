@@ -1,6 +1,6 @@
 import { renderStatus } from '#utils/status';
-import { admitJoinGuardMember } from '#lib/moderation/joinguard/checkpoint';
-import { JoinGuardRoot } from '#lib/moderation/joinguard/commands';
+import { letInVerificationMember } from '#lib/verification/admit';
+import { VerificationPanelRoot } from '#lib/verification/rules';
 import { translateKey, type GuildChatInputInteraction } from '#lib/structures/commands/utils';
 import { userMention } from '@discordjs/formatters';
 import { ApplyOptions } from '@wolfstar/decorators';
@@ -8,12 +8,12 @@ import { Command, RegisterCommand } from '@wolfstar/http-framework';
 import { applyLocalizedBuilder, getSupportedUserLanguageT } from '@wolfstar/plugin-i18next';
 import { ApplicationIntegrationType, InteractionContextType, MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
 
-const Root = JoinGuardRoot;
+const Root = VerificationPanelRoot;
 
 /**
- * `/verify`, lets a member in past the join guard by hand: the pending role is taken, the verified role given, and the
- * row of the member who waits at the checkpoint is resolved in the name of the moderator. It works for a member the
- * guard never stopped too, who only gets the verified role. See `lib/moderation/joinguard`.
+ * `/verify`, lets a member in past the verification by hand: they get the roles of the stages they had left, the
+ * verified role for the pending one, and their row is verified in the name of the moderator. It works for a member who
+ * never waited too. See `lib/verification`.
  */
 @ApplyOptions<Command.Options>({ preconditions: ['moderator'] })
 @RegisterCommand((builder) =>
@@ -29,14 +29,13 @@ export class UserCommand extends Command {
 		const user = userMention(options.user.user.id);
 		const deferred = await interaction.defer({ flags: MessageFlags.Ephemeral });
 
-		const result = await admitJoinGuardMember(interaction.guildId, options.user.user.id, { kind: 'Moderator', moderatorId: interaction.user.id });
-		const content = result.ok
-			? result.value.checkpoint === null && !result.value.changedRoles
-				? translateKey(t, `${Root}:verifyNothing`, { user })
-				: translateKey(t, `${Root}:verifyDone`, { user })
-			: translateKey(t, `${Root}:verifyFailed`, { user, error: result.error.detail });
-		return deferred.update(
-			renderStatus(result.ok ? (result.value.checkpoint === null && !result.value.changedRoles ? 'info' : 'success') : 'error', content)
-		);
+		const result = await letInVerificationMember(interaction.guildId, options.user.user.id, interaction.user.id);
+		if (!result.ok) {
+			return deferred.update(renderStatus('error', translateKey(t, `${Root}:verifyFailed`, { user, error: result.error.detail })));
+		}
+		if (!result.value.changed) {
+			return deferred.update(renderStatus('info', translateKey(t, `${Root}:verifyNothing`, { user })));
+		}
+		return deferred.update(renderStatus('success', translateKey(t, `${Root}:verifyDone`, { user })));
 	}
 }

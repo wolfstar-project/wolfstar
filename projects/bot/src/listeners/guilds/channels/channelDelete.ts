@@ -1,16 +1,17 @@
 import { readSettings, writeSettings } from '#lib/database';
 import { readAutoModerationRules, updateAutoModerationRule } from '#lib/moderation/automod/rules';
-import { announceJoinGuardChange } from '#lib/moderation/joinguard/store';
+import { forgetVerificationMessage } from '#lib/verification/message';
+import { announceVerificationChange } from '#lib/verification/store';
 import { getLogPrefix } from '#utils/functions';
 import { readCommandRestrictions, removeFromCommandRestrictions, writeCommandRestrictions } from '#lib/structures/commands-menu/restrictions';
 import { isGuildBasedChannel } from '@wolfstar/http-framework-utilities/gateway';
 import { EventGatewayListener, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
 import type { AnyChannel, GuildBasedChannel } from '@wolfstar/plugin-gateway';
-import { clearJoinGuardRuleAlertChannel, type AutoModerationRule } from 'wolfstar-database';
+import { clearVerificationRuleAlertChannel, type AutoModerationRule } from 'wolfstar-database';
 
 /**
  * Takes a channel that was deleted out of what the server restricted its commands to (a command that was only allowed
- * in that channel would otherwise run nowhere), out of the join guard, out of the lockdown channels, out of the
+ * in that channel would otherwise run nowhere), out of the verification, out of the lockdown channels, out of the
  * auto-moderation rules and out of the Anti-Nuke.
  */
 @RegisterAsDispatchListener('channelDelete')
@@ -20,7 +21,7 @@ export class UserListener extends EventGatewayListener<'channelDelete'> {
 
 		const channel = deleted as GuildBasedChannel;
 		await this.#forgetCommandRestrictions(channel);
-		await this.#forgetJoinGuardChannel(channel);
+		await this.#forgetVerificationChannel(channel);
 		await this.#forgetLockdownChannel(channel);
 		await this.#forgetAutoModerationChannel(channel);
 		await this.#forgetAntiNukeLogChannel(channel);
@@ -132,24 +133,21 @@ export class UserListener extends EventGatewayListener<'channelDelete'> {
 	}
 
 	/**
-	 * The checkpoint of the join guard, and the rules that alert in the channel, forget it: a new button is posted in the
+	 * The rules of the verification that alert in the channel forget it, and so does its message: a new one is posted in the
 	 * next channel, and an alert has nowhere to go.
 	 */
-	async #forgetJoinGuardChannel(channel: GuildBasedChannel) {
+	async #forgetVerificationChannel(channel: GuildBasedChannel) {
 		const { guildId, id } = channel;
 		try {
 			// One update, which most guilds match no row of; the other processes are only told when a rule changed:
-			let changed = (await clearJoinGuardRuleAlertChannel(this.container.prisma, guildId, id)) > 0;
-
-			const settings = await readSettings(guildId);
-			if (settings.joinGuardCheckpointChannel === id) {
-				await writeSettings(guildId, { joinGuardCheckpointChannel: null, joinGuardCheckpointMessage: null }, process.env.CLIENT_ID);
-				changed = true;
-			}
-
-			if (changed) announceJoinGuardChange(guildId);
+			const changed = (await clearVerificationRuleAlertChannel(this.container.prisma, guildId, id)) > 0;
+			const forgotten = await forgetVerificationMessage(guildId, id);
+			if (changed || forgotten) announceVerificationChange(guildId);
 		} catch (error) {
-			this.container.logger.error(`${getLogPrefix(this)} Could not remove the deleted channel ${id} from the join guard of ${guildId}:`, error);
+			this.container.logger.error(
+				`${getLogPrefix(this)} Could not remove the deleted channel ${id} from the verification of ${guildId}:`,
+				error
+			);
 		}
 	}
 }

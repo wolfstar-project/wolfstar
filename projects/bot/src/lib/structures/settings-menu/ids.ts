@@ -25,6 +25,7 @@ export const SettingsMenuHandlerName = 'conf';
  * - `export`: answers with the file of the configuration of the server, in an ephemeral message.
  * - `import`: opens the modal that takes a file of a configuration.
  * - `importSubmit`: the modal of `import`, answered with the preview of what the file changes.
+ * - `verification`: answers with the panel of the stages of the verification, in an ephemeral message.
  */
 export type SettingsMenuVerb =
 	| 'view'
@@ -41,7 +42,8 @@ export type SettingsMenuVerb =
 	| 'userToggle'
 	| 'export'
 	| 'import'
-	| 'importSubmit';
+	| 'importSubmit'
+	| 'verification';
 
 export interface SettingsMenuAction {
 	/**
@@ -52,7 +54,7 @@ export interface SettingsMenuAction {
 
 	/**
 	 * The path of a group (`view`, `refresh`, `resetAll`) or the property of a key, empty for `module`, `page` and the
-	 * verbs of the export and the import.
+	 * verbs of the export, the import and the verification.
 	 */
 	target: string;
 

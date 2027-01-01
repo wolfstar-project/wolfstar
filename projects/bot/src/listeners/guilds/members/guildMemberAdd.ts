@@ -138,7 +138,7 @@ export class UserListener extends EventGatewayListener<'guildMemberAdd'> {
 
 	async #handleStickyRolesAddRoles(member: GuildMember, stickyRoles: readonly Snowflake[]) {
 		// One role at a time: a list replaces the roles the member has with the ones of this snapshot, which drops what
-		// another listener gives at the same time, such as the pending role of the join guard. The roles that no longer
+		// another listener gives at the same time, such as the pending role of the verification. The roles that no longer
 		// exist were already removed by `StickyRoleManager#fetch`.
 		const userId = member.user?.id ?? (await member.fetchUser()).id;
 		for (const roleId of stickyRoles) {

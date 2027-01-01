@@ -203,10 +203,6 @@ declare module '@wolfstar/http-framework' {
     };
     'honeypot show': {};
     'info': {};
-    'joinguard disable': {};
-    'joinguard enable': {};
-    'joinguard post-button': {};
-    'joinguard show': {};
     'kick': {
       archive?: boolean;
       authored?: boolean;
@@ -530,7 +526,6 @@ declare module '@wolfstar/http-framework' {
       sticky?: boolean;
       user: TransformedArguments.User;
     };
-    'settings onboarding': {};
     'settings server': {};
     'settings user': {};
     'slowmode': {

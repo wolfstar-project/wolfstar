@@ -4,7 +4,8 @@ import type { AntiRaidMode } from '#lib/moderation/antiraid/mode';
 import { restoreAntiRaidResponse } from '#lib/moderation/antiraid/respond';
 import type { AntiRaidChange, AntiRaidResponseReport } from '#lib/moderation/antiraid/response';
 import { getAntiRaidResponse, renderAntiRaidEnded, renderAntiRaidStarted } from '#lib/moderation/antiraid/render';
-import { readJoinGuardConfig } from '#lib/moderation/joinguard/store';
+import { canVerificationHold } from '#lib/verification/flow';
+import { readVerificationConfig } from '#lib/verification/store';
 import { createTranslator } from '#lib/structures/commands/utils';
 import { container } from '@wolfstar/http-framework';
 import { fetchT } from '@wolfstar/plugin-i18next';
@@ -82,8 +83,8 @@ export async function announceAntiRaidStart(guildId: Snowflake, mode: AntiRaidMo
 	}
 
 	const guild = await container.gatewayClient.guilds.fetch(guildId);
-	const [t, { settings: joinGuard }] = await Promise.all([fetchT(guild), readJoinGuardConfig(guildId)]);
-	const response = getAntiRaidResponse(settings, joinGuard.joinGuardCheckpoint);
+	const [t, verification] = await Promise.all([fetchT(guild), readVerificationConfig(guildId)]);
+	const response = getAntiRaidResponse(settings, canVerificationHold(verification));
 	await sendToLogChannel(
 		guildId,
 		settings.antiRaidLogChannel,

@@ -5,6 +5,8 @@ import { canManageServerSettingsFrom, hasCommandPermissionLevel } from '#lib/str
 import { UserInteractionHandler } from '#root/interaction-handlers/conf';
 import { UserSerializer as TimeFormatSerializer } from '#root/serializers/timeFormat';
 import { ModalSubmitInteraction, container } from '@wolfstar/http-framework';
+import { loadVerificationPanel } from '#lib/verification/panelData';
+import { MessageFlags } from 'discord-api-types/v10';
 import { getDefaultGuildSettings, type ReadonlyGuildData } from 'wolfstar-database';
 
 vi.mock('wolfstar-database', async (importOriginal) => ({
@@ -15,6 +17,11 @@ vi.mock('#lib/database', async (original) => ({
 	...(await original<typeof import('#lib/database')>()),
 	readSettings: vi.fn(),
 	writeSettings: vi.fn()
+}));
+vi.mock('#lib/verification/panelData', () => ({ loadVerificationPanel: vi.fn(async () => ({})) }));
+vi.mock('#lib/verification/panel', async (original) => ({
+	...(await original<typeof import('#lib/verification/panel')>()),
+	renderVerificationPanel: () => ({ content: 'the panel' })
 }));
 vi.mock('#lib/structures/commands/permissions', async (original) => ({
 	...(await original<typeof import('#lib/structures/commands/permissions')>()),
@@ -91,6 +98,46 @@ describe('conf interaction handler', () => {
 		expect(modals).toHaveLength(1);
 		expect(JSON.stringify(modals[0])).toContain('"type":3');
 		expect(modals[0]).toMatchObject({ custom_id: expect.stringContaining(`submit:${target}:`) });
+	});
+
+	describe('the panel of the verification', () => {
+		function open(expiresAt?: number) {
+			const { interaction, answers } = click();
+			const defers: unknown[] = [];
+			const updates: unknown[] = [];
+			Object.assign(interaction, {
+				message: { id: '1' },
+				defer: async (data: unknown) => {
+					defers.push(data);
+					return { update: async (message: unknown) => void updates.push(message) };
+				}
+			});
+			const content = encodeSettingsMenuId({ ownerId, verb: 'verification', target: '', page: 0, expiresAt }).split('.').slice(1);
+			return { interaction, content, answers, defers, updates };
+		}
+
+		beforeEach(() => {
+			vi.mocked(loadVerificationPanel).mockClear();
+		});
+
+		test('GIVEN the entry of the page THEN the panel is answered only to who clicked, and the menu stays', async () => {
+			const { interaction, content, defers, updates } = open();
+
+			await handler().run(interaction, content);
+
+			expect(defers).toEqual([{ flags: MessageFlags.Ephemeral }]);
+			expect(updates).toEqual([{ content: 'the panel' }]);
+		});
+
+		test('GIVEN a menu that closed THEN the panel does not open', async () => {
+			const { interaction, content, answers, defers } = open(1);
+
+			await handler().run(interaction, content);
+
+			expect(loadVerificationPanel).not.toHaveBeenCalled();
+			expect(defers).toEqual([]);
+			expect(answers).toHaveLength(1);
+		});
 	});
 
 	describe('modal with a select menu', () => {

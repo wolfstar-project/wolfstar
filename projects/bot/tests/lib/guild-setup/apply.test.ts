@@ -1,7 +1,7 @@
 import { writeSettingsTransaction } from '#lib/database';
 import { applySetup, findSetupChannelProblem } from '#lib/guild-setup/apply';
 import { createSetupDraft, type SetupDraft } from '#lib/guild-setup/draft';
-import { getOnboardingChannelProblem } from '#lib/onboarding/discord';
+import { getVerificationChannelProblem } from '#lib/verification/message';
 import { container } from '@wolfstar/http-framework';
 import { getDefaultGuildSettings, type ReadonlyGuildData } from 'wolfstar-database';
 
@@ -21,7 +21,7 @@ vi.mock('#lib/database', () => ({
 		return trx;
 	})
 }));
-vi.mock('#lib/onboarding/discord', () => ({ getOnboardingChannelProblem: vi.fn(async () => null) }));
+vi.mock('#lib/verification/message', () => ({ getVerificationChannelProblem: vi.fn(async () => null) }));
 
 const Guild = '268792781713965056';
 const Administrator = '268792781713965057';
@@ -44,30 +44,30 @@ function draft(overrides: Partial<SetupDraft> = {}): SetupDraft {
 
 describe('checking and writing what the setup chose', () => {
 	beforeEach(() => {
-		vi.mocked(getOnboardingChannelProblem).mockReset().mockResolvedValue(null);
+		vi.mocked(getVerificationChannelProblem).mockReset().mockResolvedValue(null);
 	});
 
 	test('GIVEN the channels of the modules that are on THEN each one is checked once', async () => {
 		await findSetupChannelProblem(Guild, draft({ moderationChannel: ModerationLog, automodChannel: ModerationLog, eventsChannel: OtherChannel }));
-		expect(vi.mocked(getOnboardingChannelProblem).mock.calls.map(([, channelId]) => channelId)).toEqual([ModerationLog, OtherChannel]);
+		expect(vi.mocked(getVerificationChannelProblem).mock.calls.map(([, channelId]) => channelId)).toEqual([ModerationLog, OtherChannel]);
 	});
 
 	test('GIVEN a module that is off THEN its channel is not checked', async () => {
 		const value = draft({ moderationChannel: ModerationLog });
 		await findSetupChannelProblem(Guild, { ...value, modules: { ...value.modules, modulesModeration: false } });
-		expect(getOnboardingChannelProblem).not.toHaveBeenCalled();
+		expect(getVerificationChannelProblem).not.toHaveBeenCalled();
 	});
 
 	test('GIVEN an event log channel the server already had, even a thread THEN it is not checked', async () => {
 		const value = createSetupDraft(settings({ modulesLogs: true, logsMemberAdd: Thread }), true);
 		await findSetupChannelProblem(Guild, value);
-		expect(getOnboardingChannelProblem).not.toHaveBeenCalled();
+		expect(getVerificationChannelProblem).not.toHaveBeenCalled();
 	});
 
 	test('GIVEN an event log channel the setup changes THEN it is checked', async () => {
 		const value = createSetupDraft(settings({ modulesLogs: true, logsMemberAdd: Thread }), true);
 		await findSetupChannelProblem(Guild, { ...value, eventsChannel: OtherChannel });
-		expect(getOnboardingChannelProblem).toHaveBeenCalledWith(Guild, OtherChannel);
+		expect(getVerificationChannelProblem).toHaveBeenCalledWith(Guild, OtherChannel);
 	});
 
 	test('GIVEN log channels the server already had THEN they are not checked, only the ones the setup changes', async () => {
@@ -76,15 +76,15 @@ describe('checking and writing what the setup chose', () => {
 			true
 		);
 		await findSetupChannelProblem(Guild, value);
-		expect(getOnboardingChannelProblem).not.toHaveBeenCalled();
+		expect(getVerificationChannelProblem).not.toHaveBeenCalled();
 
 		await findSetupChannelProblem(Guild, { ...value, automodChannel: OtherChannel });
-		expect(vi.mocked(getOnboardingChannelProblem).mock.calls.map(([, channelId]) => channelId)).toEqual([OtherChannel]);
+		expect(vi.mocked(getVerificationChannelProblem).mock.calls.map(([, channelId]) => channelId)).toEqual([OtherChannel]);
 	});
 
 	test('GIVEN a channel the bot cannot post in THEN it is the problem that is returned', async () => {
 		const problem = { code: 'MissingPermissions', missing: ['SendMessages'] } as const;
-		vi.mocked(getOnboardingChannelProblem).mockResolvedValue(problem);
+		vi.mocked(getVerificationChannelProblem).mockResolvedValue(problem);
 		expect(await findSetupChannelProblem(Guild, draft({ moderationChannel: ModerationLog }))).toEqual({ channelId: ModerationLog, problem });
 	});
 });

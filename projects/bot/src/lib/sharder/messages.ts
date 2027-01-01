@@ -47,14 +47,10 @@ export interface ShardMessages {
 	roleRulesUpdate: { guildId: string };
 
 	/**
-	 * The bot changed the settings or the rules of the join guard of a guild, the others drop their cached copy.
+	 * The bot changed the verification of a guild (its settings, rules, stages or message), the others drop their cached
+	 * copy.
 	 */
-	joinGuardUpdate: { guildId: string };
-
-	/**
-	 * The bot changed the onboarding of a guild (its switch, log channel, message or stages), the others drop their cached copy.
-	 */
-	onboardingUpdate: { guildId: string };
+	verificationUpdate: { guildId: string };
 
 	/**
 	 * The bot changed the settings or the policies of the Anti-Nuke of a guild, the others drop their cached copy.
@@ -78,19 +74,14 @@ export interface ShardMessages {
 	workerMessagesMissed: Record<never, never>;
 
 	/**
-	 * The website asked the join guard for something, which the shard manager hears and hands to the first shard.
+	 * The website asked the verification for something, which the shard manager hears and hands to the first shard.
 	 */
-	joinGuardRequest: { requestId: string };
+	verificationRequest: { requestId: string };
 
 	/**
 	 * The dashboard asked for something to be done with the appeals, which goes the same way.
 	 */
 	appealRequest: { requestId: string };
-
-	/**
-	 * A member passed the captcha of the onboarding on the website, which goes the same way.
-	 */
-	onboardingRequest: { requestId: string };
 }
 
 export type ShardMessageType = keyof ShardMessages;

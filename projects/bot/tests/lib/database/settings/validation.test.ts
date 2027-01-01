@@ -5,11 +5,11 @@ import { UserSerializer as RoleSerializer } from '#root/serializers/manageableRo
 import { container } from '@wolfstar/http-framework';
 import { getDefaultGuildSettings, type ReadonlyGuildData } from 'wolfstar-database';
 
-vi.mock('#lib/moderation/joinguard/permissions', () => ({ getJoinGuardRoleProblem: vi.fn(async () => null) }));
+vi.mock('#lib/verification/permissions', () => ({ getVerificationRoleProblem: vi.fn(async () => null) }));
 
 const guildId = '254360814063058944';
 const t = createTranslator(((key: string) => key) as never);
-const settings = { ...getDefaultGuildSettings()!, id: guildId, joinGuardPendingRole: '100', joinGuardVerifiedRole: '200' } as ReadonlyGuildData;
+const settings = { ...getDefaultGuildSettings()!, id: guildId, verificationPendingRole: '100', verificationVerifiedRole: '200' } as ReadonlyGuildData;
 
 describe('validateSettingsChanges', () => {
 	beforeAll(async () => {
@@ -19,19 +19,19 @@ describe('validateSettingsChanges', () => {
 		Object.assign(container, { gatewayClient: { guilds: { resolve: async () => ({ id: guildId }) } } });
 	});
 
-	test('GIVEN the roles of the checkpoint swapped in one write THEN it is accepted, they end up different', async () => {
+	test('GIVEN the pending and the verified roles swapped in one write THEN it is accepted, they end up different', async () => {
 		await expect(
 			validateSettingsChanges(
 				settings,
 				[
-					['joinGuardPendingRole', '200'],
-					['joinGuardVerifiedRole', '100']
+					['verificationPendingRole', '200'],
+					['verificationVerifiedRole', '100']
 				],
 				t
 			)
 		).resolves.toEqual([
-			['joinGuardPendingRole', '200'],
-			['joinGuardVerifiedRole', '100']
+			['verificationPendingRole', '200'],
+			['verificationVerifiedRole', '100']
 		]);
 	});
 
@@ -40,8 +40,8 @@ describe('validateSettingsChanges', () => {
 			validateSettingsChanges(
 				settings,
 				[
-					['joinGuardPendingRole', '200'],
-					['joinGuardVerifiedRole', '300']
+					['verificationPendingRole', '200'],
+					['verificationVerifiedRole', '300']
 				],
 				t
 			)
@@ -53,17 +53,17 @@ describe('validateSettingsChanges', () => {
 			validateSettingsChanges(
 				settings,
 				[
-					['joinGuardPendingRole', '300'],
-					['joinGuardVerifiedRole', '300']
+					['verificationPendingRole', '300'],
+					['verificationVerifiedRole', '300']
 				],
 				t
 			)
-		).rejects.toContainEqual(expect.stringContaining('serializers:joinGuardSameRoles'));
+		).rejects.toContainEqual(expect.stringContaining('serializers:verificationSameRoles'));
 	});
 
 	test('GIVEN one role set to the other one that stays THEN it is refused', async () => {
-		await expect(validateSettingsChanges(settings, [['joinGuardPendingRole', '200']], t)).rejects.toContainEqual(
-			expect.stringContaining('serializers:joinGuardSameRoles')
+		await expect(validateSettingsChanges(settings, [['verificationPendingRole', '200']], t)).rejects.toContainEqual(
+			expect.stringContaining('serializers:verificationSameRoles')
 		);
 	});
 

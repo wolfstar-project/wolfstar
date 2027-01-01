@@ -8,7 +8,7 @@ import { ApplicationIntegrationType, InteractionContextType, PermissionFlagsBits
 /**
  * The parent of the `antiraid` subcommands (`show`, `enable`, `disable`, `start` and `end`), which are wired onto this
  * command by `@wolfstar/plugin-subcommands-advanced`. The Anti-Raid counts the joins and, past a threshold, puts the
- * server in raid mode: the members who join meanwhile are held at the checkpoint of the Join Guard or kicked, see
+ * server in raid mode: the members who join meanwhile are held by the verification or kicked, see
  * `lib/moderation/antiraid`.
  */
 @ApplyOptions<Subcommand.Options>({ preconditions: ['administrator'] })

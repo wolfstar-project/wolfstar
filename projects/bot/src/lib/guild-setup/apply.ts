@@ -1,8 +1,8 @@
 import { writeSettingsTransaction } from '#lib/database';
 import { checkDashboardWrite } from '#lib/database/settings/dashboardWrite';
 import { getSetupChanges, getSetupChannelFields, isEventsChannelChanged, isLogChannelChanged, type SetupDraft } from '#lib/guild-setup/draft';
-import { getOnboardingChannelProblem, type OnboardingChannelProblem } from '#lib/onboarding/discord';
 import { readRuledRolePositions, type ServerSettingsManager } from '#lib/structures/commands/permissions';
+import { getVerificationChannelProblem, type VerificationChannelProblem } from '#lib/verification/message';
 import { container } from '@wolfstar/http-framework';
 import type { Snowflake } from 'discord-api-types/v10';
 import type { GuildData, ReadonlyGuildData } from 'wolfstar-database';
@@ -12,7 +12,7 @@ import type { GuildData, ReadonlyGuildData } from 'wolfstar-database';
  */
 export interface SetupChannelProblem {
 	readonly channelId: Snowflake;
-	readonly problem: OnboardingChannelProblem;
+	readonly problem: VerificationChannelProblem;
 }
 
 /**
@@ -31,7 +31,7 @@ export async function findSetupChannelProblem(guildId: Snowflake, draft: SetupDr
 	].filter((channelId): channelId is Snowflake => channelId !== null);
 
 	for (const channelId of new Set(channels)) {
-		const problem = await getOnboardingChannelProblem(guildId, channelId);
+		const problem = await getVerificationChannelProblem(guildId, channelId);
 		if (problem !== null) return { channelId, problem };
 	}
 

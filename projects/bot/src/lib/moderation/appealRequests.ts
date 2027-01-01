@@ -72,7 +72,7 @@ async function runAppealRequest(request: AppealRequest): Promise<AppealFailureCo
 
 /**
  * Handles a request of the dashboard once, whatever brought it (its notification, a sweep, another process), as the
- * requests of the join guard are: leased, read again while it is not done, done, and marked done with why it could not
+ * requests of the verification are: leased, read again while it is not done, done, and marked done with why it could not
  * be. A decision taken twice cannot happen: `decideAppeal` only changes a pending appeal.
  *
  * @param requestId - The ID of the request.

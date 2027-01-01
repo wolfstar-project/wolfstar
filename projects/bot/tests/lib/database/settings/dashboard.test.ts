@@ -16,11 +16,11 @@ const otherId = '266624760782258186';
 describe('writes of the dashboard', () => {
 	const emit = vi.fn();
 	const automod = vi.fn();
-	const joinGuard = vi.fn();
+	const verification = vi.fn();
 
 	beforeAll(() => {
 		onShardMessage('automodRulesUpdate', automod);
-		onShardMessage('joinGuardUpdate', joinGuard);
+		onShardMessage('verificationUpdate', verification);
 	});
 
 	beforeEach(() => {
@@ -36,7 +36,7 @@ describe('writes of the dashboard', () => {
 
 		expect(readSettingsCached(guildId)).toBeNull();
 		expect(automod).toHaveBeenCalledWith({ type: 'automodRulesUpdate', guildId });
-		expect(joinGuard).toHaveBeenCalledWith({ type: 'joinGuardUpdate', guildId });
+		expect(verification).toHaveBeenCalledWith({ type: 'verificationUpdate', guildId });
 		expect(emit).toHaveBeenCalledWith(Events.DashboardSettingsUpdate, guildId, ['honeypotChannel']);
 	});
 
