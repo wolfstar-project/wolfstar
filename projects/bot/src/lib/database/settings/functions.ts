@@ -168,7 +168,7 @@ export class Transaction {
 
 			const webhookChannels = getLogWebhookChannels(this.settings);
 			const updatesChannel = this.settings.updatesChannel;
-			const onboardingEnabled = this.settings.onboardingEnabled;
+			const verificationEnabled = this.settings.verificationEnabled;
 			container.logger.debug(`[Settings] Written for ${this.settings.id}: ${Object.keys(this.#changes).join(', ')}`);
 			Object.assign(this.settings, this.#changes);
 			this.#hasChanges = false;
@@ -178,9 +178,9 @@ export class Transaction {
 			void releaseUnusedLogWebhooks(webhookChannels, getLogWebhookChannels(this.settings));
 			// The updates channel follows the announcements of the support server, see `syncUpdatesChannelFollow`:
 			void syncUpdatesChannelFollow(updatesChannel, this.settings.updatesChannel);
-			// The members who waited while the onboarding was off get their time limit again once it is on:
-			if (onboardingEnabled !== this.settings.onboardingEnabled) {
-				container.client.emit(Events.OnboardingSwitch, this.settings.id, onboardingEnabled, this.settings.onboardingEnabled);
+			// The members who waited while the verification was off get their time limit again once it is on:
+			if (verificationEnabled !== this.settings.verificationEnabled) {
+				container.client.emit(Events.VerificationSwitch, this.settings.id, verificationEnabled, this.settings.verificationEnabled);
 			}
 			updateSettingsContext(this.settings, this.#changes);
 			broadcastShardMessage({ type: 'settingsUpdate', guildId: this.settings.id });

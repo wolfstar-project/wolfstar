@@ -23,7 +23,7 @@ export interface AntiNukeConfig {
  * How long the configuration of a guild is kept, in milliseconds.
  *
  * @remarks The dashboard writes the settings and the policies in the database itself, so a change made there applies
- * within this time, as for the join guard. The actions of a nuke come within seconds of each other, and read it once.
+ * within this time, as for the verification. The actions of a nuke come within seconds of each other, and read it once.
  */
 export const AntiNukeConfigLifetime = 10_000;
 

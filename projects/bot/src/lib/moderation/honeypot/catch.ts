@@ -5,7 +5,7 @@ import { fetchUserReportEnabled } from '#lib/database';
 import { ModerationActions } from '#lib/moderation/actions/index';
 import { fetchGuildT } from '#lib/moderation/common';
 import { renderHoneypotLog } from '#lib/moderation/honeypot/log';
-import { recordSharedBan } from '#lib/moderation/joinguard/log';
+import { recordSharedBan } from '#lib/verification/sharedBans';
 import { scheduleHoneypotSweep } from '#lib/moderation/honeypot/sweep';
 import { countHoneypotCatch } from '#lib/moderation/honeypot/stats';
 import { updateHoneypotNoticeCount } from '#lib/moderation/honeypot/channel';
@@ -141,7 +141,7 @@ export async function catchHoneypotMessage(message: GuildMessage, settings: Read
 		// The catch is counted, and the warning of the channel shows the count:
 		await countHoneypotCatch(message.guildId);
 		floatPromise(updateHoneypotNoticeCount(message.guildId));
-		// Who writes in the trap is a spam bot or a hacked account, which the checkpoint of every guild then refuses:
+		// Who writes in the trap is a spam bot or a hacked account, which the trust check of every guild then refuses:
 		if (action !== 'Kick') await recordSharedBan({ guildId: guild.id, userId: message.author.id, caseId, source: 'Honeypot' });
 	} catch (cause) {
 		// What Discord refuses (the member is above the bot, a missing permission) is what the moderators can fix:

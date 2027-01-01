@@ -8,7 +8,7 @@ import {
 } from '#lib/moderation/honeypot/catch';
 import { scheduleHoneypotSweep } from '#lib/moderation/honeypot/sweep';
 import { renderHoneypotLog } from '#lib/moderation/honeypot/log';
-import { recordSharedBan } from '#lib/moderation/joinguard/log';
+import { recordSharedBan } from '#lib/verification/sharedBans';
 import type { GuildMessage } from '#lib/types';
 import { Events } from '#lib/types/Enums';
 import { isModerator } from '#utils/functions';
@@ -25,7 +25,7 @@ vi.mock('#lib/moderation/common', () => ({ fetchGuildT: vi.fn(async () => (key: 
 vi.mock('#lib/moderation/honeypot/log', () => ({ renderHoneypotLog: vi.fn(() => 'log') }));
 vi.mock('#lib/moderation/honeypot/sweep', () => ({ scheduleHoneypotSweep: vi.fn(async () => undefined) }));
 vi.mock('#lib/database', () => ({ fetchUserReportEnabled: vi.fn() }));
-vi.mock('#lib/moderation/joinguard/log', () => ({ recordSharedBan: vi.fn(async () => undefined) }));
+vi.mock('#lib/verification/sharedBans', () => ({ recordSharedBan: vi.fn(async () => undefined) }));
 vi.mock('#utils/functions', () => ({ isModerator: vi.fn(), getModeration: vi.fn(async () => ({ createLock: () => unlock })) }));
 
 const guildId = '254360814063058944';

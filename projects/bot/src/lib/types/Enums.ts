@@ -29,10 +29,10 @@ export const enum Events {
 	MessageUpdate = 'messageUpdate',
 	ModerationEntryAdd = 'moderationEntryAdd',
 	/**
-	 * A write of the bot switched the onboarding of a guild on or off, `(guildId, previous, next)`. The dashboard's writes
+	 * A write of the bot switched the verification of a guild on or off, `(guildId, previous, next)`. The dashboard's writes
 	 * are told by {@linkcode Events.DashboardSettingsUpdate} instead.
 	 */
-	OnboardingSwitch = 'onboardingSwitch',
+	VerificationSwitch = 'verificationSwitch',
 	ModerationEntryEdit = 'moderationEntryEdit',
 	NotMutedMemberAdd = 'notMutedMemberAdd',
 	Raw = 'raw',

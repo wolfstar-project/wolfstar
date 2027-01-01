@@ -107,8 +107,6 @@
 	"settingNotSet": "No establecido",
 	"settingsDescription": "Abre el menú de configuración del servidor o el tuyo propio.",
 	"settingsName": "ajustes",
-	"settingsOnboardingDescription": "Abre el panel de incorporación: las etapas por las que pasan los nuevos miembros antes de entrar.",
-	"settingsOnboardingName": "incorporación",
 	"settingsServerDescription": "Abre el menú de configuración del servidor.",
 	"settingsServerName": "servidor",
 	"settingsUserDescription": "Abre tus propios ajustes.",

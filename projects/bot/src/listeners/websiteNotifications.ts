@@ -1,8 +1,7 @@
 import { createLocalWebsiteTarget, createWebsiteClient, createWebsiteListener } from '#lib/database/website';
 import { fetchAppealRequestsToSweep, handleAppealRequest } from '#lib/moderation/appealRequests';
-import { fetchJoinGuardRequestsToSweep, handleJoinGuardRequest } from '#lib/moderation/joinguard/requests';
-import { fetchOnboardingRequestsToSweep, handleOnboardingRequest } from '#lib/onboarding/requests';
 import { onShardMessage } from '#lib/sharder/messages';
+import { fetchVerificationRequestsToSweep, handleVerificationRequest } from '#lib/verification/requests';
 import { RequestQueue } from '#utils/requestQueue';
 import { isGateway } from '#utils/worker';
 import { EventGatewayListener, RegisterAsGatewayListener } from '@wolfstar/plugin-gateway';
@@ -12,8 +11,7 @@ import { EventGatewayListener, RegisterAsGatewayListener } from '@wolfstar/plugi
  *
  * @remarks
  *
- * - The requests of the join guard, the appeals and the onboarding (`JoinGuardRequest`, `AppealRequest`,
- *   `OnboardingRequest`) are handled by one process
+ * - The requests of the verification and the appeals (`VerificationRequest`, `AppealRequest`) are handled by one process
  *   with a gateway: the only one, or with the sharder its first shard, which the shard manager hands them to.
  * - The connection that listens to the database (`createWebsiteListener`) is here only when the bot runs in one
  *   process: with the sharder it is in the shard manager, which tells every shard (`lib/sharder/manager.ts`).
@@ -26,10 +24,10 @@ export class UserListener extends EventGatewayListener<'clientReady'> {
 		if (!isGateway() || (shard !== null && shard.id !== 0)) return;
 
 		const { logger } = this.container;
-		const queue = new RequestQueue({
-			header: '[JoinGuard]',
-			handle: (requestId) => handleJoinGuardRequest(requestId),
-			sweep: () => fetchJoinGuardRequestsToSweep(),
+		const verification = new RequestQueue({
+			header: '[Verification]',
+			handle: (requestId) => handleVerificationRequest(requestId),
+			sweep: () => fetchVerificationRequestsToSweep(),
 			logger
 		});
 		const appeals = new RequestQueue({
@@ -38,28 +36,19 @@ export class UserListener extends EventGatewayListener<'clientReady'> {
 			sweep: () => fetchAppealRequestsToSweep(),
 			logger
 		});
-		const onboarding = new RequestQueue({
-			header: '[Onboarding]',
-			handle: (requestId) => handleOnboardingRequest(requestId),
-			sweep: () => fetchOnboardingRequestsToSweep(),
-			logger
-		});
-		queue.start();
+		verification.start();
 		appeals.start();
-		onboarding.start();
 
 		if (shard !== null) {
-			onShardMessage('joinGuardRequest', ({ requestId }) => void queue.enqueue(requestId));
+			onShardMessage('verificationRequest', ({ requestId }) => void verification.enqueue(requestId));
 			onShardMessage('appealRequest', ({ requestId }) => void appeals.enqueue(requestId));
-			onShardMessage('onboardingRequest', ({ requestId }) => void onboarding.enqueue(requestId));
 			return;
 		}
 
 		const listener = createWebsiteListener(
 			createLocalWebsiteTarget(
-				(requestId) => queue.enqueue(requestId),
-				(requestId) => appeals.enqueue(requestId),
-				(requestId) => onboarding.enqueue(requestId)
+				(requestId) => verification.enqueue(requestId),
+				(requestId) => appeals.enqueue(requestId)
 			),
 			{
 				createClient: createWebsiteClient,

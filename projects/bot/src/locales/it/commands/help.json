@@ -80,11 +80,6 @@
 	"/info": {
 		"extendedHelp": "Mostra cos'è WolfStar, da quanto tempo l'host e il bot sono attivi e l'uso della CPU e della memoria da parte del bot, con link al server di supporto, al repository e alla pagina delle donazioni, oltre che per invitare il bot quando dispone di un link di invito. Solo tu puoi vedere la risposta."
 	},
-	"/joinguard": {
-		"examples": ["mostra", "abilitare", "pulsante del post", "disabilitare"],
-		"extendedHelp": "Mostra e attiva o disattiva la protezione degli accessi, che verifica ogni membro che entra in base alle regole del server: un account creato poche ore fa, senza avatar, un nome che sembra generato, un testo nel nome o un'app non verificata. Ogni regola a cui un membro corrisponde assegna un ruolo, avvisa i moderatori, invia un messaggio diretto, lo manda al checkpoint su wolfstar.rocks oppure lo espelle o lo banna come caso, e tutto viene segnalato nel canale `join-guard.log-channel`.\nLe regole vengono modificate nella dashboard. `post-button` pubblica il pulsante del checkpoint in `join-guard.checkpoint-channel` e pubblicarlo di nuovo lo modifica.",
-		"reminder": "Un membro in attesa al checkpoint viene espulso allo scadere del tempo per la verifica, a meno che nel frattempo non sia stato ammesso."
-	},
 	"/kick": {
 		"examples": ["utente:@Pete motivo:Maleducato con gli altri membri", "utente:@Pete archivio:true"],
 		"extendedHelp": "Espelle un membro dal server, registrandolo come caso nel registro di moderazione: può rientrare con un invito. I suoi messaggi recenti possono essere salvati prima con `archive`.\nRichiede **{{KickMembers, permissions}}** e posso espellere solo i membri il cui ruolo più alto è inferiore al mio, mai il proprietario del server.",
@@ -172,7 +167,6 @@
 	},
 	"/settings": {
 		"examples": ["server", "utente"],
-		"extendedHelp": "Apre un menu delle impostazioni. `server` è il menu delle impostazioni del server, per gli amministratori e una rapida alternativa alla [dashboard](https://wolfstar.rocks): i log, la moderazione, i ruoli, l'auto-moderazione e il resto, con l'esportazione e l'importazione delle impostazioni come file.\n`user` contiene le tue impostazioni personali, le stesse in ogni server, ad esempio se devo inviarti i messaggi diretti relativi alla moderazione.",
 		"reminder": "Un menu si chiude 15 minuti dopo l'ultimo utilizzo: esegui di nuovo il comando per aprirlo."
 	},
 	"/slowmode": {
@@ -199,8 +193,7 @@
 		"extendedHelp": "Rimuove una restrizione di `/restrict` da un membro prima che termini: gli allegati, gli incorporamenti, le emoji esterne, le reazioni o i canali vocali sono di nuovo disponibili."
 	},
 	"/verify": {
-		"examples": ["utente:@Pete"],
-		"extendedHelp": "Fa passare un membro oltre il controllo d'ingresso: rimuovo il ruolo in attesa, assegno il ruolo verificato e il membro smette di aspettare al punto di controllo, a tuo nome. Funziona anche per un membro che il controllo non ha mai fermato."
+		"examples": ["utente:@Pete"]
 	},
 	"/vmute": {
 		"examples": ["aggiungi utente:@Pete durata:30m motivo:Rumori forti", "rimuovi utente:@Pete"],

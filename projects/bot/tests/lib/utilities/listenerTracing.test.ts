@@ -79,7 +79,7 @@ describe('createTracedListener', () => {
 
 	it('ends the span only when the promise of an async listener settles', async () => {
 		let resolve!: (value: string) => void;
-		const traced = createTracedListener('guildMemberAdd', 'joinGuard', () => new Promise<string>((r) => (resolve = r)));
+		const traced = createTracedListener('guildMemberAdd', 'verification', () => new Promise<string>((r) => (resolve = r)));
 
 		const result = traced();
 		expect(spans[0]?.ended).toBe(false);

@@ -11,12 +11,10 @@ export interface WebsiteNotificationTarget {
 	settingsUpdate(update: DashboardSettingsUpdate): void;
 	/** What the dashboard wrote while nobody listened is not known: every cached copy goes. */
 	invalidateAllSettings(): void;
-	/** The website asked the join guard for something. */
-	joinGuardRequest(requestId: string): void;
+	/** The website asked the verification for something: a member passed a stage there, or a moderator acts on one. */
+	verificationRequest(requestId: string): void;
 	/** The dashboard asked for something to be done with the appeals. */
 	appealRequest(requestId: string): void;
-	/** A member passed the captcha of a `Captcha` stage of the onboarding on the website. */
-	onboardingRequest(requestId: string): void;
 }
 
 interface Logger {
@@ -36,8 +34,8 @@ export function createWebsiteClient(): NotificationClient {
 
 /**
  * Creates the one connection of the bot that hears the website, see {@linkcode DatabaseNotificationListener}: the
- * writes of the dashboard to the settings, and the requests to the join guard, the appeals and the onboarding. Every time it listens, the first time
- * included, every cached copy of the settings is dropped, since a write made while it did not is lost.
+ * writes of the dashboard to the settings, and the requests to the verification and the appeals. Every time it listens,
+ * the first time included, every cached copy of the settings is dropped, since a write made while it did not is lost.
  *
  * @param target - Where what it hears goes.
  * @param options - How it connects, and where it logs.
@@ -58,9 +56,8 @@ export function createWebsiteListener(
 				}
 				target.settingsUpdate(update);
 			},
-			[DatabaseNotificationChannels.JoinGuardRequest]: (payload) => target.joinGuardRequest(payload.trim()),
-			[DatabaseNotificationChannels.AppealRequest]: (payload) => target.appealRequest(payload.trim()),
-			[DatabaseNotificationChannels.OnboardingRequest]: (payload) => target.onboardingRequest(payload.trim())
+			[DatabaseNotificationChannels.VerificationRequest]: (payload) => target.verificationRequest(payload.trim()),
+			[DatabaseNotificationChannels.AppealRequest]: (payload) => target.appealRequest(payload.trim())
 		},
 		onListen: () => target.invalidateAllSettings()
 	});
@@ -70,21 +67,18 @@ export function createWebsiteListener(
  * The target of a bot that runs in one process: the messages the shards would get are dispatched here, and the
  * requests are queued here.
  *
- * @param enqueue - Queues a request of the join guard, see `RequestQueue`.
+ * @param enqueueVerification - Queues a request of the verification, see `RequestQueue`.
  * @param enqueueAppeal - Queues a request of the appeals.
- * @param enqueueOnboarding - Queues a request of the onboarding.
  */
 export function createLocalWebsiteTarget(
-	enqueue: (requestId: string) => unknown,
-	enqueueAppeal: (requestId: string) => unknown,
-	enqueueOnboarding: (requestId: string) => unknown
+	enqueueVerification: (requestId: string) => unknown,
+	enqueueAppeal: (requestId: string) => unknown
 ): WebsiteNotificationTarget {
 	return {
 		settingsUpdate: ({ guildId, keys }) => dispatchShardMessage({ type: 'settingsUpdate', guildId, keys }),
 		invalidateAllSettings: () => dispatchShardMessage({ type: 'settingsInvalidateAll' }),
-		joinGuardRequest: (requestId) => void enqueue(requestId),
-		appealRequest: (requestId) => void enqueueAppeal(requestId),
-		onboardingRequest: (requestId) => void enqueueOnboarding(requestId)
+		verificationRequest: (requestId) => void enqueueVerification(requestId),
+		appealRequest: (requestId) => void enqueueAppeal(requestId)
 	};
 }
 
@@ -112,8 +106,7 @@ export function createShardManagerWebsiteTarget(manager: ShardMessenger, logger:
 	return {
 		settingsUpdate: ({ guildId, keys }) => send({ type: 'settingsUpdate', guildId, keys }, null),
 		invalidateAllSettings: () => send({ type: 'settingsInvalidateAll' }, null),
-		joinGuardRequest: (requestId) => send({ type: 'joinGuardRequest', requestId }, 0),
-		appealRequest: (requestId) => send({ type: 'appealRequest', requestId }, 0),
-		onboardingRequest: (requestId) => send({ type: 'onboardingRequest', requestId }, 0)
+		verificationRequest: (requestId) => send({ type: 'verificationRequest', requestId }, 0),
+		appealRequest: (requestId) => send({ type: 'appealRequest', requestId }, 0)
 	};
 }

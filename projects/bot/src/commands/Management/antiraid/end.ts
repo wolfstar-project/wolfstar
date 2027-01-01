@@ -11,7 +11,7 @@ const Root = AntiRaidRoot;
 
 /**
  * `/antiraid end`, see the `antiraid` parent command. Ends the raid mode of the server before its time runs out. The
- * members held at the checkpoint stay there: the moderators let them in from the dashboard or with `/verify`.
+ * members held by the verification stay there: the moderators let them in from the dashboard or with `/verify`.
  */
 @RegisterAsSubcommand('antiraid', (builder) => applyLocalizedBuilder(builder, `${Root}:end`))
 export class UserCommand extends Command {

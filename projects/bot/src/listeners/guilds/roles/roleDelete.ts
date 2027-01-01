@@ -6,12 +6,12 @@ import { readCommandRestrictions, removeFromCommandRestrictions, writeCommandRes
 import type { RoleModerationAction } from '#lib/moderation/actions/base/RoleModerationAction';
 import { forgetDeletedAppealRole } from '#lib/moderation/appealService';
 import { readAutoModerationRules, updateAutoModerationRule } from '#lib/moderation/automod/rules';
-import { announceJoinGuardChange } from '#lib/moderation/joinguard/store';
+import { announceVerificationChange } from '#lib/verification/store';
 import { getLogPrefix } from '#utils/functions';
 import { EventGatewayListener, RegisterAsDispatchListener } from '@wolfstar/plugin-gateway';
 import type { Guild, Role } from '@wolfstar/plugin-gateway';
 import type { GatewayGuildRoleDeleteDispatchData, Snowflake } from 'discord-api-types/v10';
-import { clearJoinGuardRuleRole, type StickyRole, type UniqueRoleSet } from 'wolfstar-database';
+import { clearVerificationRoles, type StickyRole, type UniqueRoleSet } from 'wolfstar-database';
 
 /**
  * How long to wait before the role of an action is made again after it could not be, once for each attempt but the first.
@@ -45,9 +45,9 @@ export class UserListener extends EventGatewayListener<'guildRoleDelete'> {
 		trx.write({ rolesInitialHumans: trx.settings.rolesInitialHumans.filter((rm) => rm !== roleId) });
 		trx.write({ rolesInitialRobots: trx.settings.rolesInitialRobots.filter((rm) => rm !== roleId) });
 		if (trx.settings.reportsRole === roleId) trx.write({ reportsRole: null });
-		if (trx.settings.joinGuardPendingRole === roleId) trx.write({ joinGuardPendingRole: null });
-		if (trx.settings.joinGuardVerifiedRole === roleId) trx.write({ joinGuardVerifiedRole: null });
-		trx.write({ joinGuardAllowedRoles: trx.settings.joinGuardAllowedRoles.filter((allowed) => allowed !== roleId) });
+		if (trx.settings.verificationPendingRole === roleId) trx.write({ verificationPendingRole: null });
+		if (trx.settings.verificationVerifiedRole === roleId) trx.write({ verificationVerifiedRole: null });
+		trx.write({ verificationAllowedRoles: trx.settings.verificationAllowedRoles.filter((allowed) => allowed !== roleId) });
 		trx.write({ appealsManagerRoles: trx.settings.appealsManagerRoles.filter((role) => role !== roleId) });
 		trx.write({ appealsPingRoles: trx.settings.appealsPingRoles.filter((role) => role !== roleId) });
 		if (trx.settings.antiNukeAlertRole === roleId) trx.write({ antiNukeAlertRole: null });
@@ -79,7 +79,7 @@ export class UserListener extends EventGatewayListener<'guildRoleDelete'> {
 
 		for (const action of actions) await this.#restoreActionRole(action, guild);
 
-		await this.#forgetJoinGuardRole(guild.id, roleId);
+		await this.#forgetVerificationRole(guild.id, roleId);
 		await this.#forgetAppealFormRole(guild.id, roleId);
 	}
 
@@ -132,15 +132,15 @@ export class UserListener extends EventGatewayListener<'guildRoleDelete'> {
 	}
 
 	/**
-	 * The rules of the join guard that gave the role forget it. It is one update, which most guilds match no row of, and
-	 * the other processes are only told when a rule changed.
+	 * The rules and the stages of the verification that gave the role forget it. Most guilds match no row of either, and
+	 * the other processes are only told when one changed.
 	 */
-	async #forgetJoinGuardRole(guildId: Snowflake, roleId: Snowflake) {
+	async #forgetVerificationRole(guildId: Snowflake, roleId: Snowflake) {
 		try {
-			if ((await clearJoinGuardRuleRole(this.container.prisma, guildId, roleId)) > 0) announceJoinGuardChange(guildId);
+			if ((await clearVerificationRoles(this.container.prisma, guildId, roleId)) > 0) announceVerificationChange(guildId);
 		} catch (error) {
 			this.container.logger.error(
-				`${getLogPrefix(this)} Could not remove the deleted role ${roleId} from the join guard rules of ${guildId}:`,
+				`${getLogPrefix(this)} Could not remove the deleted role ${roleId} from the verification of ${guildId}:`,
 				error
 			);
 		}

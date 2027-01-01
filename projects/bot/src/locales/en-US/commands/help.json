@@ -12,9 +12,9 @@
 		"reminder": "The owner, the immune users and roles and I are never counted. Apps are only reported while `anti-nuke.watch-bots` is off."
 	},
 	"/antiraid": {
-		"extendedHelp": "Shows and changes the Anti-Raid, which counts the members who join. When more than `anti-raid.threshold` join within `anti-raid.window` seconds, the server goes into raid mode for `anti-raid.duration` seconds: the members who join meanwhile are held at the checkpoint of the Join Guard, or kicked with `anti-raid.kick-members`, and the log channel is told, mentioning the alert role.\n`start` and `end` start and end raid mode by hand. The allowed users and roles of the Join Guard are never held.\nRaid mode can also change the server while it lasts, each with its own setting: pause the invites and the direct messages (`anti-raid.native-block`), raise the verification level (`anti-raid.raise-verification`), lock down the channels of `moderation.lockdown-channels` (`anti-raid.lockdown`) and set a slowmode in them (`anti-raid.slowmode`). When it ends, I give back what is still as raid mode set it.",
+		"extendedHelp": "Shows and changes the Anti-Raid, which counts the members who join. When more than `anti-raid.threshold` join within `anti-raid.window` seconds, the server goes into raid mode for `anti-raid.duration` seconds: the members who join meanwhile are held in the verification, or kicked with `anti-raid.kick-members`, and the log channel is told, mentioning the alert role.\n`start` and `end` start and end raid mode by hand. The allowed users and roles of the verification are never held.\nRaid mode can also change the server while it lasts, each with its own setting: pause the invites and the direct messages (`anti-raid.native-block`), raise the verification level (`anti-raid.raise-verification`), lock down the channels of `moderation.lockdown-channels` (`anti-raid.lockdown`) and set a slowmode in them (`anti-raid.slowmode`). When it ends, I give back what is still as raid mode set it.",
 		"examples": ["show", "enable", "start", "end", "disable"],
-		"reminder": "The checkpoint only holds the members when the Join Guard has it on. The moderators let the held members in from the dashboard or with `/verify`."
+		"reminder": "The members are held only when the verification is on and has an enabled stage for the flagged members. They pass it as any flagged member does, or the moderators let them in from the dashboard or with `/verify`."
 	},
 	"/appeal": {
 		"extendedHelp": "Reviews the appeals the members send from the website. `list` lists them, with a menu that shows the pending, accepted or denied ones, and `view` shows everything a member wrote in one. `approve` accepts an appeal, which undoes its case, and `deny` denies it: the member is told in a direct message, with the reason, and the message of the appeal changes as the buttons on it change it.\n`send`, in the thread of an appeal or with its `appeal` option, sends a direct message to the member, and leaves what was sent in the thread.\n`block` keeps a user from appealing here, which `unblock` undoes.",
@@ -98,11 +98,6 @@
 	"/info": {
 		"extendedHelp": "Shows what WolfStar is, how long the host and the bot have been up, and the CPU and the memory the bot uses, with links to the support server, the repository and the donation page, and to invite the bot when it has an invite link. Only you see the answer."
 	},
-	"/joinguard": {
-		"extendedHelp": "Shows and switches the join guard, which checks every member who joins against the rules of the server: an account made a few hours ago, with no avatar, a name that looks generated, a text in its name, or an app that is not verified. Each rule a member matches gives a role, alerts the moderators, sends a direct message, sends them to the checkpoint on wolfstar.rocks or kicks or bans them as a case, and everything is reported to the `join-guard.log-channel` channel.\nThe rules are edited on the dashboard. `post-button` posts the button of the checkpoint in `join-guard.checkpoint-channel`, and posting it again edits it.",
-		"examples": ["show", "enable", "post-button", "disable"],
-		"reminder": "A member who waits at the checkpoint is kicked when the time to verify runs out, unless they were let in meanwhile."
-	},
 	"/kick": {
 		"extendedHelp": "Kicks a member out of the server, as a case of the moderation log: they can join again with an invite. Their recent messages can be saved first with `archive`.\nThis needs **{{KickMembers, permissions}}**, and I only kick the members whose highest role is below mine, never the owner of the server.",
 		"examples": ["user:@Pete reason:Rude to the other members", "user:@Pete archive:true"],
@@ -185,7 +180,7 @@
 		"reminder": "This needs **{{ManageNicknames, permissions}}**, and I only rename the members whose highest role is below mine, never the owner of the server."
 	},
 	"/settings": {
-		"extendedHelp": "Opens a settings menu. `server` is the menu of the settings of the server, for the administrators and a quick alternative to the [dashboard](https://wolfstar.rocks): the logs, the moderation, the roles, the auto-moderation and the rest, with an export and an import of the settings as a file.\n`user` is your own settings, the same in every server, such as whether I send you the direct messages of the moderation.",
+		"extendedHelp": "Opens a settings menu. `server` is the menu of the settings of the server, for the administrators and a quick alternative to the [dashboard](https://wolfstar.rocks): the logs, the moderation, the roles, the auto-moderation and the rest, with an export and an import of the settings as a file.\nThe page of the verification opens the stages new members pass before they are in, and lists the rules that flag a member, which the dashboard edits. A rule can hold a member on the stages for the flagged members, give a role, alert the moderators, send a direct message, or kick or ban them as a case.\n`user` is your own settings, the same in every server, such as whether I send you the direct messages of the moderation.",
 		"examples": ["server", "user"],
 		"reminder": "A menu closes 15 minutes after it was last used: run the command again to open it."
 	},
@@ -213,7 +208,7 @@
 		"examples": ["attachment user:@Pete", "voice user:@Pete reason:The restriction was a mistake"]
 	},
 	"/verify": {
-		"extendedHelp": "Lets a member in past the join guard: I take the pending role, give the verified role, and the member stops waiting at the checkpoint, in your name. It works for a member the guard never stopped too.",
+		"extendedHelp": "Lets a member in past the verification, in your name: I give the roles of the stages they have left. A member a rule held also gets the verified role for the pending one, and stops waiting. It works for a member who never waited too, and while the verification is off.",
 		"examples": ["user:@Pete"]
 	},
 	"/vmute": {
