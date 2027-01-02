@@ -1,9 +1,9 @@
+import { setupDatabase } from '#lib/setup/prisma';
 import { getSentryIntegrations } from '#utils/sentry';
 import { envParseString } from '@wolfstar/env-utilities';
 import { initializeSentry, setInvite, setRepository } from '@wolfstar/shared-http-pieces';
 import { PermissionFlagsBits } from 'discord-api-types/v10';
 import '#lib/setup/experiments';
-import '#lib/setup/prisma';
 import '#lib/setup/redis';
 import '#lib/setup/serializers';
 // Registers the handlers of the prompts and the paginated messages, the Stars CLI only does it for the plugins:
@@ -53,6 +53,7 @@ const InvitePermissions =
 	PermissionFlagsBits.ViewAuditLog;
 
 export function initializeApp() {
+	setupDatabase();
 	setRepository('wolfstar');
 	setInvite(envParseString('CLIENT_ID'), InvitePermissions.toString());
 	// Reports the errors to Sentry when `SENTRY_DSN` is set, on the trace of the OpenTelemetry span they happen in:

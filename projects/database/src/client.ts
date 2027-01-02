@@ -30,6 +30,12 @@ const requireWhere: SqlMiddleware = {
 	}
 };
 
+/**
+ * Makes the client of a database, which connects with its first query.
+ *
+ * @remarks Nothing is made when this entry is imported: a Worker only knows the address of its database once it handles
+ * a request.
+ */
 export function createDatabase(url: string) {
 	return postgres({
 		url,
@@ -39,6 +45,3 @@ export function createDatabase(url: string) {
 		middleware: [requireWhere]
 	});
 }
-
-/** The client of the database of `DATABASE_URL`, made when this entry is first imported. */
-export const db = createDatabase(process.env.DATABASE_URL ?? '');

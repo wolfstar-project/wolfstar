@@ -6,6 +6,11 @@ import { createClient, loadAll } from '#lib/Client';
 import { createResources } from '#lib/i18n/resources';
 import { initializeApp } from '#lib/setup/all';
 import type { ResourceKey } from 'i18next';
+// @ts-expect-error A module of the runtime of Workers, whose types are not installed.
+import { env } from 'cloudflare:workers';
+
+/** The bindings of `stars.cloudflare.config.ts` that are not in `process.env`. */
+const { HYPERDRIVE: hyperdrive } = env as { HYPERDRIVE?: { connectionString: string } };
 
 const locales = import.meta.glob<ResourceKey>('./locales/**/*.json', { eager: true, import: 'default' });
 // The shared commands add their locales from a directory, which a Worker does not have:
@@ -22,6 +27,10 @@ let created = false;
  */
 export default async function start() {
 	if (!created) {
+		// The database is behind a Hyperdrive, whose address a Worker may only read while it handles a request:
+		if (hyperdrive) {
+			process.env.DATABASE_URL = hyperdrive.connectionString;
+		}
 		initializeApp();
 		createClient({ resources: createResources(sharedLocales, locales) });
 		created = true;

@@ -29,6 +29,10 @@ export default defineConfig({
 					// Redis and PostgreSQL keep their connections between the requests, which only a Durable Object can:
 					durable_objects: { bindings: [{ name: '$DurableObject', class_name: '$DurableObject' }] },
 					migrations: [{ tag: 'v1', new_sqlite_classes: ['$DurableObject'] }],
+					// The one of the beta website, in front of the PostgreSQL of the beta environment on Railway. It is not a secret:
+					hyperdrive: [{ binding: 'HYPERDRIVE', id: 'e8347aa5f2f2420d81eebe933ec98cb7' }],
+					workers_dev: true,
+					preview_urls: false,
 					vars: { BOT_MODE: 'interactions' }
 				}
 			}
@@ -38,8 +42,7 @@ export default defineConfig({
 		resolve: {
 			alias: [
 				...aliasEntries,
-				// It runs the CLI of Varlock, which a Worker cannot. The bindings of the Worker are in `process.env` already, and
-				// `varlock-wrangler` validated them when it deployed:
+				// It runs the CLI of Varlock, which a Worker cannot. The secrets of the Worker are in `process.env` already:
 				{ find: 'varlock/auto-load', replacement: fileURLToPath(new URL('scripts/cloudflare/empty.ts', import.meta.url)) },
 				// An optional native module of the gateway connection, which this build never opens:
 				{ find: 'zlib-sync', replacement: fileURLToPath(new URL('scripts/cloudflare/empty.ts', import.meta.url)) }
