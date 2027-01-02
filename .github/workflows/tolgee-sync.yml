@@ -38,7 +38,6 @@ jobs:
                 pnpm --filter wolfstar-database prisma:generate
                 pnpm --filter wolfstar-bot exec stars prepare
                 pnpm vitest run tests/languages
-            # Kodiak merges only labelled pull requests here
             labels: automerge
             # Format like the repository, so a format-only pull opens no pull request
             format-command: pnpm exec oxfmt projects/bot/src/locales
