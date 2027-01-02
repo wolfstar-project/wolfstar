@@ -1,0 +1,11 @@
+{
+	// The Vite build of the interactions server applies no auto imports: without their declarations, a missing `import` is an error.
+	"extends": "./src/tsconfig.json",
+	"compilerOptions": {
+		"rootDir": ".",
+		"incremental": false,
+		"tsBuildInfoFile": null
+	},
+	"include": ["src", "src/**/*.json"],
+	"exclude": ["src/tsconfig.json", "dist"]
+}

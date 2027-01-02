@@ -2,6 +2,7 @@ import { readSettings } from '#lib/database/settings';
 import type { GuildTextBasedChannel } from '#lib/moderation/managers/LoggerManager';
 import { ModerationManagerEntry } from '#lib/moderation/managers/ModerationManagerEntry';
 import { toModerationRow } from '#lib/moderation/managers/ModerationRecord';
+import { broadcastShardMessage } from '#lib/sharder/messages';
 import { SortedCollection } from '#lib/structures/data';
 import { Events } from '#lib/types';
 import { createReferPromise, floatPromise, type ReferredPromise } from '#common';
@@ -28,7 +29,6 @@ import {
 
 enum CacheActions {
 	None,
-	Fetch,
 	Insert
 }
 
@@ -61,7 +61,12 @@ export class ModerationManager {
 	 * The cache of the moderation entries, sorted by their case ID in
 	 * descending order.
 	 */
-	readonly #cache = new SortedCollection<number, ModerationManagerEntry>(undefined, desc);
+	#cache = new SortedCollection<number, ModerationManagerEntry>(undefined, desc);
+
+	/**
+	 * How many times the cache was forgotten, so a read that started before the last one does not fill it again.
+	 */
+	#generation = 0;
 
 	/**
 	 * A queue for save tasks, prevents case_id duplication
@@ -268,6 +273,7 @@ export class ModerationManager {
 		await deleteModerationCaseData(container.prisma, this.guild.id, entry.id);
 		await deleteModerationCaseEdits(container.prisma, this.guild.id, entry.id);
 		this.#cache.delete(entry.id);
+		this.#announceChange();
 
 		return entry;
 	}
@@ -296,17 +302,17 @@ export class ModerationManager {
 	): Promise<ModerationManager.Entry | SortedCollection<number, ModerationManager.Entry> | null> {
 		// Case number
 		if (typeof options === 'number') {
-			return this.#getSingle(options) ?? this.#addToCache(await this.#fetchSingle(options), CacheActions.None);
+			return this.#getSingle(options) ?? this.#cacheRead(() => this.#fetchSingle(options));
 		}
 
 		if (options.moderatorId || options.userId) {
 			return this.#count === this.#cache.size //
 				? this.#getMany(options)
-				: this.#addToCache(await this.#fetchMany(options), CacheActions.None);
+				: this.#cacheReadMany(() => this.#fetchMany(options));
 		}
 
 		if (this.#count !== this.#cache.size) {
-			this.#addToCache(await this.#fetchAll(), CacheActions.Fetch);
+			return this.#cacheReadMany(() => this.#fetchAll());
 		}
 
 		return this.#cache;
@@ -328,7 +334,7 @@ export class ModerationManager {
 		if (!row) return null;
 
 		// The cache may hold the case of this number, read before it had the entry in it:
-		return this.#getSingle(row.id) ?? this.#addToCache(await this.#fetchSingle(row.id), CacheActions.None);
+		return this.#getSingle(row.id) ?? this.#cacheRead(() => this.#fetchSingle(row.id));
 	}
 
 	/**
@@ -341,13 +347,21 @@ export class ModerationManager {
 	 * @returns The entry, `null` when it does not exist anymore.
 	 */
 	public async refetch(id: number): Promise<ModerationManager.Entry | null> {
-		const entry = await this.#fetchSingle(id);
-		if (entry === null) {
-			this.#cache.delete(id);
-			return null;
-		}
+		const entry = await this.#cacheRead(() => this.#fetchSingle(id));
+		if (entry === null) this.#cache.delete(id);
+		return entry;
+	}
 
-		return this.#addToCache(entry, CacheActions.None);
+	/**
+	 * Drops the entries this process cached, and what it knows of their number: another process changed a case.
+	 */
+	public forget() {
+		// A new collection and not an empty one: `fetch` gives it to callers that may still be reading it.
+		this.#cache = new SortedCollection<number, ModerationManagerEntry>(undefined, desc);
+		this.#generation++;
+		this.#stopSweeping();
+		this.#count = null;
+		this.#latest = null;
 	}
 
 	public async getCurrentId(): Promise<number> {
@@ -505,14 +519,15 @@ export class ModerationManager {
 		}
 
 		if (type === CacheActions.Insert) {
-			this.#count! += parsedEntries.length;
-			this.#latest! += parsedEntries.length;
+			// They are not known when another process changed a case while this one was written:
+			if (this.#count !== null) this.#count += parsedEntries.length;
+			if (this.#latest !== null) this.#latest += parsedEntries.length;
 		}
 
 		if (!this.#timer) {
 			this.#timer = setInterval(() => {
 				this.#cache.sweep((value) => value.cacheExpired);
-				if (!this.#cache.size) this.#timer = null;
+				if (!this.#cache.size) this.#stopSweeping();
 			}, seconds(30));
 		}
 
@@ -522,6 +537,34 @@ export class ModerationManager {
 					desc
 				)
 			: entries;
+	}
+
+	#stopSweeping() {
+		if (this.#timer) clearInterval(this.#timer);
+		this.#timer = null;
+	}
+
+	/**
+	 * Reads an entry from the database and caches it, unless the cache was forgotten meanwhile: what was read may be older
+	 * than the change it was forgotten for.
+	 */
+	async #cacheRead(read: () => Promise<ModerationManagerEntry | null>): Promise<ModerationManagerEntry | null> {
+		const generation = this.#generation;
+		const entry = await read();
+		return entry === null || generation !== this.#generation ? entry : this.#addToCache(entry, CacheActions.None);
+	}
+
+	/**
+	 * The same for several entries, which are returned in a collection of their own.
+	 */
+	async #cacheReadMany(read: () => Promise<ModerationManagerEntry[]>): Promise<SortedCollection<number, ModerationManagerEntry>> {
+		const generation = this.#generation;
+		const entries = await read();
+		if (generation === this.#generation) return this.#addToCache(entries, CacheActions.None);
+		return new SortedCollection(
+			entries.map((entry) => [entry.id, entry]),
+			desc
+		);
 	}
 
 	async #resolveEntry(entryOrId: ModerationManager.EntryResolvable) {
@@ -589,6 +632,7 @@ export class ModerationManager {
 	async #performInsert(entry: ModerationManager.Entry) {
 		await this.#table.create(toModerationRow(entry.toJSON()));
 		await this.#storeCaseData(entry);
+		this.#announceChange();
 
 		container.client.emit(Events.ModerationEntryAdd, entry);
 		return entry;
@@ -601,9 +645,17 @@ export class ModerationManager {
 		const clone = entry.clone();
 		entry.patch(data);
 		if (data.messageReference !== undefined) await this.#storeCaseData(entry);
+		this.#announceChange();
 		container.client.emit(Events.ModerationEntryEdit, clone, entry);
 
 		return entry;
+	}
+
+	/**
+	 * Tells the other processes, which cache the cases they read, that one changed.
+	 */
+	#announceChange() {
+		broadcastShardMessage({ type: 'moderationCasesUpdate', guildId: this.guild.id });
 	}
 
 	/**

@@ -1,5 +1,6 @@
 import { ApplyOptions } from '@wolfstar/decorators';
 import { createTranslator, type GuildChatInputInteraction, type Translator } from '#lib/structures/commands/utils';
+import { fetchMemberPages } from '#utils/functions/members';
 import { getColor } from '#utils/util';
 import { EmbedBuilder } from '@discordjs/builders';
 import { codeBlock } from '@discordjs/formatters';
@@ -34,12 +35,14 @@ export class UserCommand extends Command {
 		const t = createTranslator(getSupportedUserLanguageT(interaction));
 		const deferred = await interaction.defer({ flags: MessageFlags.Ephemeral });
 
-		// The gateway cache is not iterable, so every member is requested, which also refreshes the cache:
-		const members = await container.gatewayClient.members.request(interaction.guildId);
-
+		// The gateway cache is not iterable, so every member is read from Discord, which also refreshes the cache:
+		let total = 0;
 		const hoistedMembers: GuildMember[] = [];
-		for (const member of members) {
-			if (this.shouldDeHoist(member) && (await member.manageable)) hoistedMembers.push(member);
+		for await (const members of fetchMemberPages(interaction.guildId)) {
+			total += members.length;
+			for (const member of members) {
+				if (this.shouldDeHoist(member) && (await member.manageable)) hoistedMembers.push(member);
+			}
 		}
 
 		if (hoistedMembers.length > 0) {
@@ -74,7 +77,7 @@ export class UserCommand extends Command {
 		}
 
 		// We're done!
-		const embed = await this.prepareFinalEmbed(interaction, t, members.length, counter, errored);
+		const embed = await this.prepareFinalEmbed(interaction, t, total, counter, errored);
 		return deferred.update({ content: '', embeds: [embed.toJSON()] });
 	}
 

@@ -1,10 +1,12 @@
 import { dispatchShardMessage, onShardMessage, setShardMessageRelay, type ShardMessage, type ShardMessageType } from '#lib/sharder/messages';
-import { forwardsDispatches, isWorker } from '#utils/worker';
+import { isGateway } from '#utils/worker';
 import { container } from '@wolfstar/http-framework';
+import type { Redis } from 'ioredis';
 import { randomUUID } from 'node:crypto';
 
 /**
- * The Redis channel the gateway and the workers of the broker tell each other what changed on.
+ * The Redis channel the gateway and the other processes (the workers of the broker, the interactions server) tell each
+ * other what changed on.
  */
 export const WorkerMessagesChannel = 'wolfstar:shard-messages';
 
@@ -18,6 +20,7 @@ const RelayedTypes: ReadonlySet<ShardMessageType> = new Set<ShardMessageType>([
 	'automodRulesUpdate',
 	'cleanupUpdate',
 	'moderationReasonsUpdate',
+	'moderationCasesUpdate',
 	'warnThresholdsUpdate',
 	'roleRulesUpdate',
 	'verificationUpdate',
@@ -27,8 +30,8 @@ const RelayedTypes: ReadonlySet<ShardMessageType> = new Set<ShardMessageType>([
 ]);
 
 /**
- * A message on {@linkcode WorkerMessagesChannel}: who sent it, so a process does not handle its own, and whether a
- * worker did.
+ * A message on {@linkcode WorkerMessagesChannel}: who sent it, so a process does not handle its own, and whether it is
+ * not the gateway.
  */
 export interface RelayedShardMessage {
 	origin: string;
@@ -71,9 +74,14 @@ export function shouldHandleRelayedShardMessage(relayed: RelayedShardMessage, se
 }
 
 /**
- * Carries what changed between the gateway and the workers of the broker, which are no shards and do not hear the
- * website, so a worker does not keep acting on the settings or the rules it cached before they changed. Does nothing
- * when the broker is off.
+ * The connection that hears the channel, closed when the relay starts again: a start that failed after it is tried again
+ * by the interactions server (`src/cloudflare.ts`).
+ */
+let currentSubscriber: Redis | null = null;
+
+/**
+ * Carries what changed between the gateway and the other processes (workers), which are no shards and do not hear the
+ * website, so a worker does not keep acting on the settings or the rules it cached before they changed.
  *
  * @remarks
  *
@@ -83,9 +91,8 @@ export function shouldHandleRelayedShardMessage(relayed: RelayedShardMessage, se
  * shard, which the shard manager tells.
  */
 export async function startWorkerMessageRelay() {
-	const worker = isWorker();
-	if (!worker && !forwardsDispatches()) return;
-
+	// The interactions server hears what the gateway changes, and tells what its commands do, as a worker of the broker:
+	const worker = !isGateway();
 	const origin = randomUUID();
 	const self = { origin, worker };
 	const publish = (message: ShardMessage) => {
@@ -106,7 +113,9 @@ export async function startWorkerMessageRelay() {
 		onShardMessage('settingsInvalidateAll', (message) => publish(message));
 	}
 
+	currentSubscriber?.disconnect();
 	const subscriber = container.redis.duplicate();
+	currentSubscriber = subscriber;
 	subscriber.on('message', (channel: string, raw: string) => {
 		if (channel !== WorkerMessagesChannel) return;
 		const relayed = parseRelayedShardMessage(raw);

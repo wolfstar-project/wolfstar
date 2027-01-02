@@ -3,7 +3,7 @@ import { fetchAppealRequestsToSweep, handleAppealRequest } from '#lib/moderation
 import { onShardMessage } from '#lib/sharder/messages';
 import { fetchVerificationRequestsToSweep, handleVerificationRequest } from '#lib/verification/requests';
 import { RequestQueue } from '#utils/requestQueue';
-import { isWorker } from '#utils/worker';
+import { isGateway } from '#utils/worker';
 import { EventGatewayListener, RegisterAsGatewayListener } from '@wolfstar/plugin-gateway';
 
 /**
@@ -21,7 +21,7 @@ import { EventGatewayListener, RegisterAsGatewayListener } from '@wolfstar/plugi
 export class UserListener extends EventGatewayListener<'clientReady'> {
 	public run() {
 		const shard = this.container.shard ?? null;
-		if (isWorker() || (shard !== null && shard.id !== 0)) return;
+		if (!isGateway() || (shard !== null && shard.id !== 0)) return;
 
 		const { logger } = this.container;
 		const verification = new RequestQueue({

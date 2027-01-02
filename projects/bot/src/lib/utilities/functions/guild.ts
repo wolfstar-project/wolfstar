@@ -1,4 +1,5 @@
 import { LoggerManager, ModerationManager, StickyRoleManager } from '#lib/moderation/managers';
+import { onShardMessage } from '#lib/sharder/messages';
 import { resolveGuild, resolveGuildId } from '#common';
 import { GuildSecurity } from '#utils/Security/GuildSecurity';
 import type { GuildResolvable } from '@wolfstar/plugin-gateway';
@@ -14,6 +15,14 @@ export interface GuildUtilities {
  * The per-guild utilities, by guild id.
  */
 export const cache = new Map<string, GuildUtilities>();
+
+onShardMessage('moderationCasesUpdate', ({ guildId }) => cache.get(guildId)?.moderation.forget());
+// What the other processes changed while this one did not hear them is not known:
+onShardMessage('settingsInvalidateAll', () => {
+	for (const { moderation } of cache.values()) {
+		moderation.forget();
+	}
+});
 
 /**
  * Gets, and creates if needed, the utilities of a guild.

@@ -4,6 +4,7 @@ export * from './embeds';
 export * from './emojis';
 export * from './guild';
 export * from './logs';
+export * from './members';
 export * from './messages';
 export * from './messageUpdate';
 export * from './numbers';

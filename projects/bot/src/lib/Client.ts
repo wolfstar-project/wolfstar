@@ -2,6 +2,7 @@
 /// <reference types="@wolfstar/plugin-broker/plugin" />
 
 import { runLegacyMigration } from '#lib/database/legacy';
+import { loadClientUser } from '#utils/clientUser';
 import { loadApplicationEmojis } from '#utils/emojis';
 import { traceClientListeners } from '#utils/listenerTracing';
 import { getLoggerOptions } from '#utils/logger';
@@ -12,11 +13,13 @@ import { createRedisCache, createRedisSessionStore } from '@wolfstar/plugin-cach
 import { GatewayClient } from '@wolfstar/plugin-gateway';
 import { scheduledTasks } from '@wolfstar/plugin-scheduled-tasks';
 import { GatewayIntentBits } from 'discord-api-types/v10';
+import type { Resource } from 'i18next';
+import { formatCommandSyncFailures, syncCommandsKeepingGoing } from '#lib/commands/sync';
 import { parseInternationalizationOptions } from '#lib/i18n/options';
 import { WorkerManager } from '#lib/moderation/workers/WorkerManager';
 import { bindShardClient, createShardClient } from '#lib/sharder/client';
 import { startWorkerMessageRelay } from '#lib/sharder/workers';
-import { forwardsDispatches, isWorker } from '#utils/worker';
+import { forwardsDispatches, isGateway, isInteractionsServer, isWorker } from '#utils/worker';
 import { fileURLToPath } from 'node:url';
 
 /**
@@ -24,13 +27,20 @@ import { fileURLToPath } from 'node:url';
  */
 const WorkerDiscordPublicKey = 'unused-by-workers';
 
-export function createClient() {
+export interface CreateClientOptions {
+	/**
+	 * The translations, for a build that has no files to read them, nor the pieces, from.
+	 */
+	readonly resources?: Resource;
+}
+
+export function createClient({ resources }: CreateClientOptions = {}) {
 	const worker = isWorker();
 	// Set when a shard manager spawned this process (`SHARDER_ENABLED`), it then only connects its own gateway shards:
 	const shard = createShardClient();
 
-	// The threads that run the word filter, started by `loadAll()`:
-	container.workers = new WorkerManager();
+	// The threads that run the word filter, started by `loadAll()`. The interactions server gets no message to filter:
+	if (!isInteractionsServer()) container.workers = new WorkerManager();
 
 	// The client registers itself as `container.gatewayClient`:
 	// oxlint-disable-next-line no-new
@@ -60,7 +70,7 @@ export function createClient() {
 		// Keeps the shards' sessions in Redis, so a restart resumes them instead of identifying again:
 		sessionStore: createRedisSessionStore({ redis: container.redis, prefix: 'wolfstar:sessions' }),
 		api: {
-			automaticallyConnect: !worker && envParseBoolean('API_ENABLED', true),
+			automaticallyConnect: isGateway() && envParseBoolean('API_ENABLED', true),
 			listenOptions: {
 				host: envParseString('API_HOST', '127.0.0.1'),
 				port: envParseInteger('API_PORT', 8282)
@@ -68,7 +78,7 @@ export function createClient() {
 			origin: envParseString('API_ORIGIN', '*'),
 			prefix: envParseString('API_PREFIX', '') || undefined
 		},
-		i18n: parseInternationalizationOptions(),
+		i18n: parseInternationalizationOptions(resources),
 		// The logger module of `stars.config.ts` builds the logger from this, the level is the one of `LOG_LEVEL`:
 		logger: getLoggerOptions(),
 		// Runs the tasks the bot schedules, like the end of a lockdown, from the jobs BullMQ keeps in Redis:
@@ -77,6 +87,8 @@ export function createClient() {
 		loadScheduledTaskErrorListeners: false,
 		tasks: {
 			queue: 'tasks',
+			// The interactions server only schedules the tasks, the gateway runs them:
+			consume: !isInteractionsServer(),
 			bull: {
 				connection: container.redisTasks,
 				prefix: 'wolfstar:bull',
@@ -121,6 +133,8 @@ export function createClient() {
 	// A span for every run of a listener of the client, before the pieces are loaded:
 	traceClientListeners();
 
+	// A build with no files holds the pieces, and `load()` finds them by itself:
+	if (resources) return;
 	const srcFolderURL = new URL('..', import.meta.url);
 	container.stores.registerPath(fileURLToPath(srcFolderURL));
 }
@@ -152,17 +166,27 @@ export async function loadAll() {
 	logger.debug('[Startup] The legacy tables were looked at');
 
 	// The emojis are the ones of the application the bot runs as, which staging, beta and production each have:
-	await loadApplicationEmojis();
+	// The gateway tells the other modes who the bot is, the interactions server has to ask:
+	await Promise.all([loadApplicationEmojis(), isInteractionsServer() ? loadClientUser() : undefined]);
 	logger.debug('[Startup] The application emojis were read');
-	await container.redis.connect();
+	// It is connected already when a start that failed is tried again:
+	if (container.redis.status === 'wait' || container.redis.status === 'end') await container.redis.connect();
 	logger.debug('[Startup] Redis connected');
 	// Every process reads the snapshot: the gateway and the workers both send the logs. It never throws, and without
 	// it no experiment is on:
 	await container.experiments?.start();
 	logger.debug(`[Startup] The experiments of Ring were read: ${container.experiments?.loaded ?? 'no Ring'}`);
 	await ensureBrokerGroup();
-	// With the broker on, what a process changes reaches the workers too, which are no shards:
+	// What a process changes reaches the workers and the interactions server too, which are no shards:
 	await startWorkerMessageRelay();
+
+	if (isInteractionsServer()) {
+		// The gateway writes the commands, runs the tasks and hears the events. The port is the one of who runs the client:
+		await container.gatewayClient.load();
+		await container.gatewayClient.listen({ port: envParseInteger('HTTP_PORT', 3000) });
+		return;
+	}
+
 	await container.workers.start();
 	logger.debug('[Startup] The word filter threads started');
 

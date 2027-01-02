@@ -31,6 +31,10 @@ export default {
 				'src/evlog-drain.ts',
 				'scripts/*.{ts,mjs}',
 				'stars.config.ts',
+				// The build for Cloudflare Workers, its entry and the module it aliases to nothing:
+				'stars.cloudflare.config.ts',
+				'src/cloudflare.ts',
+				'scripts/cloudflare/*.ts',
 				'tests/**/*.ts'
 			],
 			project: ['src/**/*.{ts,mts}', 'scripts/**/*.{ts,mjs}', 'tests/**/*.ts'],
@@ -38,7 +42,8 @@ export default {
 			// `env.d.ts` is written by Varlock and only declares globals, so nothing imports it either.
 			ignore: ['src/lib/**/index.ts', 'src/@types/env.d.ts'],
 			// The Stars CLI imports the plugins of `dependencies` by itself (`/register`), or through `modules` of `stars.config.ts`:
-			ignoreDependencies: ['@wolfstar/plugin-.+']
+			// The preset of Nitro for Cloudflare needs `unenv` in the project, and adds it when it is not there:
+			ignoreDependencies: ['@wolfstar/plugin-.+', 'unenv']
 		},
 		'projects/shared': {
 			entry: ['tests/**/*.ts'],

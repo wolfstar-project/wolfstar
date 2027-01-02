@@ -2,7 +2,7 @@ import type { createDatabase } from './client.js';
 import type { Contract, Models } from './generated/prisma/contract.js';
 
 /**
- * The client of the database. The instance is `db` of `wolfstar-database/client`, apart from this entry so that what
+ * The client of the database. `createDatabase` of `wolfstar-database/client` makes it, apart from this entry so that what
  * only needs the types, the constants or the queries does not load the runtime of Prisma, which takes seconds.
  */
 export type Database = ReturnType<typeof createDatabase>;

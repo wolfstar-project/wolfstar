@@ -6,7 +6,7 @@ import {
 	restoreVerificationTimeLimits
 } from '#lib/verification/timeLimits';
 import { getLogPrefix } from '#utils/functions';
-import { isWorker } from '#utils/worker';
+import { isGateway } from '#utils/worker';
 import { EventGatewayListener, RegisterAsGatewayListener } from '@wolfstar/plugin-gateway';
 
 /**
@@ -17,7 +17,7 @@ import { EventGatewayListener, RegisterAsGatewayListener } from '@wolfstar/plugi
 @RegisterAsGatewayListener('clientReady', { once: true })
 export class UserListener extends EventGatewayListener<'clientReady'> {
 	public async run() {
-		if (isWorker()) {
+		if (!isGateway()) {
 			return;
 		}
 

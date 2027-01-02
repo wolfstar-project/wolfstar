@@ -1,5 +1,5 @@
 import { followUpLegacyGuild } from '#lib/database/legacyFollowUp';
-import { isWorker } from '#utils/worker';
+import { isGateway } from '#utils/worker';
 import { EventGatewayListener, RegisterAsGatewayListener } from '@wolfstar/plugin-gateway';
 import { fetchPendingLegacyFollowUps, markLegacyFollowUp } from 'wolfstar-database';
 
@@ -11,7 +11,7 @@ import { fetchPendingLegacyFollowUps, markLegacyFollowUp } from 'wolfstar-databa
 export class UserListener extends EventGatewayListener<'clientReady'> {
 	public async run() {
 		const shard = this.container.shard ?? null;
-		if (isWorker() || (shard !== null && shard.id !== 0)) return;
+		if (!isGateway() || (shard !== null && shard.id !== 0)) return;
 
 		const { logger, prisma } = this.container;
 		const actorId = process.env.CLIENT_ID;

@@ -97,6 +97,10 @@ jobs:
             - name: 🔎 Typecheck project
               run: pnpm typecheck
 
+            # Its build applies no auto imports, so a missing `import` would only fail when the code is reached:
+            - name: ☁️ Typecheck the interactions server without the auto imports
+              run: pnpm --filter wolfstar-bot typecheck:cloudflare
+
     unit:
         name: 🧪 Unit tests
         runs-on: ubuntu-26.04-arm
@@ -287,3 +291,7 @@ jobs:
 
             - name: 🏗️ Build project
               run: pnpm build
+
+            # Nothing deploys it yet, so only this tells when it stops building (`stars.cloudflare.config.ts`):
+            - name: ☁️ Build the interactions server for Cloudflare Workers
+              run: pnpm --filter wolfstar-bot build:cloudflare
