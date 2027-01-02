@@ -8,6 +8,7 @@ import { syncUpdatesChannelFollow } from '#utils/updates';
 import {
 	fetchGuildData,
 	getDefaultGuildSettings,
+	hasStoredSettings,
 	writeGuildData,
 	type DatabaseTransaction,
 	type GuildData,
@@ -49,10 +50,11 @@ export function readSettings(guild: GuildResolvable): Awaitable<ReadonlyGuildDat
 
 /**
  * Whether the guild has settings stored: someone changed a setting for it, here or on the dashboard. A guild the bot
- * just joined has none, and its settings read as the defaults until the first write creates its rows.
+ * just joined has none, and its settings read as the defaults until the first write creates its rows. A moderation case
+ * is no setting: a guild that only has some still gets the first setup.
  */
-export async function hasGuildSettings(guild: GuildResolvable): Promise<boolean> {
-	return (await fetchGuildData(container.prisma.orm, resolveGuildId(guild))) !== null;
+export function hasGuildSettings(guild: GuildResolvable): Promise<boolean> {
+	return hasStoredSettings(container.prisma.orm, resolveGuildId(guild));
 }
 
 export function readSettingsPermissionNodes(settings: ReadonlyGuildData) {

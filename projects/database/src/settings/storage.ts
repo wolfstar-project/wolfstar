@@ -85,6 +85,29 @@ export async function fetchGuildData(orm: Orm, id: Snowflake): Promise<GuildData
 }
 
 /**
+ * Whether somebody set up a guild: it has a row in one of the tables of the settings, or a `Guild` row that differs from
+ * the defaults.
+ *
+ * @remarks The `Guild` row alone says nothing: the first case of a guild, a predefined reason or a role rule creates it
+ * with the defaults, since they reference it.
+ * @param orm The ORM surface to read through.
+ * @param id The guild's ID.
+ */
+export async function hasStoredSettings(orm: Pick<Orm, 'public'>, id: Snowflake): Promise<boolean> {
+	const key = BigInt(id);
+	const [guild, ...others] = await Promise.all(Tables.map((name) => table(orm, name).first({ id: key })));
+	if (!guild) return false;
+	if (others.some((row) => row !== null)) return true;
+
+	// It is assigned on its first call, the type only says what the cache starts as:
+	const defaults = getDefaultGuildSettings()!;
+	return StoredKeys.some((settingKey) => {
+		const { table: tableName, column, kind } = ColumnsByKey[settingKey];
+		return tableName === 'Guild' && toSetting(kind, guild[column]) !== defaults[settingKey];
+	});
+}
+
+/**
  * The settings stored in a table.
  */
 export type TableSettingKey<Table extends TableName> = {
