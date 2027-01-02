@@ -34,5 +34,6 @@
 	"showTitle": "Antiraid",
 	"startDescription": "Inicia el modo incursión ahora, como si las incorporaciones hubieran superado el umbral.",
 	"started": "El modo incursión está activo hasta {{time}}. Los miembros que se unan mientras tanto quedan retenidos.",
-	"startName": "inicio"
+	"startName": "inicio",
+	"ended": "El modo incursión ha terminado. Los miembros retenidos en el punto de control permanecen allí hasta que un moderador les permita entrar."
 }

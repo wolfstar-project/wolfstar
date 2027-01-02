@@ -56,5 +56,6 @@
 	"unknownChannel": "Canale sconosciuto",
 	"unknownRole": "Ruolo sconosciuto",
 	"unknownUser": "Utente sconosciuto",
-	"unsupported": "Questa chiave di configurazione non può essere aggiornata tramite Discord al momento, usa la dashboard su <https://wolfstar.rocks>!"
+	"unsupported": "Questa chiave di configurazione non può essere aggiornata tramite Discord al momento, usa la dashboard su <https://wolfstar.rocks>!",
+	"verificationSameRoles": "{{name}} non può essere lo stesso ruolo dell'altro ruolo della verifica: il ruolo di attesa e quello verificato devono essere due ruoli diversi."
 }

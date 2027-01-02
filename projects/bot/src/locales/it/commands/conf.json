@@ -150,5 +150,7 @@
 	"transferPreviewSettings": "**Impostazioni** ({{count}} da modificare)",
 	"transferPreviewTitle": "Importare questa configurazione?",
 	"transferRefused": "Il file non è stato importato, non è stato modificato nulla. {{count}} problemi:",
-	"updated": "Chiave **{{key}}** aggiornata correttamente: {{response}}"
+	"updated": "Chiave **{{key}}** aggiornata correttamente: {{response}}",
+	"menuVerificationStages": "Fasi e messaggio",
+	"menuVerificationStagesDescription": "Imposta le fasi che i nuovi membri superano e pubblica il messaggio da cui iniziano."
 }

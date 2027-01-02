@@ -1,0 +1,4 @@
+{
+	"responseVerify": "**Nuovi membri**: trattenuti nella verifica finché dura.",
+	"responseVerifyOff": "**Nuovi membri**: non fermati. La verifica è disattivata, o non ha una fase attiva per i membri contrassegnati. Configurane una, oppure attiva `anti-raid.kick-members`."
+}

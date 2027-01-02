@@ -299,5 +299,7 @@
 	"updatesChannel": "El canal donde se publican los anuncios del servidor de soporte de WolfStar: actualizaciones, nuevas funciones y avisos de mantenimiento. Hago que siga el canal de anuncios, por lo que necesito el permiso **Gestionar webhooks** en él.",
 	"validationChooseKey": "No puedes configurar un grupo, elige una de las siguientes claves: {{keys, list(conjunction)}}.",
 	"validationDuplicatedValue": "¡El valor de la clave `{{path}}` ya se había establecido en ``{{value}}``!",
-	"validationMissingValue": "El valor ``{{value}}`` no se estableció en la clave **{{path}}**."
+	"validationMissingValue": "El valor ``{{value}}`` no se estableció en la clave **{{path}}**.",
+	"antiRaidEnabled": "Si la protección antiincursiones supervisa las incorporaciones: cuando demasiados miembros se unen en poco tiempo, se inicia el modo antiincursiones y los nuevos miembros quedan retenidos en el punto de control (o son expulsados) hasta que finaliza.",
+	"antiRaidKickMembers": "Si se expulsa a los miembros que se unen durante el modo antiincursiones. Cuando está desactivado, se los retiene en el punto de control, para lo cual es necesario configurar el punto de control de Join Guard."
 }

@@ -167,7 +167,8 @@
 	},
 	"/settings": {
 		"examples": ["server", "utente"],
-		"reminder": "Un menu si chiude 15 minuti dopo l'ultimo utilizzo: esegui di nuovo il comando per aprirlo."
+		"reminder": "Un menu si chiude 15 minuti dopo l'ultimo utilizzo: esegui di nuovo il comando per aprirlo.",
+		"extendedHelp": "Apre un menu delle impostazioni. `server` è il menu delle impostazioni del server, per gli amministratori e una rapida alternativa alla [dashboard](https://wolfstar.rocks): i log, la moderazione, i ruoli, l'auto-moderazione e il resto, con l'esportazione e l'importazione delle impostazioni come file.\nLa pagina della verifica apre le fasi che i nuovi membri superano prima di entrare, ed elenca le regole che contrassegnano un membro, che si modificano sulla dashboard. Una regola può trattenere un membro alle fasi per i membri contrassegnati, dare un ruolo, avvisare i moderatori, inviare un messaggio diretto, oppure espellere o bannare il membro con un caso.\n`user` contiene le tue impostazioni personali, le stesse in ogni server, ad esempio se devo inviarti i messaggi diretti relativi alla moderazione."
 	},
 	"/slowmode": {
 		"examples": ["durata:10s", "durata:5m", "durata:ripristina"],
@@ -193,7 +194,8 @@
 		"extendedHelp": "Rimuove una restrizione di `/restrict` da un membro prima che termini: gli allegati, gli incorporamenti, le emoji esterne, le reazioni o i canali vocali sono di nuovo disponibili."
 	},
 	"/verify": {
-		"examples": ["utente:@Pete"]
+		"examples": ["utente:@Pete"],
+		"extendedHelp": "Fa entrare un membro oltre la verifica, a tuo nome: gli do i ruoli delle fasi che gli restano. Un membro trattenuto da una regola riceve anche il ruolo verificato al posto del ruolo di attesa, e smette di aspettare. Funziona anche per un membro che non ha mai aspettato, e mentre la verifica è disattivata."
 	},
 	"/vmute": {
 		"examples": ["aggiungi utente:@Pete durata:30m motivo:Rumori forti", "rimuovi utente:@Pete"],
