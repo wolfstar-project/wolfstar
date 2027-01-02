@@ -1,7 +1,7 @@
 version = 1
 
 [merge]
-require_automerge_label = true
+require_automerge_label = false
 blocking_labels = ['blocked', 'in review', 'semver:major']
 method = 'squash'
 
@@ -9,3 +9,6 @@ method = 'squash'
 title = 'pull_request_title'
 strip_html_comments = true
 include_coauthors = true
+
+[approve]
+auto_approve_usernames = ['renovate', 'wolfstar-automation']
