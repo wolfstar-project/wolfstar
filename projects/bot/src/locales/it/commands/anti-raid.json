@@ -1,0 +1,5 @@
+{
+	"showProblemVerify": "La verifica è disattivata, o non ha una fase attiva per i membri contrassegnati, quindi chi entra in modalità raid non viene fermato. Configurane una, oppure attiva `anti-raid.kick-members`.",
+	"showResponseVerify": "Trattenuti nella verifica",
+	"showResponseVerifyOff": "Non fermati, la verifica non può trattenerli"
+}

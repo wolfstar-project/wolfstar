@@ -404,7 +404,7 @@
 			["Duración", "La cantidad de tiempo que tienes para responder. El mínimo es 1 segundo y el máximo es 1 minuto"]
 		],
 		"extendedHelp": "¡Responde aquí preguntas de cultura general, con categorías que van desde libros hasta mitología! (con tecnología de OpenTDB)\n\n**Categorías**: {{TRIVIA_CATEGORIES}}",
-		"usages": ["Categoría", "Categoría multiple/boolean/truefalse", "múltiple easy/medium/hard", "difícil 2m"]
+		"usages": ["difícil 2m", "Categoría multiple/boolean/truefalse", "múltiple easy/medium/hard", "difícil 2m"]
 	},
 	"triviaIncorrect": "Lo siento, pero **{{attempt}}** no es la respuesta correcta. ¡Más suerte la próxima vez!",
 	"triviaInvalidCategory": "Categoría no válida: Usa `WolfStar, help trivia` para ver una lista de categorías.",
