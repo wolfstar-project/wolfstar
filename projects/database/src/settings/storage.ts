@@ -85,6 +85,58 @@ export async function fetchGuildData(orm: Orm, id: Snowflake): Promise<GuildData
 }
 
 /**
+ * The tables of what an administrator configures that is rows of its own and not columns of the settings. Each one only
+ * needs the `Guild` row, so a guild may have some and no other settings.
+ */
+export const ConfigurationTables = [
+	'StickyRole',
+	'AppealForm',
+	'GuildAntiNukePolicy',
+	'GuildAutoDelete',
+	'GuildAutoMessage',
+	'GuildAutoModerationRule',
+	'GuildAutoPurge',
+	'GuildModerationReason',
+	'GuildRoleRule',
+	'GuildVerificationRule',
+	'GuildVerificationStage',
+	'GuildWarnThreshold'
+] as const satisfies ReadonlyArray<keyof Orm['public']>;
+
+interface ConfigurationCollection {
+	where(criteria: { guildId: bigint }): { first(): PromiseLike<object | null> };
+}
+
+/**
+ * Whether somebody set up a guild: it has a row in one of the tables of the settings or of {@link ConfigurationTables},
+ * or a `Guild` row that differs from the defaults.
+ *
+ * @remarks The `Guild` row alone says nothing: the first case of a guild creates it with the defaults, since a case
+ * references it.
+ * @param orm The ORM surface to read through.
+ * @param id The guild's ID.
+ */
+export async function hasStoredSettings(orm: Pick<Orm, 'public'>, id: Snowflake): Promise<boolean> {
+	const key = BigInt(id);
+	const [guild, ...others] = await Promise.all(Tables.map((name) => table(orm, name).first({ id: key })));
+	if (!guild) return false;
+	if (others.some((row) => row !== null)) return true;
+
+	// It is assigned on its first call, the type only says what the cache starts as:
+	const defaults = getDefaultGuildSettings()!;
+	const changed = StoredKeys.some((settingKey) => {
+		const { table: tableName, column, kind } = ColumnsByKey[settingKey];
+		return tableName === 'Guild' && toSetting(kind, guild[column]) !== defaults[settingKey];
+	});
+	if (changed) return true;
+
+	const configured = await Promise.all(
+		ConfigurationTables.map((name) => (orm.public[name] as unknown as ConfigurationCollection).where({ guildId: key }).first())
+	);
+	return configured.some((row) => row !== null);
+}
+
+/**
  * The settings stored in a table.
  */
 export type TableSettingKey<Table extends TableName> = {

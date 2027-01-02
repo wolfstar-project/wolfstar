@@ -21,6 +21,7 @@ describe('the ID of a case', () => {
 
 	let rows: ReturnType<typeof toModerationRow>[] = [];
 	const create = vi.fn();
+	const upsertGuild = vi.fn();
 	const emit = vi.fn();
 
 	function row(id: number, hash: string, guildId = guild.id) {
@@ -44,12 +45,14 @@ describe('the ID of a case', () => {
 			rows.push(data);
 			return data;
 		});
+		upsertGuild.mockReset();
 		emit.mockReset();
 		(container as any).redis = undefined;
 		(container as any).client = { emit };
 		(container as any).prisma = {
 			orm: {
 				public: {
+					Guild: { upsert: upsertGuild },
 					ModerationAction: {
 						create,
 						where: vi.fn((filter: { id?: number; hash?: string; guildId: bigint }) => ({
@@ -109,6 +112,24 @@ describe('the ID of a case', () => {
 			expect(entry.id).toBe(2);
 			expect(entry.hash).toMatch(CaseHashPattern);
 			expect(create).toHaveBeenCalledWith(expect.objectContaining({ id: 2, hash: entry.hash }));
+		});
+
+		test('GIVEN a guild with no row yet THEN its row is there before the case that references it is written', async () => {
+			const guilds = new Set<bigint>();
+			upsertGuild.mockImplementation(async ({ create: data }: { create: { id: bigint } }) => guilds.add(data.id));
+			create.mockImplementation(async (data: ReturnType<typeof toModerationRow>) => {
+				if (!guilds.has(data.guildId)) {
+					throw new Error('violates foreign key constraint "ModerationAction_guild_id_fkey"');
+				}
+
+				rows.push(data);
+			});
+			const instance = manager();
+
+			const entry = await instance.insert(warning(instance));
+
+			expect(entry.id).toBe(1);
+			expect(rows).toHaveLength(1);
 		});
 
 		test('GIVEN an ID another case has THEN another one is made and the case is still stored', async () => {
