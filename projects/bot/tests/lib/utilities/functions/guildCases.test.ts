@@ -44,6 +44,7 @@ describe('the cases another process changed', () => {
 		(container as any).prisma = {
 			orm: {
 				public: {
+					Guild: { upsert: async () => null },
 					ModerationAction: {
 						create: async (data: ReturnType<typeof toModerationRow>) => rows.push(data),
 						where: (filter: { id?: number }) => ({
