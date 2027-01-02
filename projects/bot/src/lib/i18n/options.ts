@@ -126,7 +126,13 @@ function parseInternationalizationFormatters(): I18nextFormatter[] {
 		// Add alias formatters:
 		{
 			name: LanguageFormatters.Permissions,
-			format: (value, lng, options) => t(`permissions:${value}`, { lng, ...options })
+			format: (value, lng, options) => {
+				const translatePermission = (name: string) => t(`permissions:${name}`, { lng, ...options });
+				// A list (`{{missing, permissions, list(conjunction)}}`) stays one, for the `list` formatter that joins it.
+				// The types of the plugin only know formatters that answer with a text, i18next passes any value on:
+				const names: unknown = Array.isArray(value) ? value.map(translatePermission) : translatePermission(value);
+				return names as string;
+			}
 		},
 		{
 			name: LanguageFormatters.HumanLevels,
