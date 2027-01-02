@@ -33,6 +33,18 @@ export default defineConfig({
 					migrations: [{ tag: 'v1', new_sqlite_classes: ['$DurableObject'] }],
 					// The one of the beta website, in front of the PostgreSQL of the beta environment on Railway. It is not a secret:
 					hyperdrive: [{ binding: 'HYPERDRIVE', id: 'e8347aa5f2f2420d81eebe933ec98cb7' }],
+					// The logs of every request, and the errors grouped. The traces stay off: they keep the addresses the bot asks,
+					// and the ones of the webhooks and the interactions of Discord hold their token.
+					observability: {
+						enabled: true,
+						logs: { enabled: true, head_sampling_rate: 1, invocation_logs: true },
+						traces: { enabled: false },
+						issues: { enabled: true },
+						redact_query_string: true
+					},
+					// Of each call, 30 seconds by default. A call takes some 30 milliseconds, but one that lists the members of a big
+					// server takes more, and one that goes past the limit restarts the bot for everybody:
+					limits: { cpu_ms: 5000 },
 					workers_dev: true,
 					preview_urls: false,
 					vars: { BOT_MODE: 'interactions' }
