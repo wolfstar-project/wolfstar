@@ -2,6 +2,7 @@ import { readSettings } from '#lib/database/settings';
 import type { GuildTextBasedChannel } from '#lib/moderation/managers/LoggerManager';
 import { ModerationManagerEntry } from '#lib/moderation/managers/ModerationManagerEntry';
 import { toModerationRow } from '#lib/moderation/managers/ModerationRecord';
+import { broadcastShardMessage } from '#lib/sharder/messages';
 import { SortedCollection } from '#lib/structures/data';
 import { Events } from '#lib/types';
 import { createReferPromise, floatPromise, type ReferredPromise } from '#common';
@@ -267,6 +268,7 @@ export class ModerationManager {
 		await deleteModerationCaseData(container.prisma, this.guild.id, entry.id);
 		await deleteModerationCaseEdits(container.prisma, this.guild.id, entry.id);
 		this.#cache.delete(entry.id);
+		this.#announceChange();
 
 		return entry;
 	}
@@ -347,6 +349,15 @@ export class ModerationManager {
 		}
 
 		return this.#addToCache(entry, CacheActions.None);
+	}
+
+	/**
+	 * Drops the entries this process cached, and what it knows of their number: another process changed a case.
+	 */
+	public forget() {
+		this.#cache.clear();
+		this.#count = null;
+		this.#latest = null;
 	}
 
 	public async getCurrentId(): Promise<number> {
@@ -504,8 +515,9 @@ export class ModerationManager {
 		}
 
 		if (type === CacheActions.Insert) {
-			this.#count! += parsedEntries.length;
-			this.#latest! += parsedEntries.length;
+			// They are not known when another process changed a case while this one was written:
+			if (this.#count !== null) this.#count += parsedEntries.length;
+			if (this.#latest !== null) this.#latest += parsedEntries.length;
 		}
 
 		if (!this.#timer) {
@@ -579,6 +591,7 @@ export class ModerationManager {
 	async #performInsert(entry: ModerationManager.Entry) {
 		await this.#table.create(toModerationRow(entry.toJSON()));
 		await this.#storeCaseData(entry);
+		this.#announceChange();
 
 		container.client.emit(Events.ModerationEntryAdd, entry);
 		return entry;
@@ -591,9 +604,17 @@ export class ModerationManager {
 		const clone = entry.clone();
 		entry.patch(data);
 		if (data.messageReference !== undefined) await this.#storeCaseData(entry);
+		this.#announceChange();
 		container.client.emit(Events.ModerationEntryEdit, clone, entry);
 
 		return entry;
+	}
+
+	/**
+	 * Tells the other processes, which cache the cases they read, that one changed.
+	 */
+	#announceChange() {
+		broadcastShardMessage({ type: 'moderationCasesUpdate', guildId: this.guild.id });
 	}
 
 	/**

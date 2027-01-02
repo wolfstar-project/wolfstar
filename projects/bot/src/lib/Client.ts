@@ -2,6 +2,7 @@
 /// <reference types="@wolfstar/plugin-broker/plugin" />
 
 import { runLegacyMigration } from '#lib/database/legacy';
+import { loadClientUser } from '#utils/clientUser';
 import { loadApplicationEmojis } from '#utils/emojis';
 import { traceClientListeners } from '#utils/listenerTracing';
 import { getLoggerOptions } from '#utils/logger';
@@ -165,7 +166,8 @@ export async function loadAll() {
 	logger.debug('[Startup] The legacy tables were looked at');
 
 	// The emojis are the ones of the application the bot runs as, which staging, beta and production each have:
-	await loadApplicationEmojis();
+	// The gateway tells the other modes who the bot is, the interactions server has to ask:
+	await Promise.all([loadApplicationEmojis(), isInteractionsServer() ? loadClientUser() : undefined]);
 	logger.debug('[Startup] The application emojis were read');
 	// It is connected already when a start that failed is tried again:
 	if (container.redis.status === 'wait' || container.redis.status === 'end') await container.redis.connect();

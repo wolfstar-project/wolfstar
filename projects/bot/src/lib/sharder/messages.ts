@@ -42,6 +42,11 @@ export interface ShardMessages {
 	warnThresholdsUpdate: { guildId: string };
 
 	/**
+	 * The moderation cases of a guild were changed by a process, the others drop the ones they cached.
+	 */
+	moderationCasesUpdate: { guildId: string };
+
+	/**
 	 * The role rules of a guild were changed by a shard, the others drop their cached copy.
 	 */
 	roleRulesUpdate: { guildId: string };

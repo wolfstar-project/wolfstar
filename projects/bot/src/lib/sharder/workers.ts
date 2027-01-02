@@ -20,6 +20,7 @@ const RelayedTypes: ReadonlySet<ShardMessageType> = new Set<ShardMessageType>([
 	'automodRulesUpdate',
 	'cleanupUpdate',
 	'moderationReasonsUpdate',
+	'moderationCasesUpdate',
 	'warnThresholdsUpdate',
 	'roleRulesUpdate',
 	'verificationUpdate',

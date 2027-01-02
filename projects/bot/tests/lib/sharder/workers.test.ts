@@ -23,6 +23,10 @@ describe('the messages of the workers of the broker', () => {
 			});
 		});
 
+		test('GIVEN the cases of a guild changed THEN it is read', () => {
+			expect(parseRelayedShardMessage(relayed({ type: 'moderationCasesUpdate', guildId }))).not.toBeNull();
+		});
+
 		test('GIVEN a request of the website, or what is not a message THEN it is refused', () => {
 			expect(parseRelayedShardMessage(relayed({ type: 'appealRequest', requestId: '1' }))).toBeNull();
 			expect(parseRelayedShardMessage(relayed({ type: 'unknown' }))).toBeNull();
