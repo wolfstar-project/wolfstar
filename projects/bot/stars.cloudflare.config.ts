@@ -26,6 +26,8 @@ export default defineConfig({
 			cloudflare: {
 				wrangler: {
 					name: 'wolfstar-interactions',
+					// The drain of the logs asks for `redirect: 'error'`, which a Worker refuses without it, and Sentry got none:
+					compatibility_flags: ['fetch_redirect_error'],
 					// Redis and PostgreSQL keep their connections between the requests, which only a Durable Object can:
 					durable_objects: { bindings: [{ name: '$DurableObject', class_name: '$DurableObject' }] },
 					migrations: [{ tag: 'v1', new_sqlite_classes: ['$DurableObject'] }],
