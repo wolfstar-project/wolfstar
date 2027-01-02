@@ -6,6 +6,7 @@ import type { GuildUtilities } from '#utils/functions/guild';
 import { TypeMetadata, TypeVariation } from '#utils/moderationConstants';
 import { container } from '@wolfstar/http-framework';
 import type { Guild } from '@wolfstar/plugin-gateway';
+import { fetchModerationCaseData } from 'wolfstar-database';
 
 vi.mock(import('wolfstar-database'), async (importOriginal) => ({
 	...(await importOriginal()),
@@ -36,6 +37,7 @@ describe('the cases another process changed', () => {
 	}
 
 	beforeEach(() => {
+		vi.mocked(fetchModerationCaseData).mockClear();
 		rows = [row(1, 'old')];
 		(container as any).redis = undefined;
 		(container as any).client = { emit: vi.fn() };
@@ -81,6 +83,43 @@ describe('the cases another process changed', () => {
 
 		const entries = await manager.fetch();
 		expect([...entries.keys()].toSorted()).toEqual([1, 2]);
+	});
+
+	test('GIVEN a case that is being read WHEN another process edits it THEN what was read before is not kept', async () => {
+		const reading = Promise.withResolvers<null>();
+		vi.mocked(fetchModerationCaseData).mockReturnValueOnce(reading.promise);
+		const first = manager.fetch(1);
+		await vi.waitFor(() => expect(fetchModerationCaseData).toHaveBeenCalled());
+
+		rows = [row(1, 'new')];
+		dispatchShardMessage({ type: 'moderationCasesUpdate', guildId: guild.id });
+		reading.resolve(null);
+		await first;
+
+		const entry = await manager.fetch(1);
+		expect(entry?.reason).toBe('new');
+	});
+
+	test('GIVEN a list that was read WHEN another process changes a case THEN the list keeps its entries', async () => {
+		const entries = await manager.fetch();
+		dispatchShardMessage({ type: 'moderationCasesUpdate', guildId: guild.id });
+
+		expect(entries.size).toBe(1);
+	});
+
+	test('GIVEN cases that are forgotten again and again THEN one timer sweeps them', async () => {
+		vi.useFakeTimers();
+		try {
+			for (let round = 0; round < 3; round++) {
+				await manager.fetch(1);
+				dispatchShardMessage({ type: 'moderationCasesUpdate', guildId: guild.id });
+				vi.advanceTimersByTime(30_000);
+			}
+
+			expect(vi.getTimerCount()).toBe(0);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	test('GIVEN the channel was down THEN every case that was read is dropped', async () => {
