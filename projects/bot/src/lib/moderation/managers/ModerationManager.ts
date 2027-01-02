@@ -193,6 +193,7 @@ export class ModerationManager {
 				this.#latest = null;
 				const id = (await this.getCurrentId()) + 1;
 				const createdAt = Date.now();
+				await this.#ensureGuild();
 				for (let attempt = 1; ; attempt++) {
 					const entry = new ModerationManagerEntry({ ...data.toData(), id, hash: createCaseHash(), createdAt });
 					try {
@@ -574,6 +575,15 @@ export class ModerationManager {
 		const rows = await this.#table.where({ guildId: this.#guildId }).all();
 		const stored = await fetchModerationCasesData(container.prisma.orm, this.guild.id);
 		return rows.map((row) => ModerationManagerEntry.from(this.guild, row, stored.get(row.id)));
+	}
+
+	/**
+	 * Creates the `Guild` row a case references when the guild has none yet: a server that never changed a setting has
+	 * no row, and its first case would be refused after the action was already taken in Discord.
+	 */
+	async #ensureGuild() {
+		const id = this.#guildId;
+		await container.prisma.orm.public.Guild.upsert({ create: { id, language: 'en-US' }, update: { id } });
 	}
 
 	async #performInsert(entry: ModerationManager.Entry) {
